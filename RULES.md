@@ -1,6 +1,6 @@
 # Luật phố
 ## Mục tiêu và lượt chơi
-Mỗi người có 1.500 xu. Máy chủ xáo thứ tự. Người cuối cùng chưa phá sản thắng. Mỗi lượt dài 45 giây, gồm cả thời gian quản lý tài sản và thương lượng.
+Chủ phòng bắt đầu khi có 2–4 người cùng trực tuyến và tất cả đã sẵn sàng. Mỗi người có 1.500 xu. Máy chủ xáo thứ tự. Người cuối cùng chưa phá sản thắng. Mỗi lượt dài 45 giây, gồm cả thời gian quản lý tài sản và thương lượng.
 Đổ hai viên xúc xắc. Qua hoặc dừng ở Xuất phát nhận 200 xu mỗi lần qua mốc. Bãi xe và Thăm tù được nghỉ. Thuế ví dày là 200 xu, Thuế sang chảnh là 100 xu.
 Đổ đôi được thêm lượt. Đôi lần thứ ba liên tiếp đưa bạn vào tù ngay. Bấm Kết thúc lượt để chuyển lượt hoặc nhận lượt thưởng.
 ## Mua đất và đấu giá

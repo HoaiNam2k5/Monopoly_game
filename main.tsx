@@ -1,3 +1,4 @@
+import { canStart } from "./shared";
 import { assetBase } from "./assetBase";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -310,7 +311,7 @@ function App() {
             </strong>
           ) : (
             <>
-              <UsersRound size={19} /> 4 người chơi
+              <UsersRound size={19} /> 2–4 người chơi
             </>
           )}
         </div>
@@ -473,7 +474,10 @@ function App() {
                   </div>
                 ) : (
                   <div key={i}>
-                    <UsersRound /> Chờ người chơi
+                    <UsersRound />{" "}
+                    {g.players.length < 2 && i === 1
+                      ? "Mời thêm 1 bạn"
+                      : "Ghế trống"}
                   </div>
                 );
               })}
@@ -529,13 +533,7 @@ function App() {
                 {player.ready ? "Hủy sẵn sàng" : "Sẵn sàng"}
               </button>
               {me === g.host && (
-                <button
-                  disabled={
-                    g.players.length !== 4 ||
-                    g.players.some((p) => !p.ready || !p.online)
-                  }
-                  onClick={() => send("start")}
-                >
+                <button disabled={!canStart(g)} onClick={() => send("start")}>
                   Bắt đầu
                 </button>
               )}
@@ -565,7 +563,8 @@ function App() {
         <h2>Cách chơi</h2>
         <p>
           Đăng ký hoặc đăng nhập, chọn nhân vật rồi tạo phòng. Gửi mã hoặc link
-          cho ba người bạn. Cả bốn bấm Sẵn sàng, rồi chủ phòng bấm Bắt đầu.
+          cho 1–3 người bạn. Khi có 2–4 người và tất cả đã bấm Sẵn sàng, chủ
+          phòng bấm Bắt đầu.
         </p>
         <p>
           Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay

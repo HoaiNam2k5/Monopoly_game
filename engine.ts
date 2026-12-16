@@ -1,3 +1,4 @@
+import { canStart } from "./shared.ts";
 import { cards, releaseCard, config, effectText, tiles } from "./data.ts";
 import type {
   Action,
@@ -72,12 +73,8 @@ function log(g: Game, text: string) {
   if (g.log.length > config.logLimit) g.log.shift();
 }
 export function start(g: Game, now: number) {
-  if (
-    g.players.length !== 4 ||
-    g.phase !== "lobby" ||
-    g.players.some((p) => !p.ready || !p.online)
-  )
-    throw Error("Cần đủ bốn người sẵn sàng");
+  if (!canStart(g))
+    throw Error("Cần 2–4 người cùng trực tuyến và sẵn sàng.");
   delete g.auction;
   delete g.trade;
   shuffled(g.players);

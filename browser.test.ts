@@ -238,7 +238,16 @@ try {
           .getAttribute("aria-pressed"),
         "true",
       );
+      const lobby = pages[0];
+      await lobby.getByText("Phòng chờ · " + (i + 1) + "/4").waitFor();
+      const startButton = lobby.getByRole("button", {
+        name: "Bắt đầu",
+        exact: true,
+      });
+      assert.ok(await startButton.isDisabled());
       await p.getByRole("button", { name: "Sẵn sàng", exact: true }).click();
+      await lobby.locator('.seats [data-ready="true"]').nth(i).waitFor();
+      assert.equal(await startButton.isEnabled(), i >= 1);
       await p.getByText("Hủy sẵn sàng").waitFor();
     }
     const host = pages[0];

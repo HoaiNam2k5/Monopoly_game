@@ -144,12 +144,7 @@ function command(room: Room, p: Player, c: Command, now: number) {
       p.ready = false;
       break;
     case "start":
-      check(
-        g.host === p.id &&
-          g.players.length === 4 &&
-          g.players.every((x) => x.online && x.ready),
-        "Cần chủ phòng và đủ 4 người sẵn sàng.",
-      );
+      check(g.host === p.id, "Chỉ chủ phòng được bắt đầu ván.");
       start(g, now);
       break;
     case "leave":

@@ -74,6 +74,15 @@ export type State = {
   card: null | { seq: number; value: Card };
   move: null | { seq: number; id: string; path: number[] };
 };
+export function canStart(g: Pick<State, "phase" | "players">) {
+  return (
+    g.phase === "lobby" &&
+    g.players.length >= 2 &&
+    g.players.length <= 4 &&
+    g.players.every((p) => p.online && p.ready)
+  );
+}
+
 export type Game = State & {
   decks: Record<"chance" | "luck", { draw: Card[]; discard: Card[] }>;
 };

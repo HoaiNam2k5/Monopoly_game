@@ -10,7 +10,7 @@ import { faceEncodedLength } from "./shared.ts";
 import type { State, Reply, Action, Game } from "./shared.ts";
 import { randomUUID } from "node:crypto";
 
-test("4 phiên, phục hồi, giới hạn lượt và ván mới", async (t) => {
+test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t) => {
   const dir = mkdtempSync(join(process.cwd(), ".test-game-"));
   const file = join(dir, "data.sqlite");
   const until = (condition: () => boolean) =>
@@ -103,6 +103,51 @@ test("4 phiên, phục hồi, giới hạn lượt và ván mới", async (t) =>
     assert.equal(reply.error, undefined);
     return reply.state!;
   };
+  for (const count of [2, 3]) {
+    await t.test("Phòng " + count + " người", async () => {
+      const host = await enter("Chủ " + count);
+      let current = await run(host, "ready", host.state.version);
+      assert.ok(
+        (await request(host, "start", undefined, current.version)).error,
+      );
+      const guests = [];
+      for (let i = 1; i < count; i++) {
+        const guest = await enter(
+          "Khách " + count + i,
+          current.code,
+          undefined,
+          i,
+        );
+        guests.push(guest);
+        current = guest.state;
+        assert.ok(
+          (await request(host, "start", undefined, current.version)).error,
+        );
+        current = await run(guest, "ready", current.version);
+      }
+      assert.ok(
+        (await request(guests[0], "start", undefined, current.version)).error,
+      );
+      current = await run(host, "start", current.version);
+      assert.equal(current.phase, "roll");
+      assert.equal(current.players.length, count);
+      assert.ok(current.players.some((p) => p.id === current.turn));
+      for (const guest of guests) guest.s.disconnect();
+      await until(
+        () => host.state.players.filter((p) => p.online).length === 1,
+      );
+      now += 120_001;
+      server.tick(current.code);
+      await until(() => host.state.phase === "finished");
+      assert.equal(host.state.players.find((p) => p.id === host.me)?.rank, 1);
+      assert.deepEqual(
+        host.state.players.map((p) => p.rank).sort(),
+        count === 2 ? [1, 2] : [1, 2, 3],
+      );
+      const reset = await run(host, "reset", host.state.version);
+      await run(host, "leave", reset.version);
+    });
+  }
   assert.ok((await enter("")).error);
   assert.equal((await api("register", "Mèo", "short")).status, 400);
   assert.equal(

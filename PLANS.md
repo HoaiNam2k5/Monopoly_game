@@ -99,3 +99,7 @@ Phạm vi Git và mã nguồn duy nhất là D:/Monopoly_game. Không dùng repo
 D:/Monopoly_game là phạm vi duy nhất cho mã và Git. Không có dự án liên quan.
 1. Kiểm tra gói và sao lưu SQLite. 2. Tách tài nguyên tĩnh, giảm chi phí khi rảnh. 3. Kiểm tra lại giao diện và WebSocket. Không nâng cấp trả phí.
 Đã xác minh 52 tệp GitHub Pages, 33 kiểm thử, WebGL 4 cảnh và 2D. Docker đăng nhập lại sau restart, bản sao cùng volume đạt integrity_check. Railway Trial chưa có nút chọn Free, cần chuyển khi hết Trial.
+
+## Phòng 2–4 người
+D:/Monopoly_game là phạm vi duy nhất cho mã và Git, không dùng repo khác. Dùng chung điều kiện bắt đầu, kiểm tra 1–4 người, xếp hạng, chạy thử và phát hành Railway.
+Kiểm tra đạt 35/35, typecheck, build và 4 phiên trình duyệt. Phòng 2 và 3 người kiểm tra quyền chủ phòng, sẵn sàng, bắt đầu, xử lý mất kết nối, xếp hạng và mở lại.

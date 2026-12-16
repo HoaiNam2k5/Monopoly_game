@@ -127,6 +127,8 @@ Bài trình duyệt cần bản build cùng nguồn và dùng Edge trên Windows
 
 ## Triển khai bằng Docker và Railway
 
+Trước khi đẩy `main`, phát hành các tệp thay đổi trong `public/art`, `public/models`, `public/music`, `public/preview` và `public/vistas` vào đúng thư mục tương ứng ở gốc nhánh `gh-pages`. Kiểm tra các URL dưới `VITE_ASSET_BASE` trong Dockerfile trả đúng nội dung và cho phép tải từ tên miền game. Sau khi phát hành, đối chiếu tên tệp JavaScript trong HTML trực tuyến với bản dựng Docker và thử kết nối Socket.IO.
+
 Dùng nhánh main, Dockerfile ở thư mục gốc và một bản chạy duy nhất cho Socket.IO. Gắn ổ dữ liệu riêng tại `/data` trước khi mở đăng ký. SQLite lưu tại `/data/game.sqlite`. Nếu không gắn ổ, thay container có thể làm mất tài khoản và ván chơi. Cần sao lưu ổ định kỳ.
 
 Dùng tên miền HTTPS trỏ đến cổng PORT của dịch vụ. Giao diện, API và Socket.IO cùng tên miền. Giữ `COOKIE_SECURE=1`. Kiểm tra `/api/me` trả HTTP 200, mở trang chủ và thử kết nối phòng từ hai trình duyệt. Với bản thử HTTP chỉ mở trên máy cá nhân, chạy lệnh sau trong thư mục dự án.

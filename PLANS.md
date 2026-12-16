@@ -121,3 +121,4 @@ Hoàn thành 40 ô trên 6 cạnh, kéo ngang và đặt lại trong 2D/3D. Đã
 ## Phát hành bàn lục giác
 Phạm vi mã và Git duy nhất D:/Monopoly_game. Không có repo liên quan. Rà soát tệp, cập nhật tài nguyên gh-pages, đẩy main, xác minh bản chạy trên Railway.
 Đã kiểm tra 13 tệp ảnh và GLB phục vụ từ gh-pages 5ba79d6. Bản dựng production dùng cùng URL GitHub Pages. Theo dõi /api/me, mã giao diện và Socket.IO sau khi đẩy main.
+Bản Docker a88cc3c khởi động trên cổng thử cục bộ, SQLite backup verified, API 200, có hex-stage và hex-flat, kết nối Socket.IO thành công. Railway vẫn trả bản cũ sau hơn 3 phút. Thử kích hoạt lại triển khai bằng cập nhật hướng dẫn phát hành.

@@ -9,7 +9,7 @@ export function Scenery({ world }: { world: World }) {
   return (
     <div className={"scenery " + world.id} aria-hidden="true">
       <img
-        src={assetBase + "/art/" + world.id + ".png"}
+        src={assetBase + "/vistas/" + world.id + ".webp"}
         alt=""
         fetchPriority="high"
       />

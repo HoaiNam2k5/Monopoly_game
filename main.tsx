@@ -20,8 +20,9 @@ import {
 import "@fontsource-variable/nunito";
 import "./site.css";
 import "./comic.css";
+import "./world.css";
 import Board from "./Board";
-import { worlds, WorldPicker } from "./World";
+import { worlds } from "./shared";
 import rules from "./RULES.md?raw";
 import { FacePicker, faceUrl } from "./FacePicker";
 import { colors, avatar, names } from "./ui";
@@ -291,7 +292,7 @@ function App() {
       style={
         {
           "--tone": world.tone,
-          "--landscape": 'url("' + assetBase + "/art/" + world.id + '.png")',
+          "--landscape": 'url("' + assetBase + "/vistas/" + world.id + '.webp")',
         } as React.CSSProperties
       }
       onClick={(e) => {
@@ -306,45 +307,33 @@ function App() {
           <i />
         </div>
       )}
-      <header className="top">
-        <div className="brand">
-          <Dices size={27} />
-          {!waiting ? (
-            <strong>
-              Tỷ Phú <br />
-              <span>Gay</span>
-            </strong>
-          ) : (
-            <>
-              <UsersRound size={19} />{" "}
-              {g ? "2–4 ghế" : "Chơi với bot hoặc bạn bè"}
-            </>
-          )}
-        </div>
-        {g && (
-          <WorldPicker
-            world={world}
-            playing
-            room
-            locked={g.host !== me}
-            onChange={(w) => {
-              send("world", worlds.indexOf(w));
-              localStorage.world = w.id;
-              setWorld(w);
-            }}
-          />
-        )}
-        <button
-          aria-label="Cách chơi"
-          className="secondary help"
-          onClick={() => help.current?.showModal()}
-        >
-          <BookOpen size={19} /> <span>Cách chơi</span>
-        </button>
-        <Mixer
-          track={waiting ? "lobby" : g.phase === "finished" ? "" : world.id}
-        />
-      </header>
+      {(waiting || g?.phase === "finished") && (
+        <header className="top">
+          <div className="brand">
+            <Dices size={27} />
+            {!waiting ? (
+              <strong>
+                Tỷ Phú <br />
+                <span>Gay</span>
+              </strong>
+            ) : (
+              <>
+                <UsersRound size={19} />{" "}
+                {g ? "2–4 ghế" : "Chơi với bot hoặc bạn bè"}
+              </>
+            )}
+          </div>
+
+          <button
+            aria-label="Cách chơi"
+            className="secondary help"
+            onClick={() => help.current?.showModal()}
+          >
+            <BookOpen size={19} /> <span>Cách chơi</span>
+          </button>
+          <Mixer track={waiting ? "lobby" : ""} />
+        </header>
+      )}
       {!g ? (
         <main className={nick ? "landing signed" : "landing"}>
           <section className="comic-title">
@@ -354,9 +343,6 @@ function App() {
                 ? "Chọn mặt gửi… tiền thuê!"
                 : "Tiền thì ảo, tình bạn mất là thật."}
             </p>
-            <a className="demo-link" href="?demo=3d">
-              <Dices size={22} /> Xem thử bàn 3D
-            </a>
           </section>
           {nick === undefined ? (
             <div role="status">Đang tải…</div>
@@ -395,6 +381,29 @@ function App() {
                   save={setDraft}
                   disabled={busy}
                 />
+              )}
+              {!joining && (
+                <fieldset className="map-choice">
+                  <legend>Chọn bản đồ</legend>
+                  {worlds.map((w) => (
+                    <button
+                      type="button"
+                      key={w.id}
+                      aria-pressed={preferred.id === w.id}
+                      onClick={() => {
+                        setWorld(w);
+                        localStorage.world = w.id;
+                      }}
+                    >
+                      <img
+                        src={assetBase + "/preview/" + w.id + ".jpg"}
+                        alt=""
+                      />
+                      <span>{w.name}</span>
+                      {preferred.id === w.id && <Check size={16} aria-hidden />}
+                    </button>
+                  ))}
+                </fieldset>
               )}
               {joining && (
                 <label>
@@ -459,6 +468,10 @@ function App() {
               </button>
             </div>
             <h2>Phòng chờ · {g.players.length}/4</h2>
+            <div className="room-map">
+              <img src={assetBase + "/preview/" + world.id + ".jpg"} alt="" />
+              {world.name}
+            </div>
             <div className="seats">
               {[0, 1, 2, 3].map((i) => {
                 const p = g.players[i];
@@ -571,7 +584,11 @@ function App() {
           </div>
         </main>
       ) : player ? (
-        <Board {...{ g, me, send, now }} theme={world.id} />
+        <Board
+          {...{ g, me, send, now }}
+          theme={world.id}
+          help={() => help.current?.showModal()}
+        />
       ) : null}
       {((nick && !online) || message) && (
         <div role="status" className="notice">
@@ -595,7 +612,7 @@ function App() {
           Đăng ký hoặc đăng nhập, chọn nhân vật rồi tạo phòng. Gửi mã hoặc link
           cho bạn bè hoặc bấm Thêm bot để chơi một mình. Bot luôn sẵn sàng. Khi
           có 2–4 người kể cả bot, tất cả người chơi bấm Sẵn sàng rồi chủ phòng
-          bấm Bắt đầu. Chỉ chủ phòng được đổi bản đồ cho cả nhóm.
+          bấm Bắt đầu. Chủ phòng chọn bản đồ khi tạo phòng.
         </p>
         <p>
           Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay
@@ -617,15 +634,10 @@ function App() {
     </div>
   );
 }
-import Demo from "./Demo";
 import "./gameComic.css";
-createRoot(document.getElementById("root")!).render(
-  new URLSearchParams(location.search).get("demo") === "3d" ? (
-    <Demo />
-  ) : (
-    <App />
-  ),
-);
+import "./match.css";
+import "./hex.css";
+createRoot(document.getElementById("root")!).render(<App />);
 
 function GameLogo() {
   return (

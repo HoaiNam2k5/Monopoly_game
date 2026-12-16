@@ -229,6 +229,8 @@ try {
         await p.locator(".roster button:disabled").first().waitFor();
         await p.locator(".roster button").nth(5).click();
       }
+      if (!i) await p.getByRole("button", { name: "Hội An Đèn Lồng" }).click();
+      else assert.equal(await p.locator(".map-choice").count(), 0);
       await p.getByText(i ? "Vào phòng" : "Tạo phòng", { exact: true }).click();
       await p.locator(".lobby").waitFor();
       assert.equal(
@@ -243,8 +245,6 @@ try {
         await p.getByText("Thêm bot", { exact: true }).click();
         await p.getByRole("button", { name: "Gỡ Bot Báo" }).click();
         await p.getByText("Thêm bot", { exact: true }).waitFor();
-        await p.getByRole("button", { name: "Đổi phong cảnh" }).click();
-        await p.locator(".worlds section button").nth(1).click();
       } else {
         assert.equal(
           await p.getByRole("button", { name: "Thêm bot" }).count(),
@@ -255,7 +255,7 @@ try {
           0,
         );
       }
-      await p.locator(".world-picker").filter({ hasText: "Hội An" }).waitFor();
+      await p.locator(".room-map").filter({ hasText: "Hội An" }).waitFor();
       await lobby.getByText("Phòng chờ · " + (i + 1) + "/4").waitFor();
       const startButton = lobby.getByRole("button", {
         name: "Bắt đầu",
@@ -289,16 +289,9 @@ try {
       );
     await host.getByText("Bắt đầu", { exact: true }).click();
     for (const [i, p] of pages.entries()) {
-      if (!i) {
-        for (const client of pages)
-          await client.locator('[data-theme="hoian"]').waitFor();
-        await p.getByRole("button", { name: "Đổi phong cảnh" }).click();
-        const options = p.locator(".worlds section button");
-        assert.equal(await options.count(), 4);
-        await options.first().click();
-      } else assert.ok(await p.locator(".world-picker").isDisabled());
-      await p.locator('[data-theme="dalat"]').waitFor();
-      await p.locator(i ? ".bp-board" : "[data-loaded=dalat]").waitFor();
+      assert.equal(await p.locator(".world-picker").count(), 0);
+      await p.locator('[data-theme="hoian"]').waitFor();
+      await p.locator(i ? ".bp-board" : "[data-loaded=hoian]").waitFor();
       if (!i) {
         await p.locator("canvas").waitFor();
         assert.equal(await p.locator(".square3").count(), 40);
@@ -357,6 +350,33 @@ try {
         ),
       );
     }
+    const stage = host.locator(".table-stage");
+    const bounds = await stage.boundingBox();
+    assert(bounds);
+    const x = bounds.x + bounds.width / 2,
+      y = bounds.y + bounds.height / 2;
+    await host.mouse.move(x, y);
+    await host.mouse.down();
+    await host.mouse.move(x + 92, y, { steps: 6 });
+    await host.mouse.up();
+    assert(Number(await stage.getAttribute("data-yaw")) > 0.2);
+    assert.equal(
+      await pages[1].locator(".bp-board").getAttribute("data-yaw"),
+      "0",
+    );
+    await host.screenshot({ path: "test-results/board-rotated.png" });
+    await host.getByRole("button", { name: "Cài đặt", exact: true }).click();
+    const options = host.getByRole("dialog", { name: "Cài đặt ván chơi" });
+    await options.getByRole("button", { name: "Góc mặc định" }).click();
+    await options.screenshot({
+      path: "test-results/match-settings.png",
+      animations: "disabled",
+    });
+    await options.getByRole("button", { name: "Bàn 2D" }).click();
+    await host.locator(".bp-board").waitFor();
+    await options.getByRole("button", { name: "Bàn 3D" }).click();
+    await options.getByRole("button", { name: "Đóng cài đặt" }).click();
+    await host.locator("[data-loaded=hoian]").waitFor();
     // This fixture forces the final bankruptcies without shortening production games.
     const current = () =>
       Promise.any(
@@ -386,7 +406,7 @@ try {
     const firstTurn = await current();
     await roll(firstTurn, [1, 2]);
     await firstTurn.reload();
-    await firstTurn.locator(".bp-board, [data-loaded=dalat]").waitFor();
+    await firstTurn.locator(".bp-board, [data-loaded=hoian]").waitFor();
     await firstTurn
       .getByRole("button", { name: "Bỏ qua", exact: true })
       .click();
@@ -472,7 +492,7 @@ try {
       await p.getByText("Hủy sẵn sàng").waitFor();
     }
     await host.getByText("Bắt đầu", { exact: true }).click();
-    await host.locator("[data-loaded=dalat]").waitFor();
+    await host.locator("[data-loaded=hoian]").waitFor();
     await Promise.all(pages.slice(1).map((p) => p.close()));
     await host.getByTitle("Mất kết nối").nth(2).waitFor();
     now += 121000;

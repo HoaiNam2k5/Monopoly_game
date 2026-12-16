@@ -17,7 +17,13 @@ const titles: Record<string, string> = {
   space: "Vũ Trụ · Trôi khỏi ngân hà",
   dragon: "Đảo Rồng · Cưỡi mây săn vàng",
 };
-export function Mixer({ track }: { track: string }) {
+export function Mixer({
+  track,
+  inline = false,
+}: {
+  track: string;
+  inline?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [volume, set] = useState({ ...levels });
   useEffect(() => {
@@ -38,6 +44,45 @@ export function Mixer({ track }: { track: string }) {
     adjust(patch);
     set({ ...levels });
   }
+  const controls = (
+    <>
+      <p>
+        <Music2 size={18} />
+        {titles[track] ?? "Kết quả ván chơi"}
+      </p>
+      {(["music", "effects"] as const).map((k) => {
+        const label = k === "music" ? "Nhạc nền" : "Hiệu ứng";
+        return (
+          <label key={k}>
+            {label}
+            <b>{volume[k]}%</b>
+            <input
+              type="range"
+              aria-label={label}
+              value={volume[k]}
+              min="0"
+              max="100"
+              onChange={(e) => update({ [k]: +e.target.value })}
+              onPointerUp={() => {
+                if (k === "effects") effect("gain");
+              }}
+            />
+          </label>
+        );
+      })}
+      <button onClick={() => update({ muted: !volume.muted })}>
+        {volume.muted ? <VolumeX /> : <Volume2 />}
+        {volume.muted ? "Bật âm" : "Tắt âm"}
+      </button>
+    </>
+  );
+  if (inline)
+    return (
+      <section className="mix-panel inline-mix">
+        <strong>Âm thanh</strong>
+        {controls}
+      </section>
+    );
   return (
     <>
       <button
@@ -72,34 +117,7 @@ export function Mixer({ track }: { track: string }) {
               <X />
             </button>
           </header>
-          <p>
-            <Music2 size={18} />
-            {titles[track] ?? "Kết quả ván chơi"}
-          </p>
-          {(["music", "effects"] as const).map((k) => {
-            const label = k === "music" ? "Nhạc nền" : "Hiệu ứng";
-            return (
-              <label key={k}>
-                {label}
-                <b>{volume[k]}%</b>
-                <input
-                  type="range"
-                  aria-label={label}
-                  value={volume[k]}
-                  min="0"
-                  max="100"
-                  onChange={(e) => update({ [k]: +e.target.value })}
-                  onPointerUp={() => {
-                    if (k === "effects") effect("gain");
-                  }}
-                />
-              </label>
-            );
-          })}
-          <button onClick={() => update({ muted: !volume.muted })}>
-            {volume.muted ? <VolumeX /> : <Volume2 />}
-            {volume.muted ? "Bật âm" : "Tắt âm"}
-          </button>
+          {controls}
         </section>
       </dialog>
     </>

@@ -63,12 +63,8 @@ function removeGuest({ game: g, keys, owners }: Room, id: string) {
 
 function command(room: Room, p: Player, c: Command, now: number) {
   const g = room.game;
-  if (c.action === "world") {
-    check(g.host === p.id, "Chỉ chủ phòng được chọn bản đồ.");
-    check(c.index !== undefined && worlds[c.index], "Bản đồ không hợp lệ.");
-    g.world = worlds[c.index].id;
-    return;
-  }
+  if (c.action === "world")
+    throw new Error("Chỉ chủ phòng chọn bản đồ khi tạo phòng.");
   if (g.phase === "finished") {
     check(
       c.action === "reset" && g.host === p.id,
@@ -501,7 +497,13 @@ export function createGameServer(
             key = newCode();
           } while (rooms.has(key));
           room = { game: lobby(key), keys: {}, owners: {} };
-          if (worlds.some((w) => w.id === world)) room.game.world = world;
+          if (world !== undefined) {
+            check(
+              worlds.some((w) => w.id === world),
+              "Bản đồ không hợp lệ.",
+            );
+            room.game.world = world;
+          }
         }
         const g = room.game;
         let player: Player;

@@ -1,12 +1,25 @@
 import { chromium } from "playwright";
-import { createGameServer } from "./server";
+import { createServer } from "vite";
 import assert from "node:assert/strict";
-import { once } from "node:events";
+
 import { mkdir } from "node:fs/promises";
-const app = createGameServer(":memory:");
-app.http.listen(0, "127.0.0.1");
-await once(app.http, "listening");
-const addr = app.http.address();
+// The fixture is only mounted by this local test server.
+const app = await createServer({
+  server: { host: "127.0.0.1", port: 0, hmr: false, open: false },
+  plugins: [
+    {
+      name: "test-board",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html) {
+          return html.replace("/main.tsx", "/sceneHarness.tsx");
+        },
+      },
+    },
+  ],
+});
+await app.listen();
+const addr = app.httpServer!.address();
 assert.ok(addr && typeof addr === "object");
 const browser = await chromium.launch({
   channel:
@@ -48,7 +61,7 @@ try {
       start.apply(this, args);
     };
   });
-  await page.goto("http://127.0.0.1:" + addr.port + "/?demo=3d");
+  await page.goto("http://127.0.0.1:" + addr.port + "/", { timeout: 60000 });
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const checkLandArt = async () => {
@@ -130,6 +143,7 @@ try {
           requestAnimationFrame(() => requestAnimationFrame(() => r())),
         ),
     );
+
     await checkCaptions();
     await checkLandArt();
     assert.equal(await page.locator(".square3 > .tile-art").count(), 40);
@@ -180,19 +194,48 @@ try {
       assert(box);
       await page.screenshot({
         path: "public/preview/" + id + ".jpg",
+        style: ".stage-hud { visibility: hidden }",
         quality: 90,
         clip: {
-          x: box.x + 0.069 * box.width,
-          y: box.y + 0.105 * box.height,
-          width: box.width * 0.862,
-          height: box.height * 0.862,
+          x: box.x,
+          y: box.y + 0.04 * box.height,
+          width: box.width,
+          height: box.height * 0.92,
         },
       });
     }
   };
-  await page.locator("[data-loaded=dalat]").waitFor({ timeout: 20000 });
+  await page.locator("[data-loaded=dalat]").waitFor({ timeout: 45000 });
   assert.equal(await page.locator(".square3").count(), 40);
   await snap("dalat");
+  async function spin(stage: string, cell: string) {
+    const street = page.locator(cell).nth(5);
+    const before = await street.boundingBox();
+    assert(before);
+    await page.mouse.move(
+      before.x + before.width / 2,
+      before.y + before.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      before.x + before.width / 2 + 130,
+      before.y + before.height / 2,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+    assert(
+      Math.abs(Number(await page.locator(stage).getAttribute("data-yaw"))) >
+        0.1,
+    );
+    assert.equal(await page.locator(".bp-sheet[open]").count(), 0);
+    assert(Math.abs((await street.boundingBox())!.x - before.x) > 20);
+    if (stage === ".table-stage") await snap("angle-spin");
+    await button("Cài đặt").click();
+    await button("Góc mặc định").click();
+    await button("Đóng cài đặt").click();
+    assert.equal(await page.locator(stage).getAttribute("data-yaw"), "0");
+  }
+  await spin(".table-stage", ".square3");
   assert.equal(
     await page
       .locator(".square3")
@@ -216,18 +259,20 @@ try {
     animations: "disabled",
   });
   await page.keyboard.press("Escape");
-  await button("Âm thanh").click();
+  await button("Cài đặt").click();
   await page.getByLabel("Nhạc nền", { exact: true }).fill("17");
   await page.getByLabel("Hiệu ứng", { exact: true }).fill("62");
-  await button("Đóng âm thanh").click();
-  await button("Cài đặt 3D").click();
+  await button("Đóng cài đặt").click();
+  await button("Cài đặt").click();
   await page.getByRole("combobox").selectOption("high");
   await page.getByRole("combobox").selectOption("low");
   await page.getByRole("combobox").selectOption("medium");
-  const slider = page.getByRole("slider");
+  const slider = page.getByLabel(/Góc nhìn/);
   for (const tilt of ["34", "52"]) {
     await slider.fill(tilt);
+    await button("Đóng cài đặt").click();
     await snap("angle" + tilt);
+    await button("Cài đặt").click();
   }
   await button("Góc mặc định").click();
   assert.equal(await slider.inputValue(), "47");
@@ -235,7 +280,7 @@ try {
   await page.getByLabel("Hiệu ứng môi trường").uncheck();
   await page.getByLabel("Hiệu ứng môi trường").check();
   await page.getByLabel("Giảm chuyển động").uncheck();
-  await button("Cài đặt 3D").click();
+  await button("Đóng cài đặt").click();
   for (const [label, id] of [
     ["Mừng mua đất", "cheer"],
     ["Khóc mất tiền", "cry"],
@@ -284,20 +329,20 @@ try {
   assert.equal(await page.locator("body").getAttribute("data-siren"), "played");
   await page.screenshot({ path: "test-results/arrest.png" });
   await arrest.waitFor({ state: "detached" });
-  await button("Cài đặt 3D").click();
+  await button("Cài đặt").click();
   await page.getByLabel("Giảm chuyển động").check();
-  await button("Cài đặt 3D").click();
+  await button("Đóng cài đặt").click();
   await button("Bị bắt").click();
   await arrest.waitFor();
   assert.equal(
     await arrest.evaluate((el) => el.getAnimations({ subtree: true }).length),
     0,
   );
-  await button("Cài đặt 3D").click();
+  await button("Cài đặt").click();
   await page.getByLabel("Giảm chuyển động").uncheck();
   await page.reload();
   await page.locator("[data-loaded=dalat]").waitFor();
-  await button("Âm thanh").click();
+  await button("Cài đặt").click();
   assert.equal(
     await page.getByLabel("Nhạc nền", { exact: true }).inputValue(),
     "17",
@@ -306,7 +351,7 @@ try {
     await page.getByLabel("Hiệu ứng", { exact: true }).inputValue(),
     "62",
   );
-  await button("Đóng âm thanh").click();
+  await button("Đóng cài đặt").click();
   await page.locator('body[data-loops="1"]').waitFor();
   for (const [i, id] of ["hoian", "space", "dragon"].entries()) {
     await button("Đổi phong cảnh").click();
@@ -330,11 +375,13 @@ try {
   await page.locator(".bp-sheet[open]").waitFor();
   await page.keyboard.press("Escape");
   await button("Thu nhỏ").click();
+  await button("Cài đặt").click();
   await button("Bàn 2D").click();
+  await button("Đóng cài đặt").click();
   await page.locator(".bp-board").waitFor();
-  await button("Âm thanh").click();
+  await button("Cài đặt").click();
   await button("Tắt âm").click();
-  await button("Đóng âm thanh").click();
+  await button("Đóng cài đặt").click();
   await page.evaluate(() => {
     OscillatorNode.prototype.start = () => {
       throw Error("Muted audio started");
@@ -348,6 +395,7 @@ try {
     fullPage: true,
   });
   await arrest.waitFor({ state: "detached" });
+  await spin(".bp-board", ".bp-tile");
   assert.equal(await page.locator(".bp-tile > .tile-art").count(), 40);
   await page.screenshot({
     path: "test-results/tiles-2d.png",

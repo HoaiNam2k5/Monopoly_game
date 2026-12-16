@@ -22,6 +22,7 @@ const inputs = [
     "table",
   ]),
   ...Array.from({ length: 8 }, (_, i) => ["pawn" + i, "shared", "figures"]),
+  ...themes.map((t) => [t + "-garden", t, "gardens"]),
   ...themes.flatMap((t) =>
     ["", "-house1", "-house2", "-house3"].map((k) => [t + k, t, "landscape"]),
   ),
@@ -31,7 +32,7 @@ const inputs = [
     butterfly: "dalat",
     bird: "dalat",
     lantern: "hoian",
-  }).map(([n, t]) => [n, t, "creatures"]),
+  }).map(([n, t]) => [n, t, n === "guardian" ? "guardian/build" : "creatures"]),
 ];
 json(
   "blender/anchors.json",
@@ -45,7 +46,15 @@ json(
 );
 if (!process.argv.includes("--verify")) {
   run(["--version"]);
-  for (const name of ["table", "figures", "landscape", "creatures", "assemble"])
+  for (const name of [
+    "table",
+    "figures",
+    "landscape",
+    "gardens",
+    "creatures",
+    "guardian/build",
+    "assemble",
+  ])
     run([
       "--background",
       "--factory-startup",
@@ -53,6 +62,7 @@ if (!process.argv.includes("--verify")) {
       "1",
       "--python",
       "blender/" + name + ".py",
+      ...(name === "guardian/build" ? ["--", "--publish"] : []),
     ]);
 }
 const files = inputs.map(([id, theme, source]) => {
@@ -64,7 +74,11 @@ const files = inputs.map(([id, theme, source]) => {
   assert(gltf.meshes.length && gltf.materials.length, id);
   const clips: string[] =
     gltf.animations?.map((a: { name: string }) => a.name) ?? [];
-  if (source === "figures" || (source === "creatures" && id !== "lantern"))
+  if (
+    id === "guardian" ||
+    source === "figures" ||
+    (source === "creatures" && id !== "lantern")
+  )
     assert(clips.length > 0, id);
   if (["die", "luck", "chance", "plinth"].includes(id))
     assert(
@@ -89,8 +103,11 @@ const files = inputs.map(([id, theme, source]) => {
     triangles,
     primitives: primitives.length,
     source: "blender/" + source + ".py",
-    blend: "blender/" + source + ".blend",
-    status: "prototype",
+    blend:
+      id === "guardian"
+        ? "blender/guardian/guardian.blend"
+        : "blender/" + source + ".blend",
+    status: id === "guardian" ? "reviewed" : "prototype",
   };
 });
 json("public/models/manifest.json", {

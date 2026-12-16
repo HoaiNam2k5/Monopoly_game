@@ -4,20 +4,22 @@ import { anchors, anchor, slot } from "./layout";
 import { tiles } from "./data";
 test("40 ô trên viền, thứ tự và đường đi khép kín", () => {
   assert.equal(new Set(anchors.map((a) => a.x + "," + a.z)).size, 40);
-  assert.deepEqual(
-    [0, 10, 20, 30].map((i) => [anchor(i).row, anchor(i).col]),
-    [
-      [10, 10],
-      [10, 0],
-      [0, 0],
-      [0, 10],
-    ],
-  );
-  anchors.forEach(({ row, col }, i) => {
-    const b = anchor((i + 1) % 40);
-    assert.ok([0, 10].includes(row) || [0, 10].includes(col));
-    assert.equal(Math.abs(b.row - row) + Math.abs(b.col - col), 1);
+  const turns: number[] = [];
+  anchors.forEach(({ x, z }, i) => {
+    const before = anchor((i + 39) % 40),
+      next = anchor((i + 1) % 40);
+    assert.ok(Math.abs(Math.hypot(next.x - x, next.z - z) - 1) < 0.05);
+    if (
+      Math.abs((x - before.x) * (next.z - z) - (z - before.z) * (next.x - x)) >
+      0.001
+    )
+      turns.push(i);
+    assert.ok(
+      Math.hypot(x + anchor((i + 20) % 40).x, z + anchor((i + 20) % 40).z) <
+        1e-6,
+    );
   });
+  assert.deepEqual(turns, [0, 8, 14, 20, 28, 34]);
   assert.equal(
     tiles
       .map(
@@ -58,6 +60,8 @@ test("Các ghế và nhà dùng vị trí riêng ngay trong ô", () => {
 });
 
 import {
+  boardScale,
+  worldPoint,
   dieRotation,
   cameraDistance,
   cameraTilt,
@@ -112,6 +116,26 @@ test("Nhãn 40 ô trùng tâm ô 3D khi thay đổi góc máy", () => {
       const p = project(x, z, tilt);
       assert.ok(Math.abs(parseFloat(p.left) - (1 + v.x) * 50) < 1e-6);
       assert.ok(Math.abs(parseFloat(p.top) - (1 - v.y) * 50) < 1e-6);
+    }
+  }
+});
+
+test("Xoay đủ vòng vẫn thấy 40 tâm ô và các quân cùng ô đứng cạnh nhau", () => {
+  for (const tilt of [34, 47, 52]) {
+    for (let deg = 0; deg < 360; deg += 3) {
+      const yaw = (deg * Math.PI) / 180,
+        fit = boardScale(tilt, yaw);
+      anchors.forEach((a, i) => {
+        const solo = slot(i, 0, 1, false, yaw);
+        assert(Math.hypot(solo.x - a.x, solo.z - a.z) < 0.45);
+        const q = worldPoint(a, yaw, fit);
+        const screen = project(q.x, q.z, tilt);
+        assert(Math.abs(parseFloat(screen.left) - 50) < 46);
+        assert(Math.abs(parseFloat(screen.top) - 50) < 42);
+        const p = worldPoint(slot(i, 0, 2, false, yaw), yaw, fit);
+        const r = worldPoint(slot(i, 1, 2, false, yaw), yaw, fit);
+        assert(r.x - p.x > 0.3 && Math.abs(r.z - p.z) < 1e-6);
+      });
     }
   }
 });

@@ -18,7 +18,9 @@ Chạy `blender -b --factory-startup --python-exit-code 1 --python blender/tile_
 
 ## Bàn 3D và Blender
 
-Khi máy chủ đang chạy, mở [Demo giao diện](http://127.0.0.1:3000/?demo=3d) để thử cả bốn cảnh mà không cần đăng nhập. Đổ xúc xắc, chọn ô, chuyển lượt, bấm **Cùng ô** hoặc **Đổi nhà ô 03**. Hai nút rút bài chỉ xem thẻ mẫu. Đồng hồ dừng và mọi thay đổi trong demo mất khi tải lại. Vào trang chủ để chơi theo luật với bạn bè hoặc bot.
+Chọn một bản đồ trong màn hình tạo phòng rồi thêm bot nếu muốn thử bàn một mình.
+
+Bàn lục giác có 40 ô ở cả hai chế độ. Kéo ngang trên sân để xoay, nhấp một ô để xem chi tiết. Hướng xoay chỉ áp dụng cho máy của bạn. Trong **Cài đặt**, chọn **Góc mặc định** để đặt lại hướng.
 
 Camera phối cảnh mặc định nghiêng 47° tính từ phương thẳng đứng. Kéo **Góc nhìn** từ 34° đến 52° trong **Cài đặt 3D**. Nhấn **Góc mặc định** để trở về 47°.
 
@@ -47,7 +49,7 @@ Chạy `npm run assets:check` để kiểm tra GLB và tạo lại manifest cùn
 
 ### Chuyển động chibi
 
-Trong [bản demo 3D](http://127.0.0.1:3000/?demo=3d), bấm **Đổ xúc xắc** để quân chạy nhảy. **Mừng mua đất** và **Khóc mất tiền** diễn thử trên quân đang đến lượt, giữ nguyên tiền và tài sản. Tắt **Giảm chuyển động** trong **Cài đặt 3D** để xem đầy đủ.
+Chạy `npm run test:3d` để kiểm tra chuyển động trong cảnh thử cục bộ. Khi chơi, có thể tắt **Giảm chuyển động** trong **Cài đặt** để xem đầy đủ.
 
 [figures.py](blender/figures.py) xuất khớp tay, chân, mắt, miệng, điểm phát nước mắt và hoạt ảnh Idle. [pawnPose.ts](pawnPose.ts) điều khiển chuyển động trên web. [pawnReaction.ts](pawnReaction.ts) nhận diện giao dịch mua đất trước khi xét khoản chi và tách tiền lương khi qua Xuất phát. Phản ứng diễn ra sau khi đến ô đích.
 
@@ -55,7 +57,7 @@ Chạy `node blender/preview.mjs --motion` để kiểm tra tám mô hình và g
 
 ### Xem cận cảnh chibi và nhà
 
-Chạy `node blender/preview.mjs` từ thư mục gốc để xem trực tiếp các GLB đã xuất. Script dùng Playwright và Three.js trên máy, tạo ảnh [8 chibi](test-results/chibis.png) và [12 mẫu nhà](test-results/houses.png). Mỗi cột nhà ứng với một chủ đề, mỗi hàng là một cấp từ 1 đến 3. Góc máy cận cảnh giúp kiểm tra mặt tiền. Dùng bản demo để xem góc phối cảnh khi chơi.
+Chạy `node blender/preview.mjs` từ thư mục gốc để xem trực tiếp các GLB đã xuất. Script dùng Playwright và Three.js trên máy, tạo ảnh [8 chibi](test-results/chibis.png) và [12 mẫu nhà](test-results/houses.png). Mỗi cột nhà ứng với một chủ đề, mỗi hàng là một cấp từ 1 đến 3. Góc máy cận cảnh giúp kiểm tra mặt tiền. Dùng phòng có bot để xem góc phối cảnh khi chơi.
 
 Các mô hình do script trong dự án tạo. Phần kiến trúc tham khảo cách chia [khung cửa và vòm](https://github.com/ranjian0/building_tools/blob/master/btools/building/window/window_types.py) và [kiểu mái](https://github.com/ranjian0/building_tools/blob/master/btools/building/roof/roof_types.py) trong Building Tools. Phần mắt tham khảo [MakeHuman MPFB](https://static.makehumancommunity.org/mpfb/docs/characters/bodyparts.html). Chibi dùng các lớp hình học tô màu để giữ được điểm sáng khi xuất GLB. Không cần cài thêm hai tiện ích này.
 
@@ -77,7 +79,7 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 - Một máy dùng 2–4 hồ sơ trình duyệt độc lập. Nhiều cửa sổ ẩn danh có thể dùng chung dữ liệu. Tab kết nối sau với cùng mã phiên sẽ lấy quyền điều khiển từ tab cũ.
 - Bốn thiết bị cùng mạng tin cậy dùng bản build và npm start. Xem IPv4 của máy chủ bằng ipconfig. Ví dụ nếu địa chỉ là 192.168.1.20 thì cả chủ phòng cũng mở http://192.168.1.20:3000 để liên kết mời dùng đúng địa chỉ. Cổng TCP 3000 phải truy cập được trong LAN. Không chuyển tiếp cổng ra Internet.
-- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn một trong tám nhân vật rồi tạo phòng, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Chỉ chủ phòng chọn bản đồ ở đầu trang, kể cả trong ván. Cảnh và nhạc nền đồng bộ cho cả phòng.
+- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn một trong tám nhân vật rồi tạo phòng, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Bản đồ do chủ phòng chọn lúc tạo phòng và giữ nguyên khi chơi lại. Cảnh và nhạc nền đồng bộ cho cả phòng.
 - Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn. Sau kết quả, chủ phòng mở lại phòng chờ, cả nhóm sẵn sàng lại.
 
 ## Luật và dữ liệu
@@ -127,7 +129,7 @@ Bài trình duyệt cần bản build cùng nguồn và dùng Edge trên Windows
 
 Dùng nhánh main, Dockerfile ở thư mục gốc và một bản chạy duy nhất cho Socket.IO. Gắn ổ dữ liệu riêng tại `/data` trước khi mở đăng ký. SQLite lưu tại `/data/game.sqlite`. Nếu không gắn ổ, thay container có thể làm mất tài khoản và ván chơi. Cần sao lưu ổ định kỳ.
 
-Dùng tên miền HTTPS trỏ đến cổng PORT của dịch vụ. Giao diện, API và Socket.IO cùng tên miền. Giữ `COOKIE_SECURE=1`. Kiểm tra `/api/me` trả HTTP 200, mở `/?demo=3d` và thử kết nối phòng từ hai trình duyệt. Với bản thử HTTP chỉ mở trên máy cá nhân, chạy lệnh sau trong thư mục dự án.
+Dùng tên miền HTTPS trỏ đến cổng PORT của dịch vụ. Giao diện, API và Socket.IO cùng tên miền. Giữ `COOKIE_SECURE=1`. Kiểm tra `/api/me` trả HTTP 200, mở trang chủ và thử kết nối phòng từ hai trình duyệt. Với bản thử HTTP chỉ mở trên máy cá nhân, chạy lệnh sau trong thư mục dự án.
 
 ```sh
 docker build -t ty-phu-gay .

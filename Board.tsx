@@ -1,12 +1,26 @@
 import { Auction, Trade, type Send } from "./Market";
 import { Deed, DeedToast } from "./Deed";
-import { Hotel, House } from "lucide-react";
+import { Mixer } from "./Mixer";
+import {
+  Hotel,
+  House,
+  Settings,
+  BookOpen,
+  ScrollText,
+  Maximize2,
+  Minimize2,
+  Wallet,
+  X,
+  Radio,
+  Timer,
+  MapPin,
+} from "lucide-react";
 import { effect } from "./audio";
 import { gameCues } from "./gameCues";
 import { useArrest } from "./Arrest";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
-import { anchors } from "./layout";
+import { flatPoint } from "./layout";
 import { TableView, useDisplay } from "./TableView";
 import { themedTiles, localLog } from "./themeNames";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -25,6 +39,7 @@ import {
 } from "lucide-react";
 
 type Props = {
+  help?: () => void;
   preview?: PreviewReaction;
   theme?: string;
   demo?: React.ReactNode;
@@ -48,10 +63,6 @@ const tint = (player: Player) =>
   ({ "--player": colors[player.color] }) as CSSProperties;
 const ownersTiles = (g: State, id: string) =>
   tiles.filter((t) => g.properties[t.id]?.owner === id);
-function square(i: number) {
-  const { col, row } = anchors[i];
-  return { gridColumn: col + 1, gridRow: row + 1 };
-}
 
 function PlayerPanel({ p, g, me }: { p: Player; g: State; me: string }) {
   const previous = useRef(p.cash);
@@ -269,6 +280,7 @@ export default function Board(props: Props) {
   const [view, setView] = useState<
     number | "assets" | "log" | "auction" | "trade" | "jail" | null
   >(null);
+  const settings = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<{ id: string; pos: number } | null>(null);
   const [zoom, setZoom] = useState(false);
@@ -277,8 +289,10 @@ export default function Board(props: Props) {
   const card = g.card;
   const lastMove = useRef(move?.seq);
   useEffect(() => {
-    if (view !== null) dialog.current?.showModal();
-    else dialog.current?.close();
+    if (view !== null) {
+      settings.current?.close();
+      dialog.current?.showModal();
+    } else dialog.current?.close();
   }, [view]);
   useEffect(() => {
     setStep(null);
@@ -344,10 +358,20 @@ export default function Board(props: Props) {
     ["roll", "end"].includes(g.phase) &&
     g.players.some((p) => p.id !== me && p.online && !p.rank) &&
     Object.entries(g.properties).some(([i, p]) => tradable(g, +i, p.owner));
+  const events = g.log
+    .filter(
+      (entry) =>
+        !entry.startsWith("Đến lượt ") && !entry.startsWith("Lượt thưởng của "),
+    )
+    .slice(-2)
+    .reverse();
   const controls = (
-    <div className="bp-controls">
+    <div className="bp-controls" data-mine={mine} data-urgent={secs <= 10}>
       <div>
-        <time className={secs <= 10 ? "bp-low" : ""}>⏱ {secs}s</time>{" "}
+        <time className={secs <= 10 ? "bp-low" : ""}>
+          <Timer aria-hidden size={17} />
+          {secs}s
+        </time>{" "}
         {phaseText[g.phase]}
       </div>
       <footer>
@@ -356,7 +380,7 @@ export default function Board(props: Props) {
         ) : negotiating ? (
           <button onClick={() => setView("trade")}>Xem đề nghị</button>
         ) : !mine ? (
-          <b>Đợi {active.name}…</b>
+          <b className="waiting-turn">Đợi {active.name}…</b>
         ) : g.phase === "roll" ? (
           <>
             {active.jail !== null && (
@@ -434,18 +458,16 @@ export default function Board(props: Props) {
             select={setView}
             zoom={zoom}
           >
-            <div className="turn-label" style={tint(active)}>
-              <small>PHÒNG {g.code}</small>
+            <div className="turn-label" style={tint(active)} role="status">
               <strong>
                 {mine ? "Lượt của bạn" : "Lượt của " + active.name}
               </strong>
-              <small>
-                {g.doubles
-                  ? "Đôi liên tiếp ×" + g.doubles
-                  : g.dice.length
-                    ? "Đã đổ " + g.dice.join(" + ")
-                    : "Chọn ô để xem chi tiết"}
-              </small>
+              {g.dice.length > 0 && (
+                <small>
+                  <Dices size={16} /> {g.dice.join(" + ")}
+                  {g.doubles ? " · Đôi ×" + g.doubles : ""}
+                </small>
+              )}
             </div>
             {controls}
             {popup}
@@ -453,7 +475,15 @@ export default function Board(props: Props) {
           </TableView>
         ) : (
           <div className="bp-scroll">
-            <div className={"bp-board" + (zoom ? " bp-zoom" : "")}>
+            <div
+              {...display.spin.handlers}
+              data-yaw={display.spin.yaw}
+              className={"bp-board hex-flat" + (zoom ? " bp-zoom" : "")}
+            >
+              <div
+                className="hex-base"
+                style={{ rotate: -display.spin.yaw + "rad" }}
+              />
               {tiles.map((t) => {
                 const item = g.properties[t.id];
                 const owner = g.players.find((p) => p.id === item?.owner);
@@ -467,18 +497,8 @@ export default function Board(props: Props) {
                     className={
                       "bp-tile bp-" + t.kind + (owner ? " owned-plot" : "")
                     }
-                    data-edge={
-                      t.id <= 10
-                        ? "south"
-                        : t.id < 20
-                          ? "west"
-                          : t.id <= 30
-                            ? "north"
-                            : "east"
-                    }
-                    data-corner={t.id % 10 === 0 ? t.id : undefined}
                     style={{
-                      ...square(t.id),
+                      ...flatPoint(t.id, display.spin.yaw),
                       ...(owner ? { "--owner": colors[owner.color] } : {}),
                       ...Object.fromEntries(
                         here.map((p, i) => ["--occupant" + i, colors[p.color]]),
@@ -578,34 +598,88 @@ export default function Board(props: Props) {
         )}
         {controls}
       </section>
-      <aside>
+      <aside className="match-rail">
+        <div className="match-code">
+          <MapPin size={16} /> Phòng {g.code}
+          <span>{g.players.length} người</span>
+        </div>
         <div className="bp-panels">
           {g.players.map((p) => (
             <PlayerPanel key={p.id} p={p} g={g} me={me} />
           ))}
         </div>
-        <footer>
-          <button className="secondary" onClick={() => setView("assets")}>
+        <footer className="match-tools">
+          <button onClick={() => setView("assets")}>
+            <Wallet />
             Tài sản
           </button>
-          <button className="secondary" onClick={() => setView("log")}>
+          <button onClick={() => setView("log")}>
+            <ScrollText />
             Nhật ký
           </button>
-          <button className="secondary" onClick={() => setZoom(!zoom)}>
+          <button aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
+            {zoom ? <Minimize2 /> : <Maximize2 />}
             {zoom ? "Thu nhỏ" : "Phóng to"}
           </button>
+          <button
+            onClick={() => settings.current?.showModal()}
+            aria-haspopup="dialog"
+          >
+            <Settings />
+            Cài đặt
+          </button>
         </footer>
-        {display.tools}
-        {props.demo}
-        <div className="bp-events" aria-live="polite">
-          {g.log
-            .slice(-5)
-            .reverse()
-            .map((entry, i) => (
-              <p key={i}>{localLog(entry, tiles)}</p>
+        {display.failure && (
+          <small role="alert">Không tải được 3D, đã chuyển sang 2D.</small>
+        )}
+        <div className="match-feed">
+          <strong>
+            <Radio size={17} />
+            Diễn biến
+          </strong>
+          <div aria-live="polite" aria-atomic="true">
+            {events.map((entry, i) => (
+              <p key={entry + i}>{localLog(entry, tiles)}</p>
             ))}
+          </div>
         </div>
+        {props.demo}
       </aside>
+      <dialog
+        className="match-settings"
+        ref={settings}
+        aria-label="Cài đặt ván chơi"
+        onClick={(e) => {
+          if (e.target === settings.current) settings.current.close();
+        }}
+      >
+        <div>
+          <header>
+            <Settings />
+            Cài đặt
+            <button
+              aria-label="Đóng cài đặt"
+              onClick={() => settings.current?.close()}
+            >
+              <X />
+            </button>
+          </header>
+          {display.tools}
+          <Mixer track={theme} inline />
+          {props.help && (
+            <button
+              className="guide-open"
+              onClick={() => {
+                settings.current?.close();
+                props.help?.();
+              }}
+            >
+              <BookOpen size={18} />
+              Cách chơi
+            </button>
+          )}
+        </div>
+      </dialog>
       <DeedToast g={g} theme={theme} reduced={display.reduced} />
       <dialog ref={dialog} onCancel={() => setView(null)} className="bp-sheet">
         <button

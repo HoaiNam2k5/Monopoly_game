@@ -1,3 +1,4 @@
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { assetBase } from "./assetBase";
 import { useEffect, useMemo, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
@@ -34,7 +35,10 @@ function Actor({
   reduced: boolean;
 }) {
   const { scene, animations } = useGLTF(assetBase + "/models/" + kind + ".glb");
-  const model = useMemo(() => scene.clone(), [scene]);
+  const model = useMemo(
+    () => (kind === "guardian" ? cloneSkeleton(scene) : scene.clone()),
+    [kind, scene],
+  );
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
   const root = useRef<Group>(null!);
   useEffect(() => {

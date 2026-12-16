@@ -50,7 +50,13 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
         route === "me" ? undefined : JSON.stringify({ name, password: pass }),
     });
   }
-  async function enter(name: string, code?: string, token?: string, piece = 0) {
+  async function enter(
+    name: string,
+    code?: string,
+    token?: string,
+    piece = 0,
+    world?: string,
+  ) {
     const addr = server.http.address();
     assert.ok(addr && typeof addr === "object");
     if (name && !cookies.has(name)) {
@@ -71,7 +77,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     connections.push(s);
     const r: Reply = await s
       .timeout(3000)
-      .emitWithAck("enter", { name: "Tên giả", code, token, piece });
+      .emitWithAck("enter", { name: "Tên giả", code, token, piece, world });
     const client = {
       name,
       s,
@@ -104,16 +110,16 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     return reply.state!;
   };
   await t.test("Bot, quyền chủ phòng, đồng bộ cảnh và khôi phục", async () => {
-    const host = await enter("Solo");
+    const host = await enter("Solo", undefined, undefined, 0, "space");
     const code = host.state.code;
     const change = async (c: Client, action: Action, index?: number) => {
       const r = await request(c, action, undefined, c.state.version, index);
       assert.equal(r.error, undefined);
       return r.state!;
     };
-    await change(host, "world", 2);
+    assert.equal(host.state.world, "space");
     await change(host, "addBot");
-    const guest = await enter("Khách bot", code, undefined, 1);
+    const guest = await enter("Khách bot", code, undefined, 1, "dragon");
     assert.equal(guest.state.world, "space");
     await until(() => host.state.version === guest.state.version);
     for (const action of ["world", "addBot", "removeBot"] as const)
@@ -129,8 +135,9 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       (await request(host, "removeBot", undefined, host.state.version, 2))
         .error,
     );
-    await change(host, "world", 3);
-    await until(() => guest.state.world === "dragon");
+    assert.ok(
+      (await request(host, "world", undefined, host.state.version, 3)).error,
+    );
     await request(host, "leave");
     await until(() => guest.state.host === guest.me);
     await change(guest, "addBot");
@@ -149,10 +156,12 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     server = createGameServer(file, () => now);
     await listen();
     const back = await enter(guest.name, code, guest.token);
-    assert.equal(back.state.world, "dragon");
+    assert.equal(back.state.world, "space");
     assert.ok(back.state.players.find((p) => p.bot)?.online);
-    await change(back, "world", 1);
-    assert.equal(back.state.world, "hoian");
+    assert.ok(
+      (await request(back, "world", undefined, back.state.version, 1)).error,
+    );
+    assert.equal(back.state.world, "space");
     // Advance a human timeout if necessary, then give the bot time to act.
     for (
       let i = 0;

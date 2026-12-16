@@ -2,6 +2,7 @@ import { assetBase } from "./assetBase";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import {
+  memo,
   useState,
   useRef,
   useLayoutEffect,
@@ -10,7 +11,17 @@ import {
   Suspense,
 } from "react";
 import * as T from "three";
-import { dieRotation, anchors, slot, frameWidth, frameHeight } from "./layout";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {
+  boardOffset,
+  boardScale,
+  corners,
+  dieRotation,
+  anchors,
+  slot,
+  frameWidth,
+  frameHeight,
+} from "./layout";
 import type { Player, State } from "./shared";
 import { tiles } from "./data";
 import { houseGeometry } from "./houseGeometry";
@@ -25,6 +36,7 @@ import {
 import { bindPawn, duration } from "./pawnPose";
 export type Quality = "low" | "medium" | "high";
 type SceneProps = {
+  yaw: number;
   preview?: PreviewReaction;
   g: State;
   theme: string;
@@ -106,45 +118,118 @@ const palette: Record<string, string> = {
   rail: "#e8efff",
   utility: "#c2eeed",
 };
-function Rim({ g, focus }: { g: State; focus: number | null }) {
-  const { scene } = useGLTF(path("tile"));
-  const geometry = useMemo(
-    () => scene.getObjectByProperty("isMesh", true) as T.Mesh,
-    [scene],
+// Each cell shares its two radial seams with its neighbours, including
+// the six bends. Extrude once and pack all forty solids into one draw.
+function slab(points: number[][], depth: number, bevel: number) {
+  const shape = new T.Shape(points.map(([x, z]) => new T.Vector2(x, -z)));
+  return new T.ExtrudeGeometry(shape, {
+    depth,
+    bevelSegments: 2,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+  }).rotateX(-Math.PI / 2);
+}
+const Plinth = memo(function Plinth({ theme }: { theme: string }) {
+  const floor: Record<string, string> = {
+    dalat: "#72b983",
+    hoian: "#23678c",
+    dragon: "#398e81",
+    space: "#34296c",
+  };
+  return (
+    <>
+      {(
+        [
+          [-0.56, 0.24, 1.097, "#733c45"],
+          [-0.31, 0.105, 1.106, "#ffa938"],
+          [-0.19, 0.11, 1.095, "#864432"],
+          [-0.076, 0.04, 1.096, "#ffd074"],
+          [-0.032, 0.009, 0.91, floor[theme]],
+        ] as const
+      ).map(([y, d, k, color]) => (
+        <mesh
+          key={y}
+          position-y={y}
+          scale={[k, k, 1]}
+          receiveShadow
+          rotation-x={-Math.PI / 2}
+        >
+          <extrudeGeometry
+            args={[
+              new T.Shape(corners.map(([x, z]) => new T.Vector2(x, -z))),
+              {
+                depth: d,
+                bevelSegments: 2,
+                bevelSize: 0.028,
+                bevelThickness: 0.012,
+              },
+            ]}
+          />
+          <meshStandardMaterial color={color} roughness={0.63} />
+        </mesh>
+      ))}
+    </>
   );
-  const all = useRef<T.InstancedMesh>(null!);
+});
+function streetGeometry() {
+  const ranges: number[] = [];
+  const pieces = anchors.map((a, i) => {
+    const point = (j: number, k: number) => {
+      const b = anchors[(i + j + 40) % 40];
+      return [(a.x + (b.x - a.x) * 0.452) * k, (a.z + (b.z - a.z) * 0.452) * k];
+    };
+    const piece = slab(
+      [
+        point(-1, 1.082),
+        [a.x * 1.082, a.z * 1.082],
+        point(1, 1.082),
+        point(1, 0.912),
+        [a.x * 0.912, a.z * 0.912],
+        point(-1, 0.912),
+      ],
+      0.135,
+      0.034,
+    );
+    ranges.push(piece.attributes.position.count);
+    return piece;
+  });
+  const geometry = mergeGeometries(pieces);
+  pieces.forEach((p) => p.dispose());
+  geometry.setAttribute(
+    "color",
+    new T.BufferAttribute(
+      new Float32Array(geometry.attributes.position.count * 3),
+      3,
+    ),
+  );
+  return { geometry, ranges };
+}
+function Rim({ g, focus }: { g: State; focus: number | null }) {
+  const { geometry, ranges } = useMemo(streetGeometry, []);
   const active = g.players.find((p) => p.id === g.turn)?.pos;
   useLayoutEffect(() => {
-    anchors.forEach((a, i) => {
-      const selected = focus === i;
-      all.current.setMatrixAt(
-        i,
-        new T.Matrix4().makeTranslation(a.x, selected ? 0.046 : 0, a.z),
+    let offset = 0;
+    const attr = geometry.attributes.color;
+    ranges.forEach((count, i) => {
+      const color = new T.Color(
+        focus === i
+          ? "#fff15f"
+          : active === i
+            ? "#ffde78"
+            : (palette[tiles[i].kind] ?? "#fff8ea"),
       );
-      all.current.setColorAt(
-        i,
-        new T.Color(
-          selected
-            ? "#fff15f"
-            : i === active
-              ? "#ffde78"
-              : (palette[tiles[i].kind] ?? "#fff8ea"),
-        ),
-      );
+      for (let j = 0; j < count; j++)
+        attr.setXYZ(offset++, color.r, color.g, color.b);
     });
-    all.current.instanceMatrix.needsUpdate = true;
-    all.current.instanceColor!.needsUpdate = true;
-  }, [active, focus]);
+    attr.needsUpdate = true;
+  }, [active, focus, geometry, ranges]);
   return (
-    <instancedMesh
-      receiveShadow
-      ref={all}
-      args={[geometry.geometry, undefined, 40]}
-    >
-      <meshStandardMaterial roughness={0.38} />
-    </instancedMesh>
+    <mesh receiveShadow geometry={geometry} position-y={-0.16}>
+      <meshStandardMaterial vertexColors roughness={0.56} />
+    </mesh>
   );
 }
+
 function Foot({ color, size }: { color: string; size: number }) {
   return (
     <group scale={size}>
@@ -172,11 +257,13 @@ function residents(g: State, i: number) {
   return g.players.filter((p) => !p.rank && p.pos === i);
 }
 function Pawn({
+  yaw,
   p,
   g,
   reduced,
   preview,
 }: {
+  yaw: number;
   p: Player;
   g: State;
   reduced: boolean;
@@ -238,6 +325,7 @@ function Pawn({
     at.indexOf(p),
     at.length,
     !!g.properties[p.pos]?.level,
+    yaw,
   );
   const travel = useRef({
     seq: g.move?.seq,
@@ -349,7 +437,7 @@ function Pawn({
     );
   });
   return (
-    <group ref={group} scale={dest.scale}>
+    <group ref={group} rotation-y={-yaw} scale={dest.scale}>
       <Foot color={colors[p.color]} size={1} />
       <primitive object={actor} dispose={null} />
     </group>
@@ -397,6 +485,7 @@ function Loaded({ onReady }: { onReady: () => void }) {
   return null;
 }
 function Scene({
+  yaw,
   preview,
   g,
   theme,
@@ -430,44 +519,72 @@ function Scene({
         intensity={1.12}
         color={theme === "space" ? "#83dfff" : "#ffdcab"}
       />
-      <Model name="plinth" />
-      <Rim g={g} focus={focus} />
-      <group position-y={0.105} position-x={-2.14}>
-        <Model name="chance" />
-      </group>
-      <group position-y={0.105} position-x={2.14}>
-        <Model name="luck" />
-      </group>
-      {[0, 1].map((i) => (
-        <Die key={i} index={i} g={g} reduced={reduced} />
-      ))}
-      {g.players
-        .filter((p) => !p.rank)
-        .map((p) => (
-          <Pawn preview={preview} key={p.id} p={p} g={g} reduced={reduced} />
+      <group
+        position-z={boardOffset}
+        rotation-y={yaw}
+        scale={boardScale(tilt, yaw)}
+      >
+        <Plinth theme={theme} />
+        <Rim g={g} focus={focus} />
+        <group position-y={0.105} position-x={-2.14}>
+          <Model name="chance" />
+        </group>
+        <group position-y={0.105} position-x={2.14}>
+          <Model name="luck" />
+        </group>
+        {[0, 1].map((i) => (
+          <Die key={i} index={i} g={g} reduced={reduced} />
         ))}
-      <Suspense fallback={null}>
-        <Model name={theme} />
-        {tiles.map(({ id }) => {
-          const item = g.properties[id];
-          if (!item?.level) return null;
-          const owner = g.players.find((p) => p.id === item.owner);
-          if (!owner) return null;
-          const point = slot(id, 0, residents(g, id).length + 1, false);
-          return (
-            <group
-              key={id}
-              position={[point.x, 0.015, point.z]}
-              scale={Math.min(0.72, point.scale * 0.9)}
-            >
-              <Building
-                theme={theme}
-                level={item.level}
-                color={colors[owner.color]}
-              />
+        {g.players
+          .filter((p) => !p.rank)
+          .map((p) => (
+            <Pawn
+              yaw={yaw}
+              preview={preview}
+              key={p.id}
+              p={p}
+              g={g}
+              reduced={reduced}
+            />
+          ))}
+        <Suspense fallback={null}>
+          {[0, Math.PI].map((angle) => (
+            <group key={angle} rotation-y={angle}>
+              <group position-x={4.58} position-y={-0.018}>
+                <Model name={theme + "-garden"} />
+              </group>
             </group>
-          );
-        })}
+          ))}
+          <group scale={[0.866, 1, 1.05]}>
+            <Model name={theme} />
+          </group>
+          {tiles.map(({ id }) => {
+            const item = g.properties[id];
+            if (!item?.level) return null;
+            const owner = g.players.find((p) => p.id === item.owner);
+            if (!owner) return null;
+            const occupants = residents(g, id).length;
+            const point = occupants
+              ? slot(id, 0, occupants + 1, false, yaw)
+              : { ...anchors[id], scale: 1 };
+            return (
+              <group
+                key={id}
+                rotation-y={-yaw}
+                position={[point.x, 0.015, point.z]}
+                scale={Math.min(0.72, point.scale * 0.9)}
+              >
+                <Building
+                  theme={theme}
+                  level={item.level}
+                  color={colors[owner.color]}
+                />
+              </group>
+            );
+          })}
+        </Suspense>
+      </group>
+      <Suspense fallback={null}>
         {environment && (
           <Effects theme={theme} quality={quality} reduced={reduced} />
         )}

@@ -521,7 +521,7 @@
 .playing .bp-middle {
   background:
     linear-gradient(#17052e09, #21112d25, #160a2945),
-    var(--landscape) center / 100% 100%;
+    var(--landscape) center top / cover;
   padding-top: 10cqw;
 }
 .playing .bp-tile[data-edge="west"] .tokens:has(i:nth-child(3)) {

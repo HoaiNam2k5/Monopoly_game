@@ -19,14 +19,41 @@ def load(name,location=(0,0,0),scale=1):
     parent.location=location
     parent.scale=(scale,)*3
     return objects
-load('plinth')
-load('dalat')
-tile=load('tile')[0]
-for a in data:
-    ob=tile if a['id']==0 else tile.copy()
-    if ob!=tile:scene.collection.objects.link(ob)
-    ob.name=f"{a['id']:02} {a['name']}"
-    ob.location=(a['x'],-a['z'],0)
+# Match the extruded WebGL board, including the six corner streets.
+def slab(name, outline, z, depth, color, bevel):
+    n=len(outline)
+    points=[(x,y,h) for h in (z,z+depth) for x,y in outline]
+    faces=[tuple(range(n)), tuple(reversed(range(n,2*n)))]
+    for i in range(n):
+        j=(i+1)%n
+        faces.append((j,i,i+n,j+n))
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(points,[],faces)
+    mesh.update()
+    ob=bpy.data.objects.new(name,mesh)
+    scene.collection.objects.link(ob)
+    mat=bpy.data.materials.get(color) or bpy.data.materials.new(color)
+    mat.diffuse_color=tuple((int(color[i:i+2],16)/255)**2.2 for i in (0,2,4))+(1,)
+    mesh.materials.append(mat)
+    mod=ob.modifiers.new('Soft edge','BEVEL')
+    mod.width=bevel
+    mod.segments=3
+
+def point(i,k=1):
+    a=data[i%40]
+    return (a['x']*k,-a['z']*k)
+for k,z,d,c in [(1.097,-.56,.24,'733c45'),(1.106,-.32,.13,'ffa938'),
+               (1.095,-.19,.114,'864432'),(1.096,-.076,.044,'ffd074'),(.91,-.032,.01,'72b983')]:
+    slab('Base', [point(i,k) for i in (0,8,14,20,28,34)],z,d,c,.016)
+load('dalat')[0].parent.scale=(.866,1.05,1)
+for side in [-1,1]:
+    load('dalat-garden',(side*4.58,0,-.018))[0].parent.rotation_euler.z=0 if side>0 else math.pi
+for i,a in enumerate(data):
+    def seam(j,k):
+        return tuple(.52*u+.48*v for u,v in zip(point(i,k),point(i+j,k)))
+    outer=[seam(-1,1.087),point(i,1.087),seam(1,1.087)]
+    inner=[seam(1,.907),point(i,.907),seam(-1,.907)]
+    slab(f"{i:02} {a['name']}",outer+inner,-.16,.17,'fff8ea',.033)
 for i,n in enumerate([0,12,23,34,3,16,27]):
     t=data[n]['solo']
     load('pawn'+str(i) if i<4 else 'dalat-house'+str(i-3),(t['x'],-t['z'],.012),t['scale'] if i<4 else .72)
@@ -40,9 +67,9 @@ bpy.ops.object.camera_add(location=(0,-d*math.sin(r),d*math.cos(r)))
 cam=scene.camera=bpy.context.object
 cam.rotation_euler=(-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.type='PERSP'
-cam.data.lens=cam.data.sensor_width*d/14.9
-scene.render.resolution_x=1490
-scene.render.resolution_y=1240
+cam.data.lens=cam.data.sensor_width*d/15.65
+scene.render.resolution_x=1565
+scene.render.resolution_y=1105
 bpy.ops.object.light_add(type='SUN',location=(4,-5,10))
 sun=bpy.context.object
 sun.data.energy=2.2

@@ -127,44 +127,7 @@ for s in (-1,1):
 f.finish(1,.42)
 export(0)
 
-begin("guardian",54)
-p=Part("Jade guardian face",(.72,0,0))
-p.oval(teal,(.56,0,.015),(.3,.37,.36),detail=16)
-p.oval(jade,(.79,0,.012),(.38,.332,.335),detail=20)
-p.oval(white,(1.015,0,-.039),(.325,.245,.19),detail=16)
-p.oval(mint,(1.19,0,.05),(.156,.204,.116),detail=14)
-for s in (-1,1):
-    p.oval(black,(1.265,s*.09,.129),(.034,.027,.028))
-    p.oval(white,(.975,s*.25,.14),(.112,.091,.119))
-    p.oval(black,(1.01,s*.287,.152),(.087,.064,.09))
-    p.oval(white,(1.041,s*.321,.196),(.028,)*3)
-    p.oval(gold,(.93,s*.249,.25),(.153,.043,.046),(0,.27,0))
-    p.oval(mint,(.59,s*.342,.13),(.092,.205,.065),(.42*s,0,.65*s),12)
-    p.oval(gold,(.536,s*.185,.37),(.08,.076,.26),(.0,-.85,0),12,.49)
-    p.oval(gold,(.565,s*.18,.47),(.045,.045,.132),(0,-.13,0),10,.56)
-    p.oval(gold,(1.068,s*.342,.04),(.023,.22,.022),(.18*s,.0,-.46*s))
-    p.oval(gold,(1.09,s*.54,.115),(.023,.141,.024),(.29*s,0,.62*s))
-p.oval(gold,(.845,0,.302),(.09,.078,.07))
-p.finish(2,.14)
-for i in range(10):
-    x=.43-i*.195
-    j=Part("Jade spine %02d"%i,(x+.1,0,0))
-    r=.237-i*.016
-    j.oval(jade if i%2 else teal,(x,0,0),(.21,r,r),detail=14)
-    j.oval(mint,(x,0,-r*.52),(.175,r*.87,r*.62))
-    j.oval(gold,(x-.043,0,r),(.06,.052,.12-i*.005),(0,-.78,0),10,.48)
-    for s in (-1,1):
-        if i in (1,5):
-            j.oval(jade,(x+.05,s*.24,-.065),(.068,.169,.08),(.16*s,0,-.42*s))
-            j.oval(gold,(x+.104,s*.36,-.085),(.096,.068,.064))
-        if i==9:
-            j.oval(gold,(x-.17,s*.056,.04),(.223,.057,.057),(0,.16,-s*.29))
-    obj=j.finish(2,.24,-.63*i)
-    for k in range(17):
-        obj.location.y=(.09+i*.013)*sin(k*pi/8-i*.63)
-        obj.location.z=.044*cos(k*pi/8-i*.63)
-        obj.keyframe_insert("location",frame=1+round(k*54/16))
-export(1)
+# The skinned guardian is generated separately by guardian/build.py.
 
 for idx, name in enumerate(("butterfly","bird")):
     begin(name,16 if not idx else 28)

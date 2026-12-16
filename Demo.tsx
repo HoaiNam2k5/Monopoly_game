@@ -1,4 +1,4 @@
-import { Mixer } from "./Mixer";
+import { assetBase } from "./assetBase";
 import { sound, effect } from "./audio";
 import { config } from "./data";
 import type { PreviewReaction } from "./pawnReaction";
@@ -109,6 +109,11 @@ export default function Demo() {
   return (
     <div
       className="playing playground"
+      style={
+        {
+          "--landscape": 'url("' + assetBase + "/vistas/" + world.id + '.webp")',
+        } as React.CSSProperties
+      }
       onClick={(e) => {
         if ((e.target as Element).closest("button")) sound();
       }}
@@ -118,7 +123,6 @@ export default function Demo() {
           ← Tỷ Phú Gay
         </a>
         <WorldPicker playing world={world} onChange={change} />
-        <Mixer track={world.id} />
       </header>
       <Board
         preview={preview}

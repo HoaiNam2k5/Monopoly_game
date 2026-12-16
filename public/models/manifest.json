@@ -163,6 +163,50 @@
       "status": "prototype"
     },
     {
+      "path": "/models/dalat-garden.glb",
+      "theme": "dalat",
+      "clips": [],
+      "bytes": 342720,
+      "triangles": 6628,
+      "primitives": 1,
+      "source": "blender/gardens.py",
+      "blend": "blender/gardens.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/space-garden.glb",
+      "theme": "space",
+      "clips": [],
+      "bytes": 43956,
+      "triangles": 1476,
+      "primitives": 1,
+      "source": "blender/gardens.py",
+      "blend": "blender/gardens.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/hoian-garden.glb",
+      "theme": "hoian",
+      "clips": [],
+      "bytes": 52096,
+      "triangles": 1512,
+      "primitives": 1,
+      "source": "blender/gardens.py",
+      "blend": "blender/gardens.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dragon-garden.glb",
+      "theme": "dragon",
+      "clips": [],
+      "bytes": 102620,
+      "triangles": 3884,
+      "primitives": 1,
+      "source": "blender/gardens.py",
+      "blend": "blender/gardens.blend",
+      "status": "prototype"
+    },
+    {
       "path": "/models/dalat.glb",
       "theme": "dalat",
       "clips": [],
@@ -357,12 +401,12 @@
       "clips": [
         "Scene"
       ],
-      "bytes": 171396,
-      "triangles": 6896,
-      "primitives": 11,
-      "source": "blender/creatures.py",
-      "blend": "blender/creatures.blend",
-      "status": "prototype"
+      "bytes": 1078124,
+      "triangles": 20080,
+      "primitives": 4,
+      "source": "blender/guardian/build.py",
+      "blend": "blender/guardian/guardian.blend",
+      "status": "reviewed"
     },
     {
       "path": "/models/butterfly.glb",

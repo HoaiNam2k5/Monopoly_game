@@ -106,3 +106,18 @@ Kiểm tra đạt 35/35, typecheck, build và 4 phiên trình duyệt. Phòng 2 
 ## Bot và bản đồ chung
 Chỉ đọc, sửa và chạy Git tại D:/Monopoly_game, không repo liên quan. 1. Bot phía máy chủ, vòng đời phòng, luật chọn cảnh. 2. Phòng chờ, đồng bộ giao diện và nhạc. 3. Test bot, quyền, phục hồi, trình duyệt và triển khai.
 Đạt 39/39, typecheck và build. Trình duyệt kiểm tra 4 phiên đồng bộ Hội An, đổi sang Đà Lạt, vào lại và mở phòng 1 người + 1 bot ở 375 px. Khi chỉ còn bot, xếp hạng theo tổng tài sản.
+## Rồng hộ vệ
+Phạm vi mã và Git duy nhất D:/Monopoly_game. Hai kho skill chỉ đọc, cài chọn lọc trong Codex. 1. Kiểm tra phiên bản và skill, lưu gốc. 2. Silhouette, vật liệu, ánh sáng và so sánh nhiều góc. 3. Xuất và nhập GLB, kiểm tra web, bàn giao riêng asset.
+Đạt Blender 5.3.1, core env_report, asset QA game, 4 góc trước/sau, Three.js, build, 39/39 và WebGL. Đã so sánh thủ công, sửa chân, mắt, râu, UV và màu vảy. Bàn giao cục bộ trong blender/guardian, chưa đo thiết bị thật hoặc phát hành.
+## Bàn cờ và thao tác trong ván
+D:/Monopoly_game là phạm vi duy nhất cho Git và mã. Không có repo liên quan. 1. Chọn cảnh khi tạo phòng, bỏ demo công khai. 2. Phóng lớn bàn, gộp cài đặt, lượt và thông báo. 3. Kiểm thử phòng, trình duyệt và WebGL, giữ nguyên luật và rồng.
+Đã kiểm tra build, 39/39, WebGL 4 cảnh, 4 phiên trình duyệt và chuyển 3D sang 2D rồi trở lại Hội An. Đã xem ảnh bàn, thông báo di động và cài đặt. Chưa triển khai.
+## Ngoại cảnh Blender
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không có kho liên quan. Dùng chung bộ hình khối sân, dựng 4 ngoại cảnh, xuất WebP, kiểm tra trình duyệt và chỉnh màu, bố cục.
+Hoàn thành 4 cảnh WebP 1920 × 1200. Blender mở lại và kiểm tra mesh, màu đỉnh. Build, WebGL và 4 phiên trình duyệt đạt. Đã xem bản nháp và ảnh Hội An 2D, 3D. Dịch vụ semantic không kết nối, sử dụng tra cứu tệp trực tiếp.
+## Bàn lục giác
+Chỉ sửa và chạy Git D:/Monopoly_game. Không có kho liên quan. Thiết kế 40 ô, khớp chiếu 3D và 2D, kéo xoay, kiểm tra thao tác và ảnh chụp.
+Hoàn thành 40 ô trên 6 cạnh, kéo ngang và đặt lại trong 2D/3D. Đã sửa chồng nhãn, vị trí quân, kích thước nhà. Đạt 40/40, kiểm tra 38 GLB, build, WebGL bốn map, bốn phiên trình duyệt và xem lại ảnh. Chưa phát hành.
+## Phát hành bàn lục giác
+Phạm vi mã và Git duy nhất D:/Monopoly_game. Không có repo liên quan. Rà soát tệp, cập nhật tài nguyên gh-pages, đẩy main, xác minh bản chạy trên Railway.
+Đã kiểm tra 13 tệp ảnh và GLB phục vụ từ gh-pages 5ba79d6. Bản dựng production dùng cùng URL GitHub Pages. Theo dõi /api/me, mã giao diện và Socket.IO sau khi đẩy main.

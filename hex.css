@@ -1,0 +1,154 @@
+.playing .hex-stage:not(.enlarged) {
+  margin-inline: auto;
+  width: 100%;
+}
+.hex-stage,
+.hex-flat {
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.hex-stage:active,
+.hex-flat:active {
+  cursor: grabbing;
+}
+.playing .bp-game .hex-stage .square3 {
+  padding: 0.18cqw 0.04cqw 0.02cqw;
+  box-shadow: none;
+  border-radius: 0.55cqw;
+  background: #fff8eeba;
+  font-size: calc(0.92 * var(--unit));
+}
+.playing .bp-game .hex-stage .square3 .tile-caption,
+.playing .bp-game .hex-stage .square3 .tile-caption :is(b, small) {
+  font-size: calc(0.88 * var(--unit));
+  line-height: 1;
+  letter-spacing: -0.024em;
+}
+.playing .bp-game .hex-stage .square3[data-filled="true"] {
+  background: transparent;
+}
+.playing .bp-game .hex-stage .square3[data-filled="true"] .tile-caption {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1;
+}
+.playing .bp-game .hex-stage .square3[data-filled="true"] em {
+  bottom: 56%;
+}
+.playing .bp-game .hex-stage .square3:hover {
+  background: #fff2be;
+}
+.playing .bp-game .hex-stage .square3.turn3 {
+  outline: 0.18cqw solid #ffb82a;
+}
+.playing .bp-board.hex-flat {
+  display: block;
+  border: 0;
+  box-shadow: none;
+  isolation: isolate;
+  overflow: clip;
+}
+.hex-base {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    140deg,
+    #ffe6a5,
+    #bc7133 24%,
+    #ffdf80 67%,
+    #ab4d25
+  );
+  clip-path: polygon(
+    0 50%,
+    21.6% 11.65%,
+    78.4% 11.65%,
+    100% 50%,
+    78.4% 88.35%,
+    21.6% 88.35%
+  );
+}
+.hex-base::before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  clip-path: inherit;
+  background:
+    linear-gradient(#21113e22, #17092588),
+    var(--landscape) center / cover;
+}
+.playing .bp-game .hex-flat .bp-middle {
+  position: absolute;
+  inset: 20% 23%;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 0.6cqw;
+}
+.playing .bp-game .hex-flat .bp-middle .bp-table {
+  scale: 0.78;
+}
+.playing .bp-game .hex-flat button.bp-tile {
+  position: absolute;
+  translate: -50% -50%;
+  width: 6.34%;
+  height: 5.66%;
+  border-radius: 0.74cqw;
+  border-width: 0.12cqw;
+  z-index: 1;
+}
+.playing .bp-game .hex-flat button.bp-tile :is(b, small) {
+  font-size: 0.98cqw;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.playing .bp-game .hex-flat .bp-tile .tokens {
+  top: 0;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  translate: -50% -75%;
+  transform: none;
+}
+.playing .bp-game .hex-flat .bp-tile:has(.tokens i) {
+  z-index: 3;
+}
+.playing .bp-game .hex-flat .bp-middle .bp-controls {
+  width: 100%;
+  font-size: 1.8cqw;
+}
+
+.playing .bp-game .hex-stage .square3[data-above-pawn="true"] {
+  background: none;
+}
+.playing .bp-game .hex-stage .square3[data-above-pawn="true"] .tile-caption {
+  position: absolute;
+  top: 0;
+  width: 96%;
+  line-height: 1;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.4cqw;
+  background: #fff5e6ed;
+}
+.hex-stage.enlarged,
+.hex-flat.bp-zoom {
+  touch-action: auto;
+}
+.playing .bp-game .hex-flat button.bp-tile {
+  box-shadow:
+    0 0.32cqw #854438,
+    0 0.45cqw 0.48cqw #4c1e3d77;
+}
+.playing .bp-game .hex-flat .bp-tile .tokens:has(i:nth-child(2)) {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: max-content;
+}
+.playing .bp-game .hex-flat .bp-tile .tokens:has(i:nth-child(2)) i {
+  width: 3.6cqw;
+  height: 3.6cqw;
+  margin: 0;
+}

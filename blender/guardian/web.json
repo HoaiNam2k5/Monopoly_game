@@ -1,0 +1,57 @@
+{
+  "before": {
+    "seconds": 2.2916667461395264,
+    "skinned": 0,
+    "joints": 0,
+    "bad": 0,
+    "images": [],
+    "travel": 0,
+    "seam": 0,
+    "calls": 11,
+    "triangles": 6896
+  },
+  "after": {
+    "seconds": 2.2916667461395264,
+    "skinned": 4,
+    "joints": 12,
+    "bad": 0,
+    "images": [
+      [
+        512,
+        256,
+        "srgb"
+      ],
+      [
+        512,
+        256,
+        ""
+      ]
+    ],
+    "travel": 0.12343316035168857,
+    "seam": 0.00002050280454947223,
+    "calls": 4,
+    "triangles": 20080
+  },
+  "motion": {
+    "seconds": 2.2916667461395264,
+    "skinned": 4,
+    "joints": 12,
+    "bad": 0,
+    "images": [
+      [
+        512,
+        256,
+        "srgb"
+      ],
+      [
+        512,
+        256,
+        ""
+      ]
+    ],
+    "travel": 0.12343316035168857,
+    "seam": 0.00002050280454947223,
+    "calls": 4,
+    "triangles": 20080
+  }
+}

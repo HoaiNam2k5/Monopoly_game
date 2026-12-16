@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long Ngọc · Đảo Rồng</title>
+<style>
+*{box-sizing:border-box}body{background:#091b23;color:#f2eee0;font:16px/1.55 system-ui;margin:0 auto;padding:4vw;max-width:1180px}h1{font: bold clamp(40px,6vw,76px) Georgia;margin:4px 0 12px}b{color:#7be6c3;letter-spacing:.13em;font-size:13px}nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button,a{font:inherit;text-decoration:none;color:#e9f5ed;border:1px solid #456064;border-radius:24px;padding:7px 16px;background:none;cursor:pointer}button[aria-pressed=true]{background:#ffda95;color:#1c2330}figure{margin:0;position:relative;overflow:hidden;border-radius:18px;background:#303030}img{display:block;width:100%;max-height:66vh;object-fit:contain}#old{position:absolute;inset:0;height:100%;background:#303030;clip-path:inset(0 50% 0 0)}#bar{position:absolute;top:0;bottom:0;left:50%;border-left:2px solid white}label{display:flex;gap:14px;align-items:center;margin:12px 0 30px}input{flex:1;accent-color:#7be6c3}details{margin:22px 0;color:#c9dedb}summary{cursor:pointer}a:hover,button:hover{border-color:#ffda95}
+</style>
+<b>ĐẢO RỒNG &nbsp; / &nbsp; HỘ VỆ</b><h1>Long Ngọc</h1>
+<nav id="views"></nav><figure><img id="fresh" alt="Rồng mới"><img id="old" alt="Rồng gốc"><div id="bar"></div></figure>
+<label>Trước<input type="range" min="0" max="100" value="50" aria-label="Tỷ lệ hiện bản gốc">Sau</label>
+<p id="caption"></p>
+<nav><a href="game.png">Bàn cờ</a><a href="mobile.png">Điện thoại</a><a href="web-motion.png">Pha uốn thân</a><a href="guardian.glb" download>GLB</a><a href="guardian.blend" download>Blender</a></nav>
+<details open><summary>Chi phí hiển thị</summary>6.896 → 20.080 tam giác · 11 → 4 lượt vẽ · 171 KB → 1,08 MB. Rồng mới có 12 xương, tối đa 2 trọng số mỗi đỉnh. Hai bản đều có chu kỳ 2,292 giây. Ảnh trên điện thoại được chụp với khung trình duyệt mô phỏng.</details>
+<script>
+const views=document.querySelector('#views'),slider=document.querySelector('input'),original=document.querySelector('#old');
+slider.oninput=()=>{original.style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)';document.querySelector('#bar').style.left=slider.value+'%'};
+for(const [id,title] of Object.entries({web:'Three.js',board:'Góc bàn cờ',head:'Cận đầu',front:'Chính diện',side:'Góc bên'})){
+ const btn=document.createElement('button');btn.textContent=title;views.append(btn);
+ btn.onclick=()=>{for(const b of views.children)b.setAttribute('aria-pressed',b===btn);
+ const src=p=>id==='web'?'web-'+p+'.png':p+'-'+id+'.png';
+ original.src=src('before');document.querySelector('#fresh').src=src('after');
+ document.querySelector('#caption').textContent=id==='web'?'GLB trong Three.js với bộ đèn của game. Kéo thanh trượt sang trái để xem toàn bộ bản mới.':'Hai GLB được nhập lại vào Blender 5.3.1 với cùng góc máy, ánh sáng và thiết lập Cycles.';};
+}views.firstChild.click();
+</script></html>

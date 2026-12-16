@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AnimationMixer, Box3, Object3D, Vector3 } from "three";
+import { AnimationMixer, Box3, Texture, Object3D, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { firefly, fly, orbitPeriod, type Flyer } from "./flight";
 import { cameraDistance, frameHeight, frameWidth } from "./layout";
@@ -11,7 +11,13 @@ import config from "./blender/config.json";
 // wing beat or tail phase on a later lap must fit in the same clearance.
 async function bounds(name: string) {
   const bytes = readFileSync("public/models/" + name + ".glb");
-  const { scene, animations } = await new GLTFLoader().parseAsync(
+  // This Node-only test measures deformed vertices. Actual image decoding runs
+  // in the WebGL browser check; there is no DOM or ImageBitmap here.
+  const loader = new GLTFLoader().register(() => ({
+    name: "geometry-only",
+    loadTexture: async () => new Texture(),
+  }));
+  const { scene, animations } = await loader.parseAsync(
     new Uint8Array(bytes).buffer,
     "",
   );
@@ -21,6 +27,7 @@ async function bounds(name: string) {
     mixer.clipAction(clip).play();
     for (let i = 0; i <= 60; i++) {
       mixer.setTime((i * clip.duration) / 60);
+      scene.updateMatrixWorld(true);
       result.expandByObject(scene, true);
     }
   }

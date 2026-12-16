@@ -1,0 +1,11 @@
+export type Player={id:string,name:string,color:number,piece:number,ready:boolean,online:boolean,offlineAt:number|null,cash:number,pos:number,jail:number|null,rank:number|null}
+export type Property={owner:string,level:number,mortgaged:boolean}
+export type Phase='lobby'|'roll'|'buy'|'debt'|'end'|'finished'
+export type Effect={kind:'money',amount:number}|{kind:'start'|'advance'|'jail'}
+export type Card={id:string,deck:'chance'|'luck',title:string,text:string,effect:Effect}
+export type Tile={id:number,name:string,kind:'land'|'rail'|'utility'|'tax'|'chance'|'luck'|'start'|'visit'|'park'|'jail',group?:number,price?:number,rent?:number[],build?:number,mortgage?:number,tax?:number}
+export type State={code:string,version:number,host:string,players:Player[],phase:Phase,turn:string,deadline:number,dice:number[],doubles:number,properties:Record<number,Property>,debt:null|{amount:number,to:string|null},log:string[],card:null|{seq:number,value:Card},move:null|{seq:number,id:string,path:number[]}}
+export type Game=State & {decks:Record<'chance'|'luck',{draw:Card[],discard:Card[]}>}
+export type Action='roll'|'buy'|'skip'|'pay'|'end'|'build'|'sell'|'mortgage'|'redeem'|'ready'|'color'|'piece'|'start'|'leave'|'reset'
+export type Command={id:string,version:number,action:Action,index?:number}
+export type Reply={error?:string,token?:string,me?:string,state?:State,now?:number}

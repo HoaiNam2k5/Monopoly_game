@@ -1,3 +1,4 @@
+import { assetBase } from "./assetBase";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import {
@@ -34,7 +35,7 @@ type SceneProps = {
   focus: number | null;
   onReady: () => void;
 };
-const path = (name: string) => "/models/" + name + ".glb";
+const path = (name: string) => assetBase + "/models/" + name + ".glb";
 function Camera({ tilt }: { tilt: number }) {
   const cam = useThree((s) => s.camera) as T.PerspectiveCamera;
   const width = useThree((s) => s.size.width);

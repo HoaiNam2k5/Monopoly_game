@@ -1,3 +1,4 @@
+import { assetBase } from "./assetBase";
 import { useRef } from "react";
 import { Map, ChevronDown, X, Check } from "lucide-react";
 import "./world.css";
@@ -11,7 +12,7 @@ type World = (typeof worlds)[number];
 export function Scenery({ world }: { world: World }) {
   return (
     <div className={"scenery " + world.id} aria-hidden="true">
-      <img src={"/art/" + world.id + ".png"} alt="" fetchPriority="high" />
+      <img src={assetBase + "/art/" + world.id + ".png"} alt="" fetchPriority="high" />
       {Array.from({ length: 32 }, (_, i) => (
         <i
           key={i}
@@ -71,7 +72,7 @@ export function WorldPicker({
                 picker.current?.close();
               }}
             >
-              <img loading="lazy" src={"/preview/" + w.id + ".jpg"} alt="" />
+              <img loading="lazy" src={assetBase + "/preview/" + w.id + ".jpg"} alt="" />
               <b>
                 {w.name} {w === world && <Check size={17} />}
               </b>

@@ -4,6 +4,7 @@ import express from "express";
 import { createServer } from "node:http";
 import { randomInt, randomBytes, randomUUID, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { chmodSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { Server, type Socket } from "socket.io";
 import { start, act, expire, forfeit } from "./engine.ts";
 import { faceEncodedLength } from "./shared.ts";
@@ -196,6 +197,7 @@ export function createGameServer(
     for (const p of g.players) live.get(p.id)?.emit("faces", photos);
   }
   const app = express();
+  app.use("/assets", express.static("dist/assets", { immutable: true, maxAge: "1y" }));
   app.use(express.static("dist", { dotfiles: "deny" }));
   const http = createServer(app);
   const origins = (process.env.CORS_ORIGIN || "")
@@ -226,6 +228,36 @@ export function createGameServer(
       if (sessionDigest(socket.request) === digest) revoke(socket);
   });
   // Handlers are synchronous. Publish a new snapshot only after its receipt commits.
+  // Keep the last verified snapshot outside the HTTP root, including WAL changes.
+  function backup() {
+    if (process.env.SQLITE_BACKUP !== "1" || path === ":memory:") return;
+    const temp = path + ".backup.tmp";
+    try {
+      rmSync(temp, { force: true });
+      const { bavail, bsize } = statfsSync(path);
+      const pages = Number(db.prepare("PRAGMA page_count").get()?.page_count);
+      const size = Number(db.prepare("PRAGMA page_size").get()?.page_size);
+      if (bavail * bsize < pages * size + 32 * 1024 ** 2)
+        throw new Error("Not enough space for SQLite snapshot");
+      db.prepare("VACUUM INTO ?").run(temp);
+      chmodSync(temp, 0o600);
+      const copy = new DatabaseSync(temp, { readOnly: true });
+      try {
+        if (copy.prepare("PRAGMA quick_check").get()?.quick_check !== "ok")
+          throw new Error("SQLite snapshot failed quick_check");
+      } finally {
+        copy.close();
+      }
+      renameSync(temp, path + ".backup");
+      console.log("SQLite backup verified");
+    } catch (error) {
+      console.error("SQLite backup skipped", error);
+      try { rmSync(temp, { force: true }); } catch { /* retry next startup */ }
+    }
+  }
+  backup();
+  let nextBackup = clock() + 86_400_000;
+  let timer: ReturnType<typeof setInterval> | undefined;
   function commit(room: Room, player?: string, id?: string) {
     const g = room.game;
     g.version++;
@@ -246,6 +278,14 @@ export function createGameServer(
     }
     if (!g.players.length) rooms.delete(g.code);
     else rooms.set(g.code, room);
+    if (!rooms.size && timer) {
+      clearInterval(timer);
+      timer = undefined;
+    } else if (rooms.size && !timer) {
+      timer = setInterval(() => {
+        for (const code of rooms.keys()) tick(code);
+      }, 250);
+    }
     const state = snapshot(g);
     for (const p of g.players) live.get(p.id)?.emit("state", state, clock());
   }
@@ -297,11 +337,12 @@ export function createGameServer(
     commit(room);
     tick(room.game.code);
   }
-  const timer = setInterval(() => {
-    for (const code of rooms.keys()) tick(code);
-  }, 250);
   const attempts = new Map<string, { until: number; count: number }>();
   const sweep = setInterval(() => {
+    if (clock() >= nextBackup) {
+      backup();
+      nextBackup = clock() + 86_400_000;
+    }
     auth.sweep();
     for (const socket of live.values())
       if (!auth.session(sessionDigest(socket.request))) revoke(socket);
@@ -532,9 +573,9 @@ export function createGameServer(
     http,
     tick,
     async close() {
-      clearInterval(timer);
       clearInterval(sweep);
       await io.close();
+      clearInterval(timer);
       db.close();
     },
   };

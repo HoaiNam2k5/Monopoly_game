@@ -95,3 +95,7 @@ Hoàn tất. Thuế 200 và 100, thẻ ra tù và phí 50, đấu giá 20 giây,
 ## Phát hành
 Phạm vi Git và mã nguồn duy nhất là D:/Monopoly_game. Không dùng repo liên quan.
 1. Kiểm tra nội dung công khai và đẩy main. 2. Triển khai cả máy chủ và giao diện với cơ sở dữ liệu riêng. 3. Kiểm tra URL, phiên và kết nối thời gian thực.
+## Giảm tài nguyên trên gói miễn phí
+D:/Monopoly_game là phạm vi duy nhất cho mã và Git. Không có dự án liên quan.
+1. Kiểm tra gói và sao lưu SQLite. 2. Tách tài nguyên tĩnh, giảm chi phí khi rảnh. 3. Kiểm tra lại giao diện và WebSocket. Không nâng cấp trả phí.
+Đã xác minh 52 tệp GitHub Pages, 33 kiểm thử, WebGL 4 cảnh và 2D. Docker đăng nhập lại sau restart, bản sao cùng volume đạt integrity_check. Railway Trial chưa có nút chọn Free, cần chuyển khi hết Trial.

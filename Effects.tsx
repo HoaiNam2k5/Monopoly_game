@@ -1,3 +1,4 @@
+import { assetBase } from "./assetBase";
 import { useEffect, useMemo, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -32,7 +33,7 @@ function Actor({
   time: { current: number };
   reduced: boolean;
 }) {
-  const { scene, animations } = useGLTF("/models/" + kind + ".glb");
+  const { scene, animations } = useGLTF(assetBase + "/models/" + kind + ".glb");
   const model = useMemo(() => scene.clone(), [scene]);
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
   const root = useRef<Group>(null!);

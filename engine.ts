@@ -1,4 +1,4 @@
-import { cards, releaseCard, config, effectText, tiles } from "./data";
+import { cards, releaseCard, config, effectText, tiles } from "./data.ts";
 import type {
   Action,
   Offer,

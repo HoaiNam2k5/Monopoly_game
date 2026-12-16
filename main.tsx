@@ -1,3 +1,4 @@
+import { assetBase } from "./assetBase";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { io } from "socket.io-client";
@@ -284,7 +285,7 @@ function App() {
       style={
         {
           "--tone": world.tone,
-          "--landscape": 'url("/art/' + world.id + '.png")',
+          "--landscape": 'url("' + assetBase + "/art/" + world.id + '.png")',
         } as React.CSSProperties
       }
       onClick={(e) => {

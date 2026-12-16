@@ -1,3 +1,4 @@
+import { assetBase } from "./assetBase";
 import {
   FaceLandmarker,
   FilesetResolver,
@@ -17,7 +18,7 @@ async function createDetector() {
     },
     {
       baseOptions: {
-        modelAssetPath: "/models/face_landmarker.task",
+        modelAssetPath: assetBase + "/models/face_landmarker.task",
         delegate: "CPU",
       },
       runningMode: "IMAGE",

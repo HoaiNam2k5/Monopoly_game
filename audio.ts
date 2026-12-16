@@ -1,3 +1,4 @@
+import { assetBase } from "./assetBase";
 export const levels = {
   music: read("musicVolume", 35),
   effects: read("effectsVolume", 80),
@@ -48,7 +49,7 @@ async function playTrack() {
   const id = track;
   const request = (loading = new AbortController());
   try {
-    const response = await fetch("/music/" + id + ".mp3", {
+    const response = await fetch(assetBase + "/music/" + id + ".mp3", {
       signal: request.signal,
     });
     if (!response.ok) throw Error("Không tải được nhạc " + id);

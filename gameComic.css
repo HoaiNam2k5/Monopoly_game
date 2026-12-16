@@ -1,0 +1,253 @@
+/* Only the interface around the board shares the lobby's comic styling. */
+.playing {
+  --ink: #271739;
+  --pop: #ff5089;
+  --paper: #fffdf2;
+  --lemon: #ffe348;
+}
+.playing .top > button:is(.world-picker, .secondary),
+.playing .top .brand > svg:first-child {
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 3px var(--ink);
+  text-shadow: none;
+}
+.playing .top .brand > svg:first-child {
+  background: var(--lemon);
+}
+.playing .brand strong {
+  color: var(--paper);
+  -webkit-text-stroke-color: var(--ink);
+  filter: drop-shadow(0 3px var(--ink)) drop-shadow(0 1px white);
+}
+.playing .brand strong span {
+  color: var(--pop);
+}
+.playing .bp-game aside {
+  color: var(--ink);
+  filter: none;
+}
+.playing
+  .bp-game
+  :is(
+    .bp-player,
+    .bp-events,
+    .view-tools section,
+    .view-tools > small,
+    .demo-actions
+  ),
+.playing .bp-game .stage-hud .turn-label,
+.playing .bp-game .bp-controls {
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 3px var(--ink);
+}
+.playing .bp-game .bp-panels .bp-player {
+  background:
+    linear-gradient(90deg, var(--player) 7px, transparent 7px), var(--paper);
+  padding-left: 16px;
+  border-radius: 17px;
+}
+.playing .bp-game .bp-panels .bp-active {
+  outline: none;
+  background:
+    radial-gradient(#27173922 1px, transparent 1.3px) right/7px 7px,
+    var(--lemon);
+  box-shadow:
+    2px 3px var(--ink),
+    inset 0 0 0 3px white;
+}
+.playing .bp-player > i {
+  background: color-mix(in srgb, var(--player) 35%, white);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 4px var(--player);
+}
+.playing .bp-game .bp-player small,
+.playing .turn-label small {
+  color: #534161;
+}
+.playing .bp-player b,
+.playing .bp-player strong {
+  font-weight: 1000;
+}
+.playing .bp-game .stage-hud .turn-label {
+  box-shadow:
+    0 0.34cqw var(--player),
+    0 0.48cqw var(--ink);
+}
+.playing .bp-game .bp-controls time:not(.bp-low) {
+  background: var(--lemon);
+}
+.playing .bp-game aside button,
+.playing .bp-game .bp-sheet button,
+.playing .bp-game .bp-controls button,
+.playing .bp-results button {
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 1px 3px var(--ink);
+  background: var(--lemon);
+  text-shadow: none;
+}
+.playing .bp-game aside footer button,
+.playing .bp-game :is(.bp-sheet, .bp-controls) button.secondary {
+  background: var(--paper);
+}
+.playing .bp-game .view-tools button[aria-expanded] {
+  background: #72efc4;
+}
+.playing .view-tools input {
+  accent-color: var(--ink);
+}
+.playing .bp-game .bp-controls button:not(.secondary),
+.playing .bp-results button {
+  background: var(--pop);
+  color: var(--ink);
+  font-weight: 1000;
+}
+.playing .bp-game .bp-events p:first-child {
+  font-weight: 1000;
+}
+.playing .bp-game .bp-events p + p {
+  border-top: 1px dashed #27173955;
+  padding-top: 8px;
+}
+.playing .bp-game .bp-sheet,
+.playing .bp-results {
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow:
+    6px 7px var(--ink),
+    10px 12px #fd708c;
+}
+.playing .bp-sheet::backdrop {
+  background: #21133599;
+}
+.playing .bp-sheet h2 {
+  font-weight: 1000;
+}
+.playing .bp-sheet > button.secondary:first-child {
+  background: var(--pop);
+}
+.playing .bp-game button.bp-card {
+  border: 3px solid var(--ink);
+  box-shadow: 4px 5px var(--ink);
+}
+@media (max-width: 920px) {
+  .playing .bp-game .bp-panels .bp-player {
+    padding-left: 13px;
+    gap: 9px;
+  }
+  .playing .bp-game .bp-panels {
+    gap: 9px;
+  }
+}
+.playing .bp-results {
+  width: min(500px, 91%);
+  position: relative;
+  margin: clamp(42px, 8vh, 90px) auto 36px;
+  padding: 0 clamp(12px, 4vw, 25px) 23px;
+}
+.playing .bp-results > i {
+  z-index: -1;
+}
+.champion {
+  margin: -44px auto 20px;
+  position: relative;
+}
+.champion-face {
+  position: relative;
+  margin: auto;
+  width: 110px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: repeating-conic-gradient(
+    #fff3ac 0 12deg,
+    var(--lemon) 12deg 24deg
+  );
+  box-shadow:
+    0 4px var(--ink),
+    0 0 0 6px var(--paper);
+}
+.champion-face .figurine {
+  width: 100%;
+}
+.champion-face svg {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  fill: var(--lemon);
+  left: -9px;
+  top: -21px;
+  transform: rotate(-26deg);
+}
+.champion h1 {
+  margin: 12px 0 5px;
+  font-size: clamp(28px, 5vw, 42px);
+  font-weight: 1000;
+  line-height: 1.15;
+  text-wrap: balance;
+  color: var(--ink);
+  text-shadow: 2px 3px var(--lemon);
+}
+.champion p {
+  margin: 0;
+}
+.playing .bp-results .rank-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  text-transform: uppercase;
+  font-weight: 1000;
+  padding: 0 8px;
+}
+.rank-heading span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.playing .bp-results article {
+  align-items: center;
+  justify-content: start;
+  border: 2px solid var(--ink);
+  padding: 8px;
+  margin: 9px 0;
+  box-shadow: 1px 2px var(--ink);
+  font-size: clamp(14px, 3.6vw, 17px);
+}
+.playing .bp-results article:first-of-type {
+  background: var(--lemon);
+}
+.bp-results article .figurine {
+  width: 2.3em;
+  background-color: color-mix(in srgb, var(--player) 24%, white);
+  border-radius: 50%;
+}
+.bp-results article b {
+  flex: 1;
+  min-width: 0;
+}
+.bp-results .rank-number {
+  font-weight: 1000;
+  min-width: 1.5em;
+  text-align: center;
+}
+.playing .bp-results button {
+  margin-top: 12px;
+  padding: 12px;
+  width: 100%;
+  font-size: clamp(13px, 3.7vw, 17px);
+}
+.bp-results > p {
+  margin: 18px auto 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .playing .bp-results > i {
+    display: none;
+  }
+}

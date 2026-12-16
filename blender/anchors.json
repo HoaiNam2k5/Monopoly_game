@@ -1,0 +1,562 @@
+[
+  {
+    "row": 10,
+    "col": 10,
+    "x": 5,
+    "z": 5,
+    "id": 0,
+    "name": "Xuất phát",
+    "kind": "start",
+    "solo": {
+      "x": 5,
+      "z": 5.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 10,
+    "col": 9,
+    "x": 4,
+    "z": 5,
+    "id": 1,
+    "name": "Hẻm Trà Đá",
+    "kind": "land",
+    "solo": {
+      "x": 4,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 8,
+    "x": 3,
+    "z": 5,
+    "id": 2,
+    "name": "Khí Vận",
+    "kind": "luck",
+    "solo": {
+      "x": 3,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 7,
+    "x": 2,
+    "z": 5,
+    "id": 3,
+    "name": "Hẻm Trà Tắc",
+    "kind": "land",
+    "solo": {
+      "x": 2,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 6,
+    "x": 1,
+    "z": 5,
+    "id": 4,
+    "name": "Thuế ví dày",
+    "kind": "tax",
+    "solo": {
+      "x": 1,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 5,
+    "x": 0,
+    "z": 5,
+    "id": 5,
+    "name": "Ga Vội Vã",
+    "kind": "rail",
+    "solo": {
+      "x": 0,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 4,
+    "x": -1,
+    "z": 5,
+    "id": 6,
+    "name": "Ngõ Bún Riêu",
+    "kind": "land",
+    "solo": {
+      "x": -1,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 3,
+    "x": -2,
+    "z": 5,
+    "id": 7,
+    "name": "Cơ Hội",
+    "kind": "chance",
+    "solo": {
+      "x": -2,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 2,
+    "x": -3,
+    "z": 5,
+    "id": 8,
+    "name": "Ngõ Bún Bò",
+    "kind": "land",
+    "solo": {
+      "x": -3,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 1,
+    "x": -4,
+    "z": 5,
+    "id": 9,
+    "name": "Ngõ Bún Đậu",
+    "kind": "land",
+    "solo": {
+      "x": -4,
+      "z": 5.31,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 10,
+    "col": 0,
+    "x": -5,
+    "z": 5,
+    "id": 10,
+    "name": "Thăm tù",
+    "kind": "visit",
+    "solo": {
+      "x": -5,
+      "z": 5.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 9,
+    "col": 0,
+    "x": -5,
+    "z": 4,
+    "id": 11,
+    "name": "Xóm Tám",
+    "kind": "land",
+    "solo": {
+      "x": -5,
+      "z": 4.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 8,
+    "col": 0,
+    "x": -5,
+    "z": 3,
+    "id": 12,
+    "name": "Điện Chập Chờn",
+    "kind": "utility",
+    "solo": {
+      "x": -5,
+      "z": 3.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 7,
+    "col": 0,
+    "x": -5,
+    "z": 2,
+    "id": 13,
+    "name": "Xóm Hóng",
+    "kind": "land",
+    "solo": {
+      "x": -5,
+      "z": 2.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 6,
+    "col": 0,
+    "x": -5,
+    "z": 1,
+    "id": 14,
+    "name": "Xóm Đồn",
+    "kind": "land",
+    "solo": {
+      "x": -5,
+      "z": 1.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 5,
+    "col": 0,
+    "x": -5,
+    "z": 0,
+    "id": 15,
+    "name": "Ga Lỡ Nhịp",
+    "kind": "rail",
+    "solo": {
+      "x": -5,
+      "z": 0.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 4,
+    "col": 0,
+    "x": -5,
+    "z": -1,
+    "id": 16,
+    "name": "Phố Sale",
+    "kind": "land",
+    "solo": {
+      "x": -5,
+      "z": -0.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 3,
+    "col": 0,
+    "x": -5,
+    "z": -2,
+    "id": 17,
+    "name": "Khí Vận",
+    "kind": "luck",
+    "solo": {
+      "x": -5,
+      "z": -1.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 2,
+    "col": 0,
+    "x": -5,
+    "z": -3,
+    "id": 18,
+    "name": "Phố Chốt Đơn",
+    "kind": "land",
+    "solo": {
+      "x": -5,
+      "z": -2.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 1,
+    "col": 0,
+    "x": -5,
+    "z": -4,
+    "id": 19,
+    "name": "Phố Hoàn Hàng",
+    "kind": "land",
+    "solo": {
+      "x": -5,
+      "z": -3.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 0,
+    "col": 0,
+    "x": -5,
+    "z": -5,
+    "id": 20,
+    "name": "Bãi đỗ xe",
+    "kind": "park",
+    "solo": {
+      "x": -5,
+      "z": -4.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 0,
+    "col": 1,
+    "x": -4,
+    "z": -5,
+    "id": 21,
+    "name": "Chợ Cóc",
+    "kind": "land",
+    "solo": {
+      "x": -4,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 2,
+    "x": -3,
+    "z": -5,
+    "id": 22,
+    "name": "Cơ Hội",
+    "kind": "chance",
+    "solo": {
+      "x": -3,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 3,
+    "x": -2,
+    "z": -5,
+    "id": 23,
+    "name": "Chợ Me",
+    "kind": "land",
+    "solo": {
+      "x": -2,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 4,
+    "x": -1,
+    "z": -5,
+    "id": 24,
+    "name": "Chợ Xoài",
+    "kind": "land",
+    "solo": {
+      "x": -1,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 5,
+    "x": 0,
+    "z": -5,
+    "id": 25,
+    "name": "Ga Lạc Lối",
+    "kind": "rail",
+    "solo": {
+      "x": 0,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 6,
+    "x": 1,
+    "z": -5,
+    "id": 26,
+    "name": "Bến Mơ",
+    "kind": "land",
+    "solo": {
+      "x": 1,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 7,
+    "x": 2,
+    "z": -5,
+    "id": 27,
+    "name": "Bến Mộng",
+    "kind": "land",
+    "solo": {
+      "x": 2,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 8,
+    "x": 3,
+    "z": -5,
+    "id": 28,
+    "name": "Nước Nhỏ Giọt",
+    "kind": "utility",
+    "solo": {
+      "x": 3,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 9,
+    "x": 4,
+    "z": -5,
+    "id": 29,
+    "name": "Bến Tỉnh",
+    "kind": "land",
+    "solo": {
+      "x": 4,
+      "z": -4.69,
+      "scale": 1.24
+    }
+  },
+  {
+    "row": 0,
+    "col": 10,
+    "x": 5,
+    "z": -5,
+    "id": 30,
+    "name": "Vào tù",
+    "kind": "jail",
+    "solo": {
+      "x": 5,
+      "z": -4.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 1,
+    "col": 10,
+    "x": 5,
+    "z": -4,
+    "id": 31,
+    "name": "Đồi Hứa",
+    "kind": "land",
+    "solo": {
+      "x": 5,
+      "z": -3.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 2,
+    "col": 10,
+    "x": 5,
+    "z": -3,
+    "id": 32,
+    "name": "Đồi Hẹn",
+    "kind": "land",
+    "solo": {
+      "x": 5,
+      "z": -2.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 3,
+    "col": 10,
+    "x": 5,
+    "z": -2,
+    "id": 33,
+    "name": "Khí Vận",
+    "kind": "luck",
+    "solo": {
+      "x": 5,
+      "z": -1.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 4,
+    "col": 10,
+    "x": 5,
+    "z": -1,
+    "id": 34,
+    "name": "Đồi Bùng",
+    "kind": "land",
+    "solo": {
+      "x": 5,
+      "z": -0.62,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 5,
+    "col": 10,
+    "x": 5,
+    "z": 0,
+    "id": 35,
+    "name": "Ga Hết Vé",
+    "kind": "rail",
+    "solo": {
+      "x": 5,
+      "z": 0.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 6,
+    "col": 10,
+    "x": 5,
+    "z": 1,
+    "id": 36,
+    "name": "Cơ Hội",
+    "kind": "chance",
+    "solo": {
+      "x": 5,
+      "z": 1.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 7,
+    "col": 10,
+    "x": 5,
+    "z": 2,
+    "id": 37,
+    "name": "Đảo Giàu",
+    "kind": "land",
+    "solo": {
+      "x": 5,
+      "z": 2.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 8,
+    "col": 10,
+    "x": 5,
+    "z": 3,
+    "id": 38,
+    "name": "Thuế sang chảnh",
+    "kind": "tax",
+    "solo": {
+      "x": 5,
+      "z": 3.38,
+      "scale": 1.05
+    }
+  },
+  {
+    "row": 9,
+    "col": 10,
+    "x": 5,
+    "z": 4,
+    "id": 39,
+    "name": "Đảo Sang",
+    "kind": "land",
+    "solo": {
+      "x": 5,
+      "z": 4.38,
+      "scale": 1.05
+    }
+  }
+]

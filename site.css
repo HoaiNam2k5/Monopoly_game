@@ -1,0 +1,406 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff7e3;
+  color: #382714;
+  font:
+    800 16px "Nunito Variable",
+    sans-serif;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #f5b821;
+  background: linear-gradient(#ffdc46, #ffcb16);
+  border-radius: 16px;
+  padding: 11px 18px;
+  box-shadow:
+    0 4px #e9a72b,
+    0 6px 10px #663e1020,
+    inset 0 2px #fff6;
+  cursor: pointer;
+  font-weight: 950;
+  transition: transform 0.15s;
+}
+button:enabled:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.035);
+}
+button:enabled:active {
+  transform: translateY(2px);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.46;
+}
+button.secondary {
+  background: linear-gradient(white, #fffdf7);
+  border: 1px solid #eadfc9;
+  box-shadow:
+    0 3px #e8dcc6,
+    0 5px 10px #663e1012;
+}
+.top,
+.brand,
+.invite,
+.lobbyActions,
+.choices,
+.choices section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.top {
+  height: 64px;
+  padding: 8px 4%;
+  position: relative;
+  z-index: 1;
+}
+.top button {
+  border-radius: 30px;
+  font-size: 15px;
+  padding: 9px 16px;
+  height: 42px;
+}
+.top .audio {
+  padding: 9px;
+  width: 42px;
+}
+.brand {
+  margin-right: auto;
+  font-weight: 1000;
+  gap: 7px;
+}
+.brand > svg:first-child {
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  transform: rotate(-12deg);
+  border-radius: 13px;
+  background: #ffd230;
+  box-shadow: 0 3px #efa326;
+  margin-right: 4px;
+}
+.brand > svg:nth-child(2) {
+  display: none;
+}
+.scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, #fffdf2, #fff3cd);
+}
+.scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.085;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.77' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.95' d='M0 0h170v170H0z'/%3E%3C/svg%3E");
+}
+.hills {
+  position: absolute;
+  inset: 0;
+  background: url("./town.svg") center bottom/100% auto no-repeat;
+}
+.scene i {
+  position: absolute;
+  background: url("./toy.svg") center/contain no-repeat;
+  width: clamp(110px, 19vw, 320px);
+  aspect-ratio: 1;
+  left: calc(50% - min(42vw, 600px));
+  top: 20%;
+  animation: bob 5s infinite ease-in-out;
+}
+.scene i:nth-of-type(2) {
+  left: auto;
+  right: calc(50% - min(42vw, 600px));
+  top: 29%;
+  background-image: url("./house.svg");
+  animation-delay: -2s;
+}
+.scene i:last-of-type {
+  width: clamp(70px, 9vw, 155px);
+  left: auto;
+  right: 19%;
+  top: 10%;
+  background-image: url("./coin.svg");
+  animation-delay: -3s;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-11px) rotate(3deg);
+  }
+}
+.landing {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(97svh - 64px);
+  padding: 26px 0 52px;
+}
+.landing h1 {
+  font-weight: 1000;
+  font-size: clamp(68px, min(8.1vw, 11.6vh), 122px);
+  line-height: 1.06;
+  margin: 0;
+  letter-spacing: -0.05em;
+  transform: rotate(-4deg);
+  text-align: center;
+  filter: drop-shadow(0 6px #502b18) drop-shadow(0 5px 0 white)
+    drop-shadow(0 6px 6px #9c610e30);
+}
+.landing h1 span {
+  display: block;
+  color: #ffda24;
+  -webkit-text-stroke: 0.108em #502b18;
+  paint-order: stroke fill;
+  text-shadow: 0 0.043em #ef9624;
+}
+.landing h1 span + span {
+  color: #fffdf1;
+  text-shadow: 0 0.043em #ffb34c;
+}
+.landing p {
+  font-size: clamp(16px, 1.55vw, 23px);
+  font-weight: 900;
+  margin: 32px 0 24px;
+  text-align: center;
+}
+.paper {
+  background: #fffefa;
+  border: 2px solid #fff;
+  border-radius: 32px;
+  box-shadow:
+    0 6px 0 #eadab6,
+    0 17px 35px #86502024,
+    0 0 0 1px #eddbb7;
+  padding: 26px;
+}
+.landing form {
+  width: min(398px, 91vw);
+  display: grid;
+  gap: 16px;
+}
+.landing label {
+  display: grid;
+  gap: 7px;
+  font-weight: 950;
+}
+.landing label div {
+  display: flex;
+  align-items: center;
+  border: 2px solid #ebe1d1;
+  background: #fffaf1;
+  box-shadow: inset 0 2px 4px #74421409;
+  border-radius: 16px;
+  padding: 0 15px;
+  color: #a79780;
+}
+.landing label div:focus-within {
+  border-color: #efb627;
+}
+.landing input {
+  width: 100%;
+  padding: 13px 10px;
+  color: #382714;
+  outline: none;
+  background: none;
+  border: none;
+  font-weight: 750;
+}
+.landing input::placeholder {
+  color: #9b907f;
+}
+.landing form button {
+  font-size: 19px;
+  min-height: 52px;
+}
+.notice {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #402e20;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 16px;
+  z-index: 100;
+  text-align: center;
+}
+.guide {
+  max-width: min(92vw, 590px);
+  max-height: 80dvh;
+  color: inherit;
+  font-weight: 700;
+}
+.guide::backdrop {
+  background: #36200e66;
+  backdrop-filter: blur(5px);
+}
+.guide button {
+  float: right;
+}
+.guide h2 {
+  margin: 6px 0 24px;
+}
+.lobby {
+  width: min(680px, 94vw);
+  margin: 5vh auto;
+}
+.lobby h2 {
+  font-size: 20px;
+}
+.invite,
+.choices,
+.lobbyActions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.invite strong {
+  display: block;
+  font-size: 30px;
+  letter-spacing: 4px;
+}
+.seats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.seats > div {
+  border: 2px dashed #e5dccc;
+  min-height: 86px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #8e785e;
+}
+.seats > div:has(b) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  gap: 0 10px;
+  padding: 12px;
+  border-style: solid;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.seats b {
+  grid-row: span 2;
+  border-radius: 18px;
+  padding: 6px;
+  font-size: 29px;
+}
+.choices {
+  margin: 24px 0;
+}
+.choices section {
+  margin-top: 10px;
+}
+.choices button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 -4px #0001;
+  border: none;
+}
+.choices button[aria-pressed="true"] {
+  outline: 3px solid;
+  outline-offset: 2px;
+}
+.choices button:disabled {
+  opacity: 0.25;
+}
+@media (max-width: 760px) {
+  .top {
+    gap: 6px;
+  }
+  .top button {
+    padding: 9px 11px;
+  }
+  .brand {
+    font-size: 14px;
+  }
+  .brand > svg:first-child {
+    width: 32px;
+    height: 32px;
+  }
+  .landing h1 {
+    font-size: clamp(44px, 12vw, 70px);
+  }
+  .landing p {
+    margin: 28px 0 18px;
+  }
+  .scene i,
+  .scene i:nth-of-type(2) {
+    width: 20vw;
+    top: 14%;
+    left: -1%;
+  }
+  .scene i:nth-of-type(2) {
+    left: auto;
+    right: -1%;
+    top: 25%;
+  }
+  .scene i:last-of-type {
+    display: none;
+  }
+  .hills {
+    background-size: auto 27vh;
+  }
+  .paper {
+    padding: 20px;
+  }
+  .lobby {
+    margin: 2vh auto;
+  }
+  .seats {
+    gap: 6px;
+  }
+  .seats > div {
+    font-size: 13px;
+    text-align: center;
+    flex-wrap: wrap;
+  }
+  .seats > div:has(b) {
+    display: flex;
+    flex-direction: column;
+    padding: 7px;
+  }
+  .seats b {
+    font-size: 21px;
+  }
+  .lobby button {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .lobbyActions {
+    gap: 5px;
+  }
+  .invite strong {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}

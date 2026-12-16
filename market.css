@@ -1,0 +1,120 @@
+.bp-sheet .market h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+}
+.market form,
+.market label {
+  display: grid;
+  gap: 8px;
+  font-weight: 850;
+}
+.market input,
+.market select {
+  box-sizing: border-box;
+  background: white;
+  color: #2b1940;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 2px solid #2b1940;
+  border-radius: 12px;
+}
+.market form {
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.market small {
+  font-weight: 700;
+  display: block;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+.market .lot,
+.market .increments,
+.market .cash-split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.market .lot .tile-art {
+  width: 90px;
+  height: 66px;
+  flex: none;
+}
+.market .lot strong {
+  font-size: 20px;
+}
+.market .increments button,
+.market .cash-split label {
+  flex: 1;
+  min-width: 0;
+}
+.market-price {
+  background: #ffec98;
+  border: 2px solid #241635;
+  padding: 12px;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.market footer {
+  flex-wrap: wrap;
+}
+.market button {
+  white-space: normal;
+}
+.bp-game button.bp-tile.owned-plot {
+  outline: 0.29cqw solid var(--owner);
+  outline-offset: -0.25cqw;
+}
+.bp-tile .plot-level {
+  color: white;
+  background: var(--owner);
+  display: flex;
+  align-items: center;
+  height: 100%;
+  border-radius: 0.35cqw;
+  padding: 0 0.3cqw;
+  text-shadow: 0 1px 2px #140a2e;
+  font-weight: 1000;
+  font-style: normal;
+  font-size: 1.45cqw;
+  box-shadow: 0 0.15cqw #271739;
+}
+.plot-level svg {
+  width: 1.5cqw;
+  height: 1.5cqw;
+}
+.bp-game .bp-controls footer button.deal-link {
+  padding-inline: 0.65em;
+}
+.bp-sheet .jail-info {
+  clear: both;
+}
+.bp-game .market .increments button {
+  margin: 0;
+  white-space: nowrap;
+  padding: 6px 2px;
+  font-size: clamp(12px, 3.5vw, 16px);
+}
+.bp-game .market .increments {
+  gap: 6px;
+}
+.bp-game .market .cash-split label {
+  min-width: 0;
+}
+.bp-game .market .cash-split select {
+  padding-inline: 4px;
+}
+@media (max-width: 480px) {
+  .bp-game .bp-controls footer button.deal-link {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .bp-game .bp-controls footer:has(.deal-link) {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+}

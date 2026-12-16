@@ -1,6 +1,15 @@
 node_modules/
+blender/__pycache__/
 dist/
 *.sqlite*
 .env
 .gitnexus/
 test-results/
+.claude/skills/gitnexus/
+.env.*
+!.env.example
+.appdeploy
+.deploy/
+*.log
+*.pem
+*.key

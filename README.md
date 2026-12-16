@@ -1,0 +1,124 @@
+# TỶ PHÚ GAY
+
+*Tình bạn có thể mất, tiền thuê phải thu.*
+
+Game tiếng Việt cho đúng bốn người có tài khoản. Mọi vị trí đều do người thật điều khiển. Chỉ có máy chủ được đổ xúc xắc, xáo và rút bài, tính tiền hoặc kết thúc lượt.
+
+## Ghép mặt
+
+Chọn nhân vật rồi bấm **Chụp hoặc tải ảnh mặt**. Trình duyệt chỉ tải [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) khi xử lý ảnh. Tệp [mô hình float16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) nằm trong `public/models`. Khi ảnh có nhiều mặt, chọn một trong các ảnh nhỏ. Nếu không dò được mặt, dùng ảnh chụp chính diện hoặc kéo và thu phóng trong khung thủ công.
+
+Khi vào phòng hoặc xác nhận đổi ảnh trong phòng chờ, trình duyệt gửi phần mặt đã cắt ở dạng RGBA 96 × 96. Máy chủ giữ ảnh theo ghế trong RAM và chia sẻ với người cùng phòng. Ảnh mất khi gỡ ảnh, xóa ghế hoặc khởi động lại máy chủ. Sau khi nâng cấp từ phiên bản RGB, tải lại trang trước khi ghép ảnh.
+
+## Hình minh họa ô đất
+
+Bàn 2D và 3D cùng dùng [36 hình thu nhỏ](public/art/landmarks.webp) kết xuất bằng Blender. Mỗi hình có vùng riêng 256 × 256 pixel, đánh số từ 0 đến 35 theo hàng ngang. [TileArt.tsx](TileArt.tsx) chọn hình theo bản đồ và số ô. Hình nằm ở cột riêng trên bàn 3D và hàng riêng trên bàn 2D. Khi có quân hoặc nhà 3D chắn lối, bấm ô để xem hình lớn.
+
+Chạy `blender -b --factory-startup --python-exit-code 1 --python blender/tile_art.py` từ thư mục dự án để xuất lại ảnh sau khi chỉnh hình học hoặc màu trong [tile_art.py](blender/tile_art.py). Lệnh này chỉ kết xuất ảnh minh họa, không ghi đè các mô hình bàn cờ.
+
+## Bàn 3D và Blender
+
+Khi máy chủ đang chạy, mở [Demo giao diện](http://127.0.0.1:3000/?demo=3d) để thử cả bốn cảnh mà không cần đăng nhập. Đổ xúc xắc, chọn ô, chuyển lượt, bấm **Cùng ô** hoặc **Đổi nhà ô 03**. Hai nút rút bài chỉ xem thẻ mẫu. Đồng hồ dừng và mọi thay đổi trong demo mất khi tải lại. Vào trang chủ để chơi theo luật với bốn tài khoản.
+
+Camera phối cảnh mặc định nghiêng 47° tính từ phương thẳng đứng. Kéo **Góc nhìn** từ 34° đến 52° trong **Cài đặt 3D**. Nhấn **Góc mặc định** để trở về 47°.
+
+**Cài đặt 3D** cho phép chỉnh độ nghiêng, đặt lại camera, chất lượng, hiệu ứng môi trường và giảm chuyển động. Chuyển về **Bàn 2D** khi máy yếu. Ảnh trong [bộ chọn cảnh](public/preview) là ảnh chụp trên web. Bàn 3D tải mô hình GLB khi cần.
+
+Trong Blender chọn **File → Open** và mở [Dalat.blend](blender/Dalat.blend). Nhấn NumPad 0 để xem qua camera và chọn Material Preview để xem màu. Đây là cảnh bố trí mẫu. Nhãn tương tác, chuyển động theo lượt, hiệu ứng môi trường và bảng điều khiển chạy trên web.
+
+### Tạo lại và xuất mô hình
+
+Web đã có sẵn GLB. Để sửa mô hình, lưu bản sao riêng trước khi chạy lại vì lệnh tạo tài nguyên ghi đè các tệp sinh tự động. Sau khi cài thư viện bằng `npm ci`, chạy từ thư mục gốc bằng PowerShell với Blender 5.3.1.
+
+```powershell
+$env:BLENDER = 'D:\Blender\blender.exe'
+npm run assets
+npm run build
+```
+
+Lệnh `assets` dùng Blender chạy nền, dựng lại cảnh và tự xuất GLB. Sửa [cấu hình](blender/config.json) hoặc script tương ứng để thay đổi được giữ qua các lần xuất. Không chạy script trong cảnh đang chỉnh sửa vì chúng khởi tạo lại cảnh.
+
+- [layout.ts](layout.ts) và [data.ts](data.ts) sinh 40 tọa độ trong [anchors.json](blender/anchors.json). Web dùng mét và trục Y hướng lên.
+- [table.py](blender/table.py) dựng bàn, ô, hai bộ bài và xúc xắc. [figures.py](blender/figures.py) dựng tám chibi với hoạt ảnh Idle.
+- [landscape.py](blender/landscape.py) dựng bốn môi trường và ba mẫu nhà mỗi cảnh. Cấp 4 và khách sạn thêm tầng, mái và đèn qua [houseGeometry.ts](houseGeometry.ts). [creatures.py](blender/creatures.py) dựng bướm, chim, đèn lồng, cá voi và rồng. [assemble.py](blender/assemble.py) ghép cảnh Đà Lạt.
+- [Manifest](public/models/manifest.json) ghi nguồn, dung lượng, số tam giác và hoạt ảnh từng tệp. Tất cả mô hình được tạo bằng script cho dự án.
+
+Chạy `npm run assets:check` để kiểm tra GLB và tạo lại manifest cùng tọa độ mà không gọi Blender. Chạy `npm test`, `npm run build`, rồi `npm run test:3d` và `npm run test:browser` để kiểm tra giao diện và phòng chơi bằng Edge. Đặt `$env:PREVIEWS='1'` trước khi chạy test 3D để cập nhật ảnh chọn cảnh, sau đó build lại. Kiểm thử kích thước màn hình di động trên máy tính chưa đánh giá được hiệu năng trên điện thoại thật.
+
+### Chuyển động chibi
+
+Trong [bản demo 3D](http://127.0.0.1:3000/?demo=3d), bấm **Đổ xúc xắc** để quân chạy nhảy. **Mừng mua đất** và **Khóc mất tiền** diễn thử trên quân đang đến lượt, giữ nguyên tiền và tài sản. Tắt **Giảm chuyển động** trong **Cài đặt 3D** để xem đầy đủ.
+
+[figures.py](blender/figures.py) xuất khớp tay, chân, mắt, miệng, điểm phát nước mắt và hoạt ảnh Idle. [pawnPose.ts](pawnPose.ts) điều khiển chuyển động trên web. [pawnReaction.ts](pawnReaction.ts) nhận diện giao dịch mua đất trước khi xét khoản chi và tách tiền lương khi qua Xuất phát. Phản ứng diễn ra sau khi đến ô đích.
+
+Chạy `node blender/preview.mjs --motion` để kiểm tra tám mô hình và ghi [video WebM](test-results/chibi-motion.webm) cùng [ảnh bốn động tác](test-results/poses.png) bằng Edge. Video dùng cùng bộ điều khiển chuyển động với bàn cờ.
+
+### Xem cận cảnh chibi và nhà
+
+Chạy `node blender/preview.mjs` từ thư mục gốc để xem trực tiếp các GLB đã xuất. Script dùng Playwright và Three.js trên máy, tạo ảnh [8 chibi](test-results/chibis.png) và [12 mẫu nhà](test-results/houses.png). Mỗi cột nhà ứng với một chủ đề, mỗi hàng là một cấp từ 1 đến 3. Góc máy cận cảnh giúp kiểm tra mặt tiền. Dùng bản demo để xem góc phối cảnh khi chơi.
+
+Các mô hình do script trong dự án tạo. Phần kiến trúc tham khảo cách chia [khung cửa và vòm](https://github.com/ranjian0/building_tools/blob/master/btools/building/window/window_types.py) và [kiểu mái](https://github.com/ranjian0/building_tools/blob/master/btools/building/roof/roof_types.py) trong Building Tools. Phần mắt tham khảo [MakeHuman MPFB](https://static.makehumancommunity.org/mpfb/docs/characters/bodyparts.html). Chibi dùng các lớp hình học tô màu để giữ được điểm sáng khi xuất GLB. Không cần cài thêm hai tiện ích này.
+
+## Chạy nhanh
+
+Dùng Node.js 24.14 trở lên trong dòng 24 và npm 11. Node có thể in cảnh báo thử nghiệm cho `node:sqlite`. Chạy trong thư mục chứa package.json.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Mở http://localhost:3000 để chơi. Một tiến trình phục vụ cả bản dựng trong dist và Socket.IO. Dừng bằng Ctrl+C. Tài khoản được tạo ngay trong game và lưu trong SQLite. Muốn tuỳ chỉnh, sao chép .env.example thành .env trước khi chạy.
+
+Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm run dev` ở cửa sổ thứ hai, mở http://localhost:5173. Vite chuyển tiếp /api và /socket.io tới 127.0.0.1 trên PORT. Khởi động lại backend sau khi sửa luật. Chạy lại build sau khi đổi cấu hình frontend.
+
+## Mời bạn
+
+- Một máy dùng bốn hồ sơ trình duyệt độc lập. Nhiều cửa sổ ẩn danh có thể dùng chung dữ liệu. Tab kết nối sau với cùng mã phiên sẽ lấy quyền điều khiển từ tab cũ.
+- Bốn thiết bị cùng mạng tin cậy dùng bản build và npm start. Xem IPv4 của máy chủ bằng ipconfig. Ví dụ nếu địa chỉ là 192.168.1.20 thì cả chủ phòng cũng mở http://192.168.1.20:3000 để liên kết mời dùng đúng địa chỉ. Cổng TCP 3000 phải truy cập được trong LAN. Không chuyển tiếp cổng ra Internet.
+- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn một trong tám nhân vật rồi tạo phòng, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bắt đầu khi cả bốn đã sẵn sàng.
+- Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn. Sau kết quả, chủ phòng mở lại phòng chờ, cả nhóm sẵn sàng lại.
+
+## Luật và dữ liệu
+
+Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Mỗi người có 1.500, mỗi lượt 45 giây. Mua đất để thu tiền thuê, đủ nhóm mới xây đều, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Mở sổ để nâng cấp khách sạn. Có thể trao đổi trong lượt và đấu giá 20 giây khi bỏ mua.
+
+[Thông số](data.ts) bao gồm 40 ô, bảng thuê, giá xây và thẻ. Hai mức thuế là 200 và 100 xu. Không giới hạn vòng. Đừng đổi dữ liệu hoặc luật giữa ván.
+
+## Tài khoản
+Mỗi người dùng một tài khoản riêng. Vào trang chọn nhân vật để đăng xuất. Khi đang ở phòng chờ, hãy rời phòng trước. Tên tài khoản không phân biệt hoa thường. Máy chủ lưu mật khẩu dưới dạng băm scrypt với salt riêng và cấp cookie HttpOnly có hạn 30 ngày. Cookie đăng nhập và mã nhận ghế có chức năng riêng. Xóa phòng không xóa tài khoản.
+
+Dùng HTTP trên LAN chỉ để thử nghiệm với mật khẩu riêng cho game vì kết nối này không mã hóa dữ liệu truyền đi. Khi sử dụng HTTPS hãy đặt COOKIE_SECURE=1. Ưu tiên cùng nguồn cho trang và máy chủ, nếu tách cổng hãy dùng cùng tên máy và cấu hình CORS_ORIGIN. Giữ tệp SQLite và các bản sao lưu ở nơi riêng tư.
+
+## Cấu hình và phục hồi
+
+| Biến | Mặc định và ý nghĩa |
+| --- | --- |
+| HOST | 0.0.0.0 lắng nghe trên các giao diện mạng. Dùng 127.0.0.1 nếu chỉ thử trên máy. |
+| PORT | 3000 |
+| COOKIE_SECURE | 0 khi chạy HTTP cục bộ, 1 cho HTTPS |
+| DB_PATH | game.sqlite trong thư mục chạy. Đặt ngoài dist và không đưa lên Git. |
+| CORS_ORIGIN | Trống cho cùng nguồn. Khi tách frontend, điền các nguồn được phép cách nhau bằng dấu phẩy, ví dụ http://localhost:5173 |
+| VITE_SERVER_URL | Trống dùng cùng nguồn. Khi tách, đặt URL backend có giao thức và cổng rồi build lại. Không đặt bí mật vào biến VITE. |
+
+Máy chủ lưu ảnh chụp phòng, chồng rút và bỏ, hạn chót, mã băm phiên và biên nhận lệnh vào SQLite trong cùng giao dịch trước khi phát trạng thái. Máy khách chỉ nhận dữ liệu công khai, giữ token riêng theo phòng trong localStorage. Đăng nhập đúng tài khoản, mở lại cùng URL trên cùng hồ sơ và cùng nguồn để nhận ghế. Không chia sẻ dữ liệu trình duyệt. Đổi thiết bị hoặc xoá dữ liệu sẽ mất quyền nhận lại ghế.
+
+Khởi động lại với cùng DB_PATH để phục hồi tự động. Máy chủ xử lý lượt quá hạn, mở lượt mới 45 giây và giữ nguyên thời điểm mất mạng đã ghi. Với kết nối bị ngắt do tiến trình dừng đột ngột, thời gian giữ chỗ tính từ lúc phục hồi nếu chưa có mốc ngắt. Sau 120 giây ngoại tuyến, khách bị loại hoặc rời phòng chờ. Chủ phòng rời sẽ chuyển quyền. Phòng bị xóa khi không còn khách sau hạn giữ chỗ. Muốn sao lưu, dừng máy chủ rồi sao chép tệp SQLite cùng các tệp -wal, -shm nếu có. Khôi phục bộ tệp khi máy chủ đang dừng.
+
+## Kiểm tra
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npm run test:browser
+```
+
+Bài trình duyệt cần bản build cùng nguồn và dùng Edge trên Windows. Với máy khác, chạy `npx playwright install chromium` hoặc đặt BROWSER_CHANNEL cho trình duyệt đã cài. Bài này chạy server riêng trong bộ nhớ, bốn phiên ở 375, 390, 1024 và 1440 px, xúc xắc xác định cho ván phá sản và đồng hồ giả cho ván bỏ cuộc. Ảnh kiểm tra nằm trong test-results. Bài tích hợp Socket.IO dùng SQLite riêng trên đĩa để thử restart.
+
+## Cấu trúc và giới hạn
+
+- main.tsx, Board.tsx, ui.ts, CSS và SVG phụ trách giao diện. shared.ts mô tả dữ liệu. engine.ts chỉ xử lý luật. server.ts quản lý phòng, phiên, thời hạn và giao dịch. Nhật ký giữ 120 dòng gần nhất.
+- Một tiến trình, tệp SQLite cục bộ và HTTP cho LAN tin cậy. Chưa kiểm thử tải hoặc vận hành Internet. Chưa có khôi phục mật khẩu, bot, thanh toán hoặc bảng xếp hạng liên ván.
+- Tiếp theo nên chơi thử trên bốn thiết bị vật lý để đo thời lượng, điều chỉnh thuế và giá thuê, thử mạng yếu và đo tải trước khi cân nhắc triển khai có HTTPS.

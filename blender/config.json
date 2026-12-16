@@ -1,0 +1,10 @@
+{
+  "pitch": 1,
+  "bevelSegments": 3,
+  "tileWidth": 0.971,
+  "dieSide": 0.9,
+  "deckWidth": 1.36,
+  "deckDepth": 1.74,
+  "cameraTilt": 47,
+  "cameraDistance": 41
+}

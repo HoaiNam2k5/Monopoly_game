@@ -8,3 +8,90 @@ Phạm vi duy nhất cho đọc, ghi và Git là D:/Monopoly_game. Không repo l
 6. Hoàn thiện responsive, âm thanh, README. Chạy test, typecheck, build và trình duyệt.
 Phát triển song song luật, lưu trữ và UI sau hợp đồng chung để kiểm thử trực tiếp, tránh duy trì mock. Rủi ro chính là lặp giao dịch và đồng hồ lệch, dùng phiên bản, giao dịch và thời gian máy chủ.
 Thiếu repo-onboard.py, semantic://health lỗi kết nối, web không tải được locket.free.
+
+## Kết quả 16/12/2026
+- [x] M1. Kiểm cấu hình 40 ô, hai bộ 12 lá và màn hình bằng dữ liệu thật. Đã xem locket.free trong trình duyệt sau khi công cụ web lỗi.
+- [x] M2. Bốn phiên vào bằng mã và link, sẵn sàng, đổ và chuyển lượt. Từ chối người thứ năm.
+- [x] M3. Đã kiểm mua, thuê, thuế, qua mốc và bài.
+- [x] M4. Đã kiểm thế chấp, xây bán, tù, nợ và thứ hạng. Điều chỉnh thuế thử nghiệm để hạn chế ván kéo dài.
+- [x] M5. Thử lại lệnh sau restart, giữ nguyên bộ bài, hết giờ, rời phòng, đổi chủ và chơi lại. Đã sửa việc xóa token khi lỗi tạm thời.
+- [x] M6. Typecheck, 12/12 test, build, test:browser trên Edge 375/390/1024/1440 px. Kiểm thử ban đầu chọn trùng nút khi có hai bố cục, đã chuyển sang nút hiển thị. Bản build trả HTTP 200 qua npm start tại 127.0.0.1:3000. Máy chặn cách mở tiến trình ẩn, đã dùng lệnh trực tiếp.
+- GitNexus chạy trực tiếp vì thiếu script. Chưa thử bốn máy vật lý, âm thanh thực, mạng Internet hoặc tải lớn. Không triển khai bên ngoài.
+## Giao diện chủ đề
+Phạm vi D:/Monopoly_game, giao diện và test trình duyệt. Tạo bốn cảnh và nhân vật, thêm chọn cảnh riêng theo thiết bị, hiệu ứng vào ván, kiểm 40 ô và thao tác trên desktop/mobile, giữ nguyên server và luật.
+Đã kiểm bốn chủ đề bằng Edge, sửa khung nhân vật bị rỗng và thêm kiểm tra ảnh đại diện, 12/12 test, typecheck, build, test:browser đạt. Cảnh là lựa chọn riêng trong localStorage. Tranh tĩnh có lớp hạt chuyển động. Semantic health lỗi kết nối.
+## Tỷ Phú Gay — tài khoản và chọn nhân vật
+D:/Monopoly_game là phạm vi duy nhất cho ghi mã và Git. 1. Thêm tài khoản SQLite, xác thực mọi lượt vào, kiểm thử từ chối phiên sai. 2. Tạo 4 chibi mới, chọn 1 trong 8 trước khi vào, cho đổi trong phòng chờ, đổi nhận diện. 3. Kiểm build, 4 trình duyệt, đăng xuất/đăng nhập, phục hồi và hướng dẫn. Không xóa dữ liệu cũ.
+Đã thêm 4 chibi, 8 lựa chọn, đăng ký/đăng nhập/đăng xuất với SQLite. Đã chạy 12/12 test, build, typecheck và Edge bốn phiên, có chọn trùng và phục hồi. Máy chủ cục bộ mới tại 127.0.0.1:3000 trả HTML Tỷ Phú Gay và /api/me trả name null cho phiên chưa đăng nhập. Chưa có tính năng quên mật khẩu. Semantic health ngoại tuyến.
+Kiểm lại tài khoản khi kết nối, từ chối sai chủ ghế và không xóa mã ghế khi đổi tài khoản ở tab khác. Đã kiểm thử lại.
+
+## Blender và bàn 3D
+D:/Monopoly_game duy nhất cho code, ghi và Git. Không repo liên quan. Blender 5.3.1 D:/Blender/blender.exe, React 19, Vite 7, Edge Playwright, Socket.IO SQLite. Giữ tên Tỷ Phú Gay, luật, 8 lựa chọn và chế độ 2D. Semantic health ngoại tuyến.
+1. Chia sẻ phép ánh xạ 40 ô, test tọa độ và pipeline Blender chạy nền, camera trực giao có giới hạn.
+2. Đà Lạt, chibi, đất, nhà, bài và xúc xắc, HUD từ trạng thái thật. Kiểm GLB và ảnh.
+3. Vũ trụ, cá voi, kiểm clip và tải từng chủ đề.
+4. Hội An, Đảo Rồng, kiểm đúng linh thú và hiệu ứng.
+5. Chất lượng, giảm chuyển động, kiểm trình duyệt, manifest, hướng dẫn và ảnh mẫu.
+Rủi ro gồm WebGL phần mềm, tải model lỗi và mất tương tác, luôn giữ đường về giao diện cũ. Demo thử mô hình riêng, không ghi vào ván.
+### Kết quả 16/12/2026
+Đã triển khai các mốc 1–5 cho bản mẫu. Blender 5.3.1 xuất 5 tệp blend và 34 GLB (7.163.980 byte). Typecheck, build và 16/16 test đạt. Edge WebGL tải cả 4 cảnh, kiểm tra khung desktop và di động. Bốn phiên chơi qua kết quả, chơi lại và mất kết nối đều đạt. HTTP 200 cho demo, mô hình Đà Lạt và ảnh chọn Đảo Rồng. Hướng dẫn trong README.md. Còn cần đo trên điện thoại thật, gói 3D tải riêng 275,61 kB gzip.
+## Nâng chi tiết 3D
+Chỉ đọc, ghi và chạy Git trong D:/Monopoly_game. Không repo liên quan.
+1. Kiểm ảnh cũ và phân công mô hình chibi, cảnh quan.
+2. Chỉnh góc nhìn, ánh sáng, khung bàn và HUD. Giữ thao tác 40 ô và luật.
+3. Xuất lại mô hình, kiểm ảnh bốn cảnh và màn hình nhỏ, kiểm thử tích hợp.
+Đã hoàn tất nâng chi tiết và xuất lại cảnh Đà Lạt tổng hợp, 34 GLB hợp lệ (15.782.456 byte), 8 chibi Idle. Camera mặc định 34°, giới hạn 28–40°. Ảnh bốn cảnh và chibi trong test-results/four.png và chibi.png. Sửa lỗi phông dọc, dải màu che chibi, lỗi đọc script kiểm thử bằng UTF-8. Đã chạy build, 16/16 test, WebGL 4 cảnh và 4 phiên chơi đạt. Còn đo trên điện thoại thật.
+## Chibi và kiến trúc theo chủ đề
+Phạm vi mã, ghi và Git chỉ D:/Monopoly_game. Không repo liên quan. Tham khảo công khai Building Tools và MPFB.
+1. Kiểm tra kiểu mái, chiều sâu khung cửa, tạo hình mắt và tóc hiện có.
+2. Tạo khác biệt hình khối cho bốn chủ đề, cải thiện chibi, giữ góc 47 độ, nhãn và animation.
+3. Xuất lại GLB và cảnh, so ảnh cận cảnh với bàn thật, kiểm tra kích thước, test và build.
+Kết quả: Đã xuất 34 GLB (17.125.232 byte), 12 mẫu nhà và 8 chibi. Kiểm tra cận cảnh qua blender/preview.mjs, 17/17 bài test và WebGL bốn cảnh đạt. Chưa đo FPS trên điện thoại thật.
+## Chuyển động chibi
+Chỉ dùng D:/Monopoly_game để đọc, ghi và chạy Git. Không repo liên quan.
+1. Tách tay chân, mắt và chi tiết khuôn mặt trong Blender, giữ Idle.
+2. Chạy theo bước chân, nhảy mừng và khóc theo thay đổi tiền/quyền sở hữu. Demo tách biệt, giữ chế độ giảm chuyển động.
+3. Xuất lại, kiểm tra 8 mẫu, thử trên web và kiểm thử luật.
+Hoàn tất. Blender xuất 8 chibi có khớp và Idle. Đã kiểm tra cả 8 mô hình qua WebGL, ghi video 8 giây, 20/20 bài test đạt, build và kiểm thử phòng 4 phiên đạt. Máy chủ đã khởi động lại ở cổng 3000.
+## Đồng bộ màn hình trước ván
+Chỉ D:/Monopoly_game cho đọc ghi và Git, không repo liên quan. Dùng chung logo truyện tranh, hỗ trợ giảm chuyển động. Kiểm tra xác nhận mật khẩu trước API. Kiểm tra bốn phiên từ đăng ký đến phòng và xem ảnh trên màn hình nhỏ.
+Đã hoàn tất. Build và kiểm thử Edge bốn phiên đạt sau khi di chuyển con trỏ khỏi nút cũ trước lượt kế tiếp. Đã xác minh lỗi nhập lại mật khẩu không gửi API, logo tắt hiệu ứng khi giảm chuyển động, giao diện phòng 375 px không tràn ngang.
+## Giao diện ván và kết quả
+D:/Monopoly_game là dự án duy nhất được sửa và chạy Git. Không có dự án liên quan.
+1. Rà bố cục và các lớp phủ. 2. Đồng bộ phong cách truyện tranh, giữ nguyên bàn 3D. 3. Build, kiểm thử ván và xem ảnh desktop, mobile.
+Hoàn tất. Giữ cả 2D và 3D. Build, test:browser bốn phiên (màu lượt, thứ hạng, chơi lại) và test:3d bốn cảnh đều đạt. Đã xem ảnh điện thoại và máy tính.
+## Ảnh mặt nhân vật
+D:/Monopoly_game là dự án duy nhất được sửa và chạy Git. Không có dự án liên quan.
+1. Chọn, chụp, căn và xem trước ảnh. 2. Chia sẻ trong phòng, gắn lên chibi 2D và 3D. 3. Kiểm thử camera giả lập, tải ảnh, kết nối lại, build và hồi quy.
+Hoàn tất. Đã kiểm tra 8 lựa chọn, chụp giả lập, từ chối camera, tải và gỡ ảnh, 4 trình duyệt, 2D/3D, cách ly phòng và SQLite. Build, 20/20, test:browser, test:3d đạt. Chưa thử camera vật lý.
+## Tự căn và tách nền mặt
+D:/Monopoly_game là dự án duy nhất được sửa và chạy Git. Không có dự án liên quan.
+1. Dò mốc khuôn mặt cục bộ và căn theo mắt. 2. Tách theo viền mặt, giữ kênh trong suốt khi truyền, ghép 2D/3D. 3. Thử ảnh thật, ảnh nhóm, ảnh không mặt và kiểm thử hồi quy.
+Hoàn tất. Face Landmarker cục bộ, chọn mặt trong ảnh nhóm, cắt theo mốc và giữ alpha RGBA. Đạt build, 20/20, test:browser bốn phiên và test:3d. Đã xem 8 mẫu với ảnh thật. Camera giả lập.
+## Minh họa ô cờ
+D:/Monopoly_game là dự án duy nhất được sửa và chạy Git. Không có dự án liên quan.
+1. Vẽ hình SVG theo địa điểm và chức năng. 2. Gắn vào 2D, 3D, bảng chi tiết, ưu tiên chữ và quân cờ. 3. Kiểm tra bốn cảnh và màn hình nhỏ.
+Hoàn tất. Hình SVG cho 40 ô và chi tiết, bố cục gọn cho nhãn dài. Build, test:3d trên bốn bản đồ và test:browser bốn phiên đạt. Đã xem ảnh Đà Lạt, điện thoại và chi tiết ô.
+## Hình 3D ô đất
+D:/Monopoly_game là dự án duy nhất được sửa và chạy Git. Không có dự án liên quan.
+1. Dựng và kết xuất mô hình thu nhỏ bằng Blender. 2. Tách vùng hình và tên, giá trên cả hai bàn. 3. Kiểm tra giao nhau và độ lớn trên các thiết bị, góc máy và bốn cảnh.
+Hoàn tất. 36 hình Blender đóng gói thành 1 WebP 494836 byte. Build, test:browser bốn người và test:3d đạt. Đã kiểm tra 22 vị trí đất mỗi bản đồ và kiểm tra giao nhau với chữ trên 2D, 3D, sửa nhãn 52 độ và diện tích ảnh ở ô có quân.
+## Chống xuyên cảnh khi bay
+D:/Monopoly_game là dự án duy nhất được sửa và chạy Git. Không có repo liên quan.
+1. Đo mô hình và quỹ đạo. 2. Tách đường bay khỏi cảnh và làn chữ. 3. Kiểm tra biên chuyển động cả vòng với mô hình thật, WebGL, góc máy và chế độ giảm chuyển động.
+Hoàn tất. Đã chỉnh đường bay và tách đàn trên bốn cảnh. Build, 23/23 và test:3d đạt. Đã đo mô hình GLB và kiểm tra quỹ đạo từ 34 đến 52 độ.
+## Hoạt cảnh vào tù
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không có repo liên quan.
+1. Nhận biết lượt bị bắt. 2. Đồng bộ công an, song sắt và tiếng còi trên hai bàn. 3. Kiểm tra demo, tắt âm và giảm chuyển động.
+Hoàn tất. Công an SVG chạy đến ô tù trên hai bàn, tiếng còi và khóa cửa bằng Web Audio. Build, 23/23 test và test:3d đạt, gồm tắt âm và giảm chuyển động.
+## Âm nhạc và hiệu ứng
+Chỉ sửa và chạy Git trong D:/Monopoly_game, không có dự án liên quan.
+1. Soạn năm vòng nhạc riêng. 2. Ghép hiệu ứng theo thay đổi ván và hai kênh âm lượng. 3. Kiểm bản dựng, chuyển cảnh, lưu âm lượng và tắt âm.
+Hoàn tất. Đã thêm 5 MP3 gốc, hiệu ứng Web Audio và bảng âm lượng. Build, 25/25, test:3d và test:browser đạt. Đã đo kênh nhạc/hiệu ứng độc lập, kiểm lưu mức âm và chuyển nhạc bốn cảnh.
+## Luật, nhà theo chủ và sổ đỏ
+Phạm vi duy nhất được sửa và chạy Git là D:/Monopoly_game. Không dùng repo liên quan.
+1. Đồng bộ hợp đồng lệnh, luật và phục hồi ván. 2. Nhà, cờ, khách sạn, sổ đỏ. 3. Đấu giá, trao đổi, ra tù, hướng dẫn. 4. Kiểm thử máy chủ, WebGL, di động, bốn phiên.
+Hoàn tất. Thuế 200 và 100, thẻ ra tù và phí 50, đấu giá 20 giây, đổi đất kèm xu, sổ đỏ, màu và khách sạn. Build đạt, 33/33, WebGL 4 cảnh, 4 phiên đấu giá 53 rồi giao dịch 90, kết quả và chơi lại đạt. Máy chủ khởi động lại, HTTP 200.
+## Phát hành
+Phạm vi Git và mã nguồn duy nhất là D:/Monopoly_game. Không dùng repo liên quan.
+1. Kiểm tra nội dung công khai và đẩy main. 2. Triển khai cả máy chủ và giao diện với cơ sở dữ liệu riêng. 3. Kiểm tra URL, phiên và kết nối thời gian thực.

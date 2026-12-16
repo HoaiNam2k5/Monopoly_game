@@ -1,0 +1,552 @@
+import { pathToFileURL } from "node:url";
+import { installAuth, sessionDigest } from "./auth.ts";
+import express from "express";
+import { createServer } from "node:http";
+import { randomInt, randomBytes, randomUUID, createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { Server, type Socket } from "socket.io";
+import { start, act, expire, forfeit } from "./engine.ts";
+import { faceEncodedLength } from "./shared.ts";
+import type { Game, Player, Command, Reply, State } from "./shared.ts";
+
+type Room = {
+  game: Game;
+  keys: Record<string, string>;
+  owners: Record<string, number>;
+};
+const GRACE = 120_000;
+const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+const codeChars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const newCode = () =>
+  Array.from({ length: 6 }, () => codeChars[randomInt(codeChars.length)]).join(
+    "",
+  );
+const snapshot = ({ decks, ...state }: Game): State => state;
+class InvalidSession extends Error {}
+function check(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+function lobby(code: string, host = "", version = 0): Game {
+  return {
+    code,
+    host,
+    version,
+    players: [],
+    phase: "lobby",
+    turn: "",
+    deadline: 0,
+    dice: [],
+    doubles: 0,
+    properties: {},
+    debt: null,
+    log: [],
+    card: null,
+    move: null,
+    decks: {
+      chance: { draw: [], discard: [] },
+      luck: { draw: [], discard: [] },
+    },
+  };
+}
+function removeGuest({ game: g, keys, owners }: Room, id: string) {
+  delete owners[id];
+  delete keys[id];
+  g.players = g.players.filter((p) => p.id !== id);
+  if (g.host === id)
+    g.host = (g.players.find((p) => p.online) ?? g.players[0])?.id ?? "";
+}
+
+function command(room: Room, p: Player, c: Command, now: number) {
+  const g = room.game;
+  if (g.phase === "finished") {
+    check(
+      c.action === "reset" && g.host === p.id,
+      "Chỉ chủ phòng được mở lại phòng chờ.",
+    );
+    for (const guest of g.players)
+      if (guest.offlineAt !== null && now - guest.offlineAt >= GRACE)
+        removeGuest(room, guest.id);
+    room.game = {
+      ...lobby(g.code, g.host, g.version),
+      players: g.players.map((x) => ({
+        ...x,
+        ready: false,
+        cash: 0,
+        pos: 0,
+        rank: null,
+        jail: null,
+        freeCards: 0,
+      })),
+    };
+    return;
+  }
+  if (g.phase !== "lobby") {
+    check(
+      [
+        "roll",
+        "buy",
+        "skip",
+        "pay",
+        "end",
+        "build",
+        "sell",
+        "mortgage",
+        "redeem",
+        "bid",
+        "pass",
+        "offer",
+        "accept",
+        "decline",
+        "cancel",
+        "bail",
+        "useCard",
+      ].includes(c.action),
+      "Ván đã bắt đầu.",
+    );
+    // The engine also permits bids and replies from players outside the current turn.
+    check(p.rank === null, "Bạn đã bị loại.");
+    if (c.action === "bid")
+      check(
+        Number.isSafeInteger(c.amount) && c.amount! > 0,
+        "Giá đấu không hợp lệ.",
+      );
+    if (c.action === "offer") {
+      const o = c.offer;
+      check(
+        o &&
+          typeof o.to === "string" &&
+          Number.isSafeInteger(o.cash) &&
+          [o.give, o.take].every(
+            (i) => i === undefined || (Number.isInteger(i) && i >= 0 && i < 40),
+          ),
+        "Đề nghị không hợp lệ.",
+      );
+      c.offer = { to: o.to, give: o.give, take: o.take, cash: o.cash };
+    }
+    act(g, p.id, c, now);
+    return;
+  }
+  const { action, index } = c;
+  switch (action) {
+    case "ready":
+      p.ready = !p.ready;
+      break;
+    case "color":
+    case "piece":
+      check(
+        index !== undefined &&
+          index < (action === "piece" ? 8 : 4) &&
+          !g.players.some((x) => x !== p && x[action] === index),
+        "Đã có người chọn.",
+      );
+      p[action] = index;
+      p.ready = false;
+      break;
+    case "start":
+      check(
+        g.host === p.id &&
+          g.players.length === 4 &&
+          g.players.every((x) => x.online && x.ready),
+        "Cần chủ phòng và đủ 4 người sẵn sàng.",
+      );
+      start(g, now);
+      break;
+    case "leave":
+      removeGuest(room, p.id);
+      break;
+    default:
+      throw new Error("Hãy chờ ván bắt đầu.");
+  }
+}
+
+export function createGameServer(
+  path = process.env.DB_PATH || "game.sqlite",
+  clock = Date.now,
+) {
+  const db = new DatabaseSync(path);
+  db.exec(`PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, body TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS receipts(code TEXT REFERENCES rooms(code) ON DELETE CASCADE,
+      player TEXT, id TEXT, version INTEGER, PRIMARY KEY(code,player,id));`);
+  const save = db.prepare(
+    "INSERT INTO rooms VALUES (?,?) ON CONFLICT(code) DO UPDATE SET body=excluded.body",
+  );
+  const drop = db.prepare("DELETE FROM rooms WHERE code=?");
+  const record = db.prepare("INSERT INTO receipts VALUES (?,?,?,?)");
+  const receipt = db.prepare(
+    "SELECT version FROM receipts WHERE code=? AND player=? AND id=?",
+  );
+  const rooms = new Map<string, Room>();
+  const live = new Map<string, Socket>();
+  // Transient photos are scoped to seat IDs and excluded from SQLite and turn snapshots.
+  const faces = new Map<string, string>();
+  function validFace(value: unknown): value is string {
+    return (
+      typeof value === "string" &&
+      value.length === faceEncodedLength &&
+      /^[a-zA-Z0-9+/]+$/.test(value)
+    );
+  }
+  function shareFaces(g: Game) {
+    const photos = Object.fromEntries(
+      g.players
+        .filter((p) => faces.has(p.id))
+        .map((p) => [p.id, faces.get(p.id)]),
+    );
+    for (const p of g.players) live.get(p.id)?.emit("faces", photos);
+  }
+  const app = express();
+  app.use(express.static("dist", { dotfiles: "deny" }));
+  const http = createServer(app);
+  const origins = (process.env.CORS_ORIGIN || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const io = new Server(http, {
+    maxHttpBufferSize: faceEncodedLength + 4096,
+    cors: { origin: origins, credentials: true },
+    allowRequest: (req, cb) => {
+      const origin = req.headers.origin;
+      cb(
+        null,
+        !origin ||
+          origins.includes(origin) ||
+          origin === "http://" + req.headers.host ||
+          origin === "https://" + req.headers.host,
+      );
+    },
+  });
+
+  function revoke(socket: Socket) {
+    socket.emit("authRequired");
+    socket.disconnect(true);
+  }
+  const auth = installAuth(app, db, clock, origins, (digest) => {
+    for (const socket of live.values())
+      if (sessionDigest(socket.request) === digest) revoke(socket);
+  });
+  // Handlers are synchronous. Publish a new snapshot only after its receipt commits.
+  function commit(room: Room, player?: string, id?: string) {
+    const g = room.game;
+    g.version++;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (!g.players.length) drop.run(g.code);
+      else {
+        save.run(g.code, JSON.stringify(room));
+        if (player && id) record.run(g.code, player, id, g.version);
+      }
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+    for (const old of rooms.get(g.code)?.game.players ?? []) {
+      if (!g.players.some((p) => p.id === old.id)) faces.delete(old.id);
+    }
+    if (!g.players.length) rooms.delete(g.code);
+    else rooms.set(g.code, room);
+    const state = snapshot(g);
+    for (const p of g.players) live.get(p.id)?.emit("state", state, clock());
+  }
+
+  function tick(code: string) {
+    const room = rooms.get(code);
+    if (!room) return;
+    const now = clock();
+    const overdue = (p: Player) =>
+      p.offlineAt !== null && now - p.offlineAt >= GRACE;
+    const due = (g: Game) =>
+      g.phase !== "lobby" && g.phase !== "finished" && now >= g.deadline;
+    const gone = room.game.players.filter(overdue);
+    const { phase, players, host } = room.game;
+    if (
+      !due(room.game) &&
+      !gone.some(
+        (p) =>
+          phase === "lobby" ||
+          (phase === "finished"
+            ? gone.length === players.length ||
+              (p.id === host && players.some((x) => x.online))
+            : p.rank === null),
+      )
+    )
+      return;
+    const next = structuredClone(room);
+    const g = next.game;
+    for (const p of g.players.filter(overdue)) {
+      if (g.phase === "lobby") removeGuest(next, p.id);
+      else if (g.phase !== "finished" && p.rank === null) forfeit(g, p.id, now);
+    }
+    if (g.phase === "finished") {
+      if (g.players.every(overdue)) g.players = [];
+      else if (g.players.some((p) => p.id === g.host && overdue(p)))
+        g.host = g.players.find((p) => p.online)?.id ?? g.host;
+    }
+    if (due(g)) expire(g, now);
+    commit(next);
+  }
+
+  for (const row of db.prepare("SELECT body FROM rooms").all()) {
+    const room: Room = JSON.parse(String(row.body));
+    room.owners ??= {};
+    for (const p of room.game.players) {
+      p.online = false;
+      p.offlineAt ??= clock();
+    }
+    commit(room);
+    tick(room.game.code);
+  }
+  const timer = setInterval(() => {
+    for (const code of rooms.keys()) tick(code);
+  }, 250);
+  const attempts = new Map<string, { until: number; count: number }>();
+  const sweep = setInterval(() => {
+    auth.sweep();
+    for (const socket of live.values())
+      if (!auth.session(sessionDigest(socket.request))) revoke(socket);
+    for (const [ip, bucket] of attempts)
+      if (bucket.until <= clock()) attempts.delete(ip);
+  }, 60_000);
+  io.on("connection", (socket) => {
+    const sid = sessionDigest(socket.request);
+    let code = "",
+      me = "";
+    let until = 0,
+      count = 0;
+    function handle(
+      event: "enter" | "command" | "face",
+      run: (data: any, user: { id: number; name: string }) => Reply,
+    ) {
+      socket.on(event, (data, ack) => {
+        if (typeof ack !== "function") return;
+        try {
+          const now = clock();
+          if (now >= until) {
+            until = now + 1000;
+            count = 0;
+          }
+          check(++count <= 20, "Thao tác quá nhanh.");
+          check(
+            data && typeof data === "object" && !Array.isArray(data),
+            "Dữ liệu không hợp lệ.",
+          );
+          const user = auth.session(sid);
+          if (!user) {
+            ack({ authRequired: true, error: "Vui lòng đăng nhập lại." });
+            return;
+          }
+          ack(run(data, user));
+        } catch (e) {
+          if (e instanceof Error && !("code" in e))
+            ack({
+              error: e.message,
+              invalidSession: e instanceof InvalidSession,
+            });
+          else {
+            console.error(e);
+            ack({ error: "Chưa thể lưu ván." });
+          }
+        }
+      });
+    }
+    handle(
+      "enter",
+      ({ piece, face, code: input, token, expectedName }, user) => {
+        if (expectedName !== undefined && expectedName !== user.name)
+          return {
+            authRequired: true,
+            error: "Tài khoản đã thay đổi. Hãy đăng nhập lại.",
+          };
+        check(
+          face === undefined || (!token && validFace(face)),
+          "Ảnh khuôn mặt không hợp lệ.",
+        );
+        check(!me, "Bạn đã ở trong phòng.");
+        const ip = socket.handshake.address;
+        let bucket = attempts.get(ip);
+        if (!bucket || bucket.until <= clock())
+          attempts.set(ip, (bucket = { until: clock() + 60_000, count: 0 }));
+        check(++bucket.count <= 120, "Quá nhiều yêu cầu vào phòng.");
+        check(
+          input === undefined || (typeof input === "string" && !!input.trim()),
+          "Mã phòng sai.",
+        );
+        let key = (input || "").trim().toUpperCase();
+        let room: Room;
+        if (key) {
+          check(/^[A-Z0-9]{6}$/.test(key), "Mã phòng gồm 6 ký tự.");
+          tick(key);
+          const old = rooms.get(key);
+          if (!old) throw new InvalidSession("Không tìm thấy phòng.");
+          room = structuredClone(old);
+        } else {
+          check(!token, "Thiếu mã phòng.");
+          do {
+            key = newCode();
+          } while (rooms.has(key));
+          room = { game: lobby(key), keys: {}, owners: {} };
+        }
+        const g = room.game;
+        let player: Player;
+        if (token !== undefined && token !== null) {
+          if (typeof token !== "string" || token.length !== 43)
+            throw new InvalidSession("Phiên không hợp lệ.");
+          const digest = hash(token);
+          const seat = g.players.find((p) => room.keys[p.id] === digest);
+          if (!seat) throw new InvalidSession("Phiên đã hết hạn.");
+          check(
+            room.owners[seat.id] === undefined ||
+              room.owners[seat.id] === user.id,
+            "Ghế này thuộc tài khoản khác.",
+          );
+          // Bind legacy seats only when the original token is presented.
+          if (room.owners[seat.id] === undefined) {
+            check(
+              !Object.values(room.owners).includes(user.id),
+              "Bạn đã có ghế trong phòng này.",
+            );
+            room.owners[seat.id] = user.id;
+            seat.name = user.name;
+          }
+          player = seat;
+          player.online = true;
+          player.offlineAt = null;
+        } else {
+          check(
+            g.phase === "lobby" && g.players.length < 4,
+            "Phòng đã đầy hoặc ván đã bắt đầu.",
+          );
+          check(
+            !Object.values(room.owners).includes(user.id),
+            "Bạn đã có ghế trong phòng này. Dùng thiết bị đã tham gia để quay lại.",
+          );
+          check(
+            Number.isInteger(piece) && piece >= 0 && piece < 8,
+            "Hãy chọn nhân vật.",
+          );
+          const occupied = g.players.map((p) => p.piece);
+          if (occupied.includes(piece))
+            return { error: "Nhân vật này đã có người chọn.", occupied };
+          const color = [0, 1, 2, 3].find(
+            (v) => !g.players.some((p) => p.color === v),
+          )!;
+          player = {
+            id: randomUUID(),
+            name: user.name,
+            piece,
+            color,
+            online: true,
+            ready: false,
+            offlineAt: null,
+            cash: 0,
+            pos: 0,
+            jail: null,
+            rank: null,
+          };
+          g.players.push(player);
+          g.host ||= player.id;
+          token = randomBytes(32).toString("base64url");
+          room.keys[player.id] = hash(token);
+          room.owners[player.id] = user.id;
+        }
+        commit(room);
+        code = key;
+        me = player.id;
+        const old = live.get(me);
+        live.set(me, socket);
+        if (old) {
+          old.emit("replaced");
+          old.disconnect(true);
+        }
+        if (face) faces.set(me, face);
+        shareFaces(g);
+        return { state: snapshot(g), token, me, now: clock() };
+      },
+    );
+
+    let nextPhoto = 0;
+    handle("face", ({ face }, user) => {
+      const room = rooms.get(code);
+      check(
+        room &&
+          live.get(me) === socket &&
+          room.owners[me] === user.id &&
+          room.game.phase === "lobby",
+        "Chỉ đổi ảnh trong phòng chờ.",
+      );
+      check(face === null || validFace(face), "Ảnh khuôn mặt không hợp lệ.");
+      if (face === null) faces.delete(me);
+      else {
+        check(clock() >= nextPhoto, "Đợi một chút rồi đổi ảnh nhé.");
+        nextPhoto = clock() + 1000;
+        faces.set(me, face);
+      }
+      shareFaces(room.game);
+      return {};
+    });
+    handle("command", (c: Command, user) => {
+      check(me && live.get(me) === socket, "Phiên không hợp lệ.");
+      check(
+        typeof c.id === "string" &&
+          c.id.length > 0 &&
+          c.id.length <= 96 &&
+          Number.isSafeInteger(c.version) &&
+          (c.index === undefined ||
+            (Number.isInteger(c.index) && c.index >= 0 && c.index < 40)),
+        "Lệnh không hợp lệ.",
+      );
+      tick(code);
+      const room = structuredClone(rooms.get(code));
+      const p = room?.game.players.find((x) => x.id === me);
+      check(room && p && room.owners[me] === user.id, "Bạn đã rời phòng.");
+      if (receipt.get(code, me, c.id))
+        return { state: snapshot(room.game), now: clock() };
+      check(
+        c.version === room.game.version,
+        "Ván vừa thay đổi, vui lòng thử lại.",
+      );
+      command(room, p, c, clock());
+      commit(room, me, c.id);
+      if (c.action === "leave") {
+        live.delete(me);
+        code = me = "";
+        return {};
+      }
+      return { state: snapshot(room.game), now: clock() };
+    });
+    socket.on("disconnect", () => {
+      if (live.get(me) !== socket) return;
+      live.delete(me);
+      const room = structuredClone(rooms.get(code));
+      const p = room?.game.players.find((x) => x.id === me);
+      if (room && p) {
+        p.online = false;
+        p.offlineAt = clock();
+        commit(room);
+      }
+    });
+  });
+
+  return {
+    http,
+    tick,
+    async close() {
+      clearInterval(timer);
+      clearInterval(sweep);
+      await io.close();
+      db.close();
+    },
+  };
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const server = createGameServer();
+  const port = Number(process.env.PORT || 3000);
+  server.http.listen(port, process.env.HOST || "0.0.0.0", () =>
+    console.log("Sẵn sàng tại cổng", port),
+  );
+}

@@ -1,0 +1,405 @@
+{
+  "source": "Original procedural models for this project. No third-party models or textures.",
+  "units": "metre",
+  "up": "Y",
+  "files": [
+    {
+      "path": "/models/plinth.glb",
+      "theme": "shared",
+      "clips": [],
+      "bytes": 402996,
+      "triangles": 5216,
+      "primitives": 4,
+      "source": "blender/table.py",
+      "blend": "blender/table.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/tile.glb",
+      "theme": "shared",
+      "clips": [],
+      "bytes": 27780,
+      "triangles": 588,
+      "primitives": 1,
+      "source": "blender/table.py",
+      "blend": "blender/table.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/chance.glb",
+      "theme": "shared",
+      "clips": [],
+      "bytes": 115284,
+      "triangles": 1824,
+      "primitives": 4,
+      "source": "blender/table.py",
+      "blend": "blender/table.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/luck.glb",
+      "theme": "shared",
+      "clips": [],
+      "bytes": 115292,
+      "triangles": 1824,
+      "primitives": 4,
+      "source": "blender/table.py",
+      "blend": "blender/table.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/die.glb",
+      "theme": "shared",
+      "clips": [],
+      "bytes": 160792,
+      "triangles": 5292,
+      "primitives": 3,
+      "source": "blender/table.py",
+      "blend": "blender/table.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn0.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 505308,
+      "triangles": 20588,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn1.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 409144,
+      "triangles": 16680,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn2.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 433104,
+      "triangles": 17680,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn3.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 464444,
+      "triangles": 18900,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn4.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 251088,
+      "triangles": 10196,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn5.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 316624,
+      "triangles": 12888,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn6.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 214732,
+      "triangles": 8748,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn7.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 352260,
+      "triangles": 14352,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dalat.glb",
+      "theme": "dalat",
+      "clips": [],
+      "bytes": 5384568,
+      "triangles": 108180,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dalat-house1.glb",
+      "theme": "dalat",
+      "clips": [],
+      "bytes": 78940,
+      "triangles": 1932,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dalat-house2.glb",
+      "theme": "dalat",
+      "clips": [],
+      "bytes": 127204,
+      "triangles": 3280,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dalat-house3.glb",
+      "theme": "dalat",
+      "clips": [],
+      "bytes": 175468,
+      "triangles": 4628,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/space.glb",
+      "theme": "space",
+      "clips": [],
+      "bytes": 1417000,
+      "triangles": 45192,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/space-house1.glb",
+      "theme": "space",
+      "clips": [],
+      "bytes": 72860,
+      "triangles": 2204,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/space-house2.glb",
+      "theme": "space",
+      "clips": [],
+      "bytes": 94484,
+      "triangles": 3072,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/space-house3.glb",
+      "theme": "space",
+      "clips": [],
+      "bytes": 116112,
+      "triangles": 3940,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/hoian.glb",
+      "theme": "hoian",
+      "clips": [],
+      "bytes": 2718804,
+      "triangles": 72248,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/hoian-house1.glb",
+      "theme": "hoian",
+      "clips": [],
+      "bytes": 139564,
+      "triangles": 3288,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/hoian-house2.glb",
+      "theme": "hoian",
+      "clips": [],
+      "bytes": 196900,
+      "triangles": 4996,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/hoian-house3.glb",
+      "theme": "hoian",
+      "clips": [],
+      "bytes": 254236,
+      "triangles": 6704,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dragon.glb",
+      "theme": "dragon",
+      "clips": [],
+      "bytes": 1848112,
+      "triangles": 45572,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dragon-house1.glb",
+      "theme": "dragon",
+      "clips": [],
+      "bytes": 103612,
+      "triangles": 2480,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dragon-house2.glb",
+      "theme": "dragon",
+      "clips": [],
+      "bytes": 189200,
+      "triangles": 4336,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/dragon-house3.glb",
+      "theme": "dragon",
+      "clips": [],
+      "bytes": 274784,
+      "triangles": 6192,
+      "primitives": 1,
+      "source": "blender/landscape.py",
+      "blend": "blender/landscape.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/whale.glb",
+      "theme": "space",
+      "clips": [
+        "Scene"
+      ],
+      "bytes": 93480,
+      "triangles": 3872,
+      "primitives": 4,
+      "source": "blender/creatures.py",
+      "blend": "blender/creatures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/guardian.glb",
+      "theme": "dragon",
+      "clips": [
+        "Scene"
+      ],
+      "bytes": 171396,
+      "triangles": 6896,
+      "primitives": 11,
+      "source": "blender/creatures.py",
+      "blend": "blender/creatures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/butterfly.glb",
+      "theme": "dalat",
+      "clips": [
+        "Scene"
+      ],
+      "bytes": 18604,
+      "triangles": 720,
+      "primitives": 3,
+      "source": "blender/creatures.py",
+      "blend": "blender/creatures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/bird.glb",
+      "theme": "dalat",
+      "clips": [
+        "Scene"
+      ],
+      "bytes": 13392,
+      "triangles": 480,
+      "primitives": 3,
+      "source": "blender/creatures.py",
+      "blend": "blender/creatures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/lantern.glb",
+      "theme": "hoian",
+      "clips": [],
+      "bytes": 29936,
+      "triangles": 1264,
+      "primitives": 1,
+      "source": "blender/creatures.py",
+      "blend": "blender/creatures.blend",
+      "status": "prototype"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+.arrest {
+  position: absolute;
+  z-index: 9;
+  width: 9cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0.32cqw 0.2cqw #2d173674);
+}
+.arrest .patrol {
+  position: absolute;
+  bottom: 64%;
+  left: 118%;
+  width: 100%;
+}
+.arrest svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.arrest .arrest-tag {
+  position: absolute;
+  bottom: 189%;
+  left: 114%;
+  width: max-content;
+  max-width: 42cqw;
+  padding: 0.45cqw 1.3cqw;
+  border: 0.27cqw solid #401821;
+  border-radius: 1.6cqw;
+  background: linear-gradient(#ff6453, #c91739);
+  color: white;
+  font:
+    1000 clamp(11px, 1.95cqw, 24px)/1.2 "Nunito Variable",
+    sans-serif;
+  text-shadow: 0 0.18cqw #881323;
+  transform: rotate(-5deg);
+  overflow-wrap: anywhere;
+}
+.arrest[data-still="false"] .patrol {
+  animation: police-run var(--chase) ease-out both;
+}
+.arrest[data-still="false"] .stride {
+  transform-origin: 55px 89px;
+  animation: police-step 0.2s linear 4;
+}
+.arrest[data-still="false"] .back {
+  animation-direction: reverse;
+}
+.arrest[data-still="false"] .bounce {
+  animation: police-hop 0.2s ease-in-out 4;
+}
+.arrest[data-still="false"] .cell-door,
+.arrest[data-still="false"] .arrest-tag {
+  animation: jail-slam 0.24s var(--chase) both;
+}
+@keyframes police-run {
+  from {
+    transform: translate(31cqw, -10cqw) rotate(-15deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes police-step {
+  25% {
+    transform: rotate(43deg);
+  }
+  75% {
+    transform: rotate(-43deg);
+  }
+}
+@keyframes police-hop {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes jail-slam {
+  from {
+    translate: 0 -7cqw;
+    opacity: 0;
+  }
+  45% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  70% {
+    translate: 0 -1cqw;
+  }
+  to {
+    translate: 0 0;
+  }
+}

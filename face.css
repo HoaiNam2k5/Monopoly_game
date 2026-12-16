@@ -1,0 +1,213 @@
+.figurine:has(.pawn-face) {
+  position: relative;
+}
+.figurine .pawn-face {
+  position: absolute;
+  left: 50%;
+  top: 41%;
+  width: 42%;
+  height: 36%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.figurine[data-piece="2"] .pawn-face {
+  top: 42%;
+}
+.figurine[data-piece="3"] .pawn-face {
+  top: 40%;
+}
+.figurine.chaos .pawn-face {
+  width: 57%;
+  height: 45%;
+  top: 44%;
+}
+.figurine[data-piece="5"] .pawn-face {
+  top: 44%;
+}
+.figurine[data-piece="6"] .pawn-face {
+  width: 62%;
+  height: 43%;
+  top: 45%;
+}
+.figurine[data-piece="7"] .pawn-face {
+  width: 58%;
+  top: 41%;
+}
+/* Cover the frog sprite's protruding eyes behind the cutout. */
+.figurine[data-piece="6"]:has(.pawn-face)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 36% 18% at 50% 43%,
+      #e9cb86 65%,
+      #9bc033 97%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 14% 14% at 29% 33%,
+      #d3ea75 22%,
+      #89b627 96%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 13% 13% at 74% 34%,
+      #d3ea75 22%,
+      #89b627 96%,
+      transparent 100%
+    );
+}
+.face-tools {
+  display: flex;
+  gap: 9px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.choices .face-tools {
+  margin-top: 12px;
+}
+.face-editor,
+.face-tools {
+  color: #271739;
+  font-weight: 900;
+}
+.face-editor {
+  width: min(440px, 92vw);
+  max-height: 90svh;
+  background: #fffdf2;
+  border: 3px solid;
+  border-radius: 25px;
+  text-align: center;
+  padding: 20px;
+  box-shadow:
+    5px 6px #271739,
+    9px 10px #ff5089;
+}
+.face-editor::backdrop {
+  background: #211335b5;
+}
+.face-editor h2 {
+  font-size: clamp(18px, 5vw, 24px);
+  margin: 0 28px 16px;
+  font-weight: 1000;
+}
+.face-editor .face-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px;
+  border-radius: 50%;
+  background: white;
+}
+.face-editor button,
+.welcome .face-tools button {
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #72efc4;
+  color: #271739;
+  font-size: 14px;
+  box-shadow: 1px 3px #271739;
+  border: 2px solid #271739;
+  height: auto;
+  min-height: 0;
+  width: auto;
+  gap: 6px;
+}
+.face-editor .face-tools button:last-child,
+.welcome .face-tools button + button {
+  background: #ffe348;
+}
+.face-editor > button:last-child {
+  width: 100%;
+  background: #ff5089;
+  font-size: 16px;
+}
+.face-stage {
+  background: repeating-conic-gradient(#ffe769 0deg 12deg, #ffdb42 12deg 24deg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  border: 2px solid;
+  border-radius: 18px;
+  margin-bottom: 16px;
+}
+.face-stage .figurine {
+  width: min(58%, 190px);
+}
+.face-stage:has(.face-crop) .figurine {
+  width: 42%;
+}
+.face-stage video,
+.face-crop {
+  border-radius: 18px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid #271739;
+}
+.face-stage video {
+  width: min(100%, 36svh);
+  transform: scaleX(-1);
+}
+.face-crop {
+  background: #fffdf2;
+  width: 58%;
+  touch-action: none;
+  cursor: move;
+  overflow: hidden;
+  user-select: none;
+}
+.face-crop img {
+  display: block;
+  width: 100%;
+}
+.face-editor label {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.face-editor input[type="range"] {
+  width: 90%;
+  accent-color: #c92765;
+}
+.face-editor small {
+  display: block;
+  margin: 15px auto 10px;
+  color: #614a63;
+  font-size: 13px;
+}
+.face-editor [role="alert"] {
+  color: #a60036;
+}
+.face-detected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.face-detected div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.face-detected button {
+  padding: 5px 8px;
+  background: white;
+  font-size: 13px;
+}
+.face-detected button[aria-pressed="true"] {
+  background: #72efc4;
+}
+.face-detected img {
+  width: 40px;
+}
+.face-stage [role="status"] {
+  padding: 38px 0;
+}

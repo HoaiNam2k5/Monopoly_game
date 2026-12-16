@@ -1,0 +1,688 @@
+/* Shared comic cover for all pre-game screens. */
+.welcome:has(.comic-title) {
+  --ink: #271739;
+  --pop: #ff5089;
+  color: var(--ink);
+}
+.scene.comic-scene {
+  background:
+    radial-gradient(ellipse at 32% 47%, #fff5b7 2%, transparent 62%),
+    repeating-conic-gradient(
+      from -7deg at 32% 47%,
+      #ffdf55 0 10deg,
+      #ffcf39 10deg 20deg
+    );
+}
+.scene.comic-scene::before {
+  background: radial-gradient(#a0391e 1.4px, transparent 1.6px) 0 0/9px 9px;
+  mask-image: radial-gradient(ellipse, transparent 32%, black);
+  opacity: 0.26;
+}
+.scene.comic-scene i {
+  display: none;
+}
+.scene.comic-scene .hills {
+  opacity: 0.65;
+}
+.welcome:has(.comic-title) .top button {
+  background: #fffdf2;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  box-shadow: 2px 3px var(--ink);
+}
+.welcome:has(.comic-title) .brand svg:first-child {
+  background: var(--ink);
+  color: #ffe348;
+  transform: rotate(-9deg);
+}
+.welcome .landing:has(.comic-title) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 428px);
+  width: min(1080px, 90%);
+  margin: auto;
+  gap: 5%;
+  padding: 26px 0 62px;
+}
+.comic-title {
+  text-align: center;
+  min-width: 0;
+}
+.comic-logo {
+  position: relative;
+  width: fit-content;
+  margin: auto;
+}
+.comic-logo .comic-crown {
+  position: absolute;
+  width: 23%;
+  height: auto;
+  left: -6%;
+  top: -26%;
+  transform: rotate(-21deg);
+  fill: #ffac16;
+  stroke: var(--ink);
+  stroke-width: 1.9;
+  filter: drop-shadow(0 4px 0 white);
+}
+.welcome .landing .comic-logo h1,
+.comic-logo h1 {
+  font-size: clamp(56px, 18cqw, 112px);
+  line-height: 0.98;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 0.065em var(--ink)) drop-shadow(0 0.048em white)
+    drop-shadow(0 0.07em 0 #a9492960);
+}
+.welcome .comic-logo h1 span {
+  display: block;
+  white-space: nowrap;
+  letter-spacing: -0.055em;
+  color: #fffbee;
+  -webkit-text-stroke: 0.115em var(--ink);
+  text-shadow: 0 0.045em #ffbb39;
+}
+.welcome .comic-logo h1 span + span {
+  font-size: 1.36em;
+  letter-spacing: -0.05em;
+  color: var(--pop);
+  text-shadow: 0 0.044em #b42a66;
+}
+.comic-logo i {
+  position: absolute;
+  right: -8%;
+  bottom: -8%;
+  width: 30%;
+  aspect-ratio: 1;
+  background: url("./toy.svg") center/contain no-repeat;
+  transform: rotate(12deg);
+}
+.landing:has(.account) .comic-title p,
+.comic-title p {
+  display: block;
+  width: fit-content;
+  margin: 42px auto 21px;
+  padding: 9px 18px;
+  transform: rotate(-2deg);
+  background: var(--ink);
+  color: #fffdf6;
+  border-radius: 6px;
+  font-size: clamp(16px, 1.55vw, 21px);
+  font-weight: 950;
+}
+.landing:has(.account) .comic-title .demo-link,
+.comic-title .demo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-weight: 1000;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  margin: 0;
+}
+.welcome .landing:has(.comic-title) form.account {
+  width: 100%;
+  padding: 24px 27px 21px;
+  background: #fffdf2;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 30px;
+  gap: 15px;
+  box-shadow:
+    7px 8px 0 var(--ink),
+    12px 14px 0 #fd708c;
+}
+.teller {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+.teller .login-portrait {
+  width: clamp(119px, 16vh, 149px);
+  flex: none;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 5px 0 var(--ink);
+  background: radial-gradient(#f7fff2, #70e4ce);
+}
+.banter {
+  font-size: clamp(17px, 1.5vw, 21px);
+  font-weight: 1000;
+  line-height: 1.17;
+  transform: rotate(3deg);
+  position: relative;
+  padding: 14px 11px;
+  text-align: center;
+  text-wrap: balance;
+  border-radius: 18px;
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 3px var(--ink);
+  flex: 1;
+}
+.banter::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 45%;
+  width: 15px;
+  height: 15px;
+  transform: rotate(45deg);
+  background: white;
+  border-left: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+}
+.banter span {
+  display: none;
+}
+.account:not(:has(input:focus, .reveal-pass:focus)) .hello,
+.account:has(input[name="username"]:focus) .naming,
+.account:has(.password-field:focus-within) .secret {
+  display: block;
+}
+.landing .account .auth-tabs {
+  background: #f5ebd8;
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+  padding: 4px;
+}
+.landing .account .auth-tabs button {
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 1000;
+}
+.landing .account .auth-tabs button[aria-pressed="true"] {
+  border: 2px solid var(--ink);
+  background: #ffdf44;
+  border-radius: 10px;
+  box-shadow: 1px 2px var(--ink);
+}
+.landing .account label {
+  gap: 5px;
+}
+.landing .account label div {
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  background: #fff;
+  color: #625376;
+  box-shadow: none;
+}
+.landing .account label div:focus-within {
+  box-shadow: 3px 3px var(--ink);
+  background: #fff7ca;
+}
+.landing .account input {
+  color: var(--ink);
+  padding-block: 12px;
+}
+.landing .account input::placeholder {
+  color: #796f82;
+}
+.landing .account .enter-game {
+  text-transform: uppercase;
+  background: var(--pop);
+  color: #221132;
+  letter-spacing: 0.03em;
+  font-size: 20px;
+  font-weight: 1000;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow:
+    3px 4px var(--ink),
+    inset 0 3px #ff92b2;
+}
+.landing .account .enter-game:active {
+  box-shadow: 1px 1px var(--ink);
+}
+@media (max-width: 840px) {
+  .welcome .landing:has(.comic-title) {
+    display: flex;
+    width: min(414px, 90%);
+    padding: 14px 0 34px;
+    gap: 18px;
+  }
+  .welcome .landing .comic-logo h1,
+  .comic-logo h1 {
+    font-size: clamp(32px, 10vw, 54px);
+    transform: rotate(-3deg);
+  }
+  .welcome .comic-logo h1 span {
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .welcome .comic-logo h1 span + span {
+    font-size: 1.08em;
+  }
+  .comic-logo i {
+    right: -21%;
+    width: 21%;
+    bottom: -30%;
+  }
+  .comic-logo .comic-crown {
+    width: 16%;
+    left: -13%;
+    top: -54%;
+  }
+  .landing:has(.account) .comic-title p,
+  .comic-title p {
+    display: none;
+  }
+  .landing:has(.account) .comic-title .demo-link,
+  .comic-title .demo-link {
+    margin: 17px 0 0;
+    font-size: 14px;
+  }
+  .welcome .landing:has(.comic-title) form.account {
+    gap: 12px;
+    padding: 18px 19px;
+  }
+  .teller .login-portrait {
+    width: clamp(92px, 29vw, 126px);
+  }
+  .banter {
+    font-size: clamp(14px, 4.2vw, 18px);
+    padding: 11px 6px;
+  }
+  .teller {
+    gap: 17px;
+  }
+}
+@media (max-height: 730px) {
+  .welcome .landing:has(.comic-title) form.account {
+    gap: 10px;
+    padding-block: 14px;
+  }
+  .teller .login-portrait {
+    width: 98px;
+  }
+  .welcome .landing:has(.comic-title) {
+    padding-block: 12px 28px;
+  }
+}
+
+@media (min-width: 841px) {
+  .comic-title {
+    container-type: inline-size;
+  }
+}
+@media (max-width: 370px) {
+  .landing .account .enter-game {
+    font-size: 16px;
+    padding: 9px 7px;
+  }
+}
+.account:has(.password-field[data-reveal="true"]:focus-within) .secret {
+  display: none;
+}
+.account:has(.password-field[data-reveal="true"]:focus-within) .peek {
+  display: block;
+}
+.welcome .landing:has(.comic-title) form.account:has([name="confirmPassword"]) {
+  gap: 10px;
+  padding-block: 16px;
+}
+.account:has([name="confirmPassword"]) .login-portrait {
+  width: clamp(88px, 13vh, 124px);
+}
+.welcome .landing.signed:has(.comic-title) {
+  grid-template-columns: minmax(0, 1fr) minmax(404px, 480px);
+  width: min(1150px, 91%);
+}
+.welcome .landing.signed form.selection,
+.welcome .lobby.paper {
+  width: 100%;
+  color: var(--ink);
+  background: #fffdf2;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  box-shadow:
+    7px 8px var(--ink),
+    12px 14px #fd708c;
+}
+.welcome .identity {
+  border-bottom: 2px dashed #27173944;
+}
+.welcome .identity strong {
+  background: #ffde4a;
+  padding: 4px 12px;
+  border-radius: 8px;
+  transform: rotate(-2deg);
+}
+.welcome .identity button {
+  color: var(--ink);
+}
+.welcome .pick-title,
+.welcome .lobby h2 {
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 1000;
+  text-align: center;
+  text-transform: uppercase;
+}
+.welcome .selection > button,
+.welcome .lobbyActions button,
+.welcome .invite button,
+.welcome :is(.selection, .choices) .roster button {
+  border: 2px solid var(--ink);
+  box-shadow: 2px 3px var(--ink);
+  font-weight: 1000;
+  color: var(--ink);
+  background: #fff;
+}
+.welcome .roster {
+  gap: 10px;
+}
+.welcome :is(.selection, .choices) .roster button {
+  border-radius: 14px;
+  outline: 0;
+}
+.welcome .roster button:nth-child(4n + 1) {
+  background: #ffe0e8;
+}
+.welcome .roster button:nth-child(4n + 2) {
+  background: #c7f6e7;
+}
+.welcome .roster button:nth-child(4n + 3) {
+  background: #ffedb8;
+}
+.welcome .roster button:nth-child(4n) {
+  background: #e4d9ff;
+}
+.welcome :is(.selection, .choices) .roster button[aria-pressed="true"] {
+  background: #ffdc39;
+  box-shadow:
+    2px 3px var(--ink),
+    inset 0 0 0 3px white;
+  transform: rotate(-2deg);
+}
+.welcome .roster button:focus-visible {
+  outline: 3px solid #00726a;
+  outline-offset: 2px;
+}
+.welcome .roster button:disabled {
+  opacity: 0.6;
+  filter: grayscale(0.85);
+}
+.welcome .selection label div {
+  background: white;
+  border: 2px solid var(--ink);
+}
+.welcome .selection label div:focus-within {
+  box-shadow: 3px 3px var(--ink);
+}
+.welcome .selection > button:not(.secondary),
+.welcome .lobbyActions button:not(.secondary) {
+  background: var(--pop);
+}
+.welcome .selection > button.secondary,
+.welcome .invite button,
+.welcome .lobbyActions button:nth-child(2) {
+  background: #ffdf44;
+}
+.comic-room {
+  width: min(736px, 91%);
+  margin: 24px auto 42px;
+}
+.comic-room .comic-logo h1 {
+  font-size: clamp(32px, 7vw, 58px);
+  margin: 0;
+  transform: rotate(-3deg);
+  font-weight: 1000;
+}
+.welcome .comic-room .comic-logo h1 span {
+  display: inline-block;
+  vertical-align: middle;
+  paint-order: stroke fill;
+}
+.welcome .comic-room .comic-logo h1 span + span {
+  font-size: 1.1em;
+}
+.comic-room .comic-crown {
+  width: 15%;
+  left: -12%;
+  top: -47%;
+}
+.comic-room .comic-logo i {
+  width: 22%;
+  right: -22%;
+  bottom: -29%;
+}
+.welcome .lobby.paper {
+  margin-top: 30px;
+  padding: 20px 24px;
+}
+.welcome .invite {
+  border-radius: 15px;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: white;
+}
+.welcome .invite strong {
+  color: #ffdf44;
+  line-height: 1.1;
+}
+.welcome .lobby h2 {
+  margin: 14px 0 10px;
+}
+.welcome .seats > div {
+  border-color: #a18f9f;
+  color: var(--ink);
+  border-radius: 16px;
+}
+.welcome .seats > div:has(b) {
+  box-shadow: 2px 3px var(--ink);
+}
+.welcome .seats b {
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  transform: rotate(-4deg);
+}
+.welcome .seats small[data-ready="true"] {
+  background: #72efc4;
+  border-radius: 8px;
+  width: fit-content;
+  padding: 2px 8px;
+  font-weight: 1000;
+}
+.welcome .lobby .choices {
+  padding: 14px 0;
+  border-top: 2px dashed #27173940;
+  border-bottom: 2px dashed #27173940;
+  gap: 20px;
+}
+.welcome .choices section button {
+  border: 2px solid var(--ink);
+  box-shadow: 1px 2px var(--ink);
+  color: var(--ink);
+}
+.welcome .choices section button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.welcome .lobbyActions button {
+  flex: auto;
+}
+@media (max-width: 840px) {
+  .welcome .landing.signed:has(.comic-title) {
+    width: min(460px, 90%);
+  }
+  .welcome .lobby.paper {
+    padding: 14px;
+  }
+  .welcome .invite {
+    gap: 6px;
+    padding: 10px;
+  }
+  .welcome .invite button {
+    padding: 8px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .welcome .invite strong {
+    font-size: 21px;
+    letter-spacing: 2px;
+  }
+  .welcome .lobby .choices {
+    gap: 12px;
+  }
+  .welcome .lobby .choices > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .welcome .choices section {
+    margin: 0;
+    gap: 8px;
+  }
+  .welcome .choices section button {
+    width: 32px;
+    height: 32px;
+  }
+  .welcome .roster {
+    gap: 7px;
+  }
+  .welcome .lobbyActions button {
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+  .welcome .seats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .welcome .seats strong {
+    max-width: 100%;
+  }
+  .welcome .roster small {
+    font-size: 11px;
+  }
+  .welcome .landing.signed .comic-logo h1 span + span {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .comic-logo h1 span {
+    animation: title-bounce 0.65s cubic-bezier(0.25, 0.85, 0.3, 1.3) backwards;
+    transform-origin: 50% 85%;
+  }
+  .comic-logo h1 span + span {
+    animation-delay: 0.15s;
+  }
+  .comic-logo .comic-crown {
+    animation: crown-nod 4s 0.7s ease-in-out infinite;
+    transform-origin: 50% 85%;
+  }
+  .comic-logo i {
+    animation: dice-toss 4s 1.2s ease-in-out infinite;
+  }
+  .comic-logo:hover h1 span {
+    animation: title-wiggle 0.45s ease-in-out;
+  }
+}
+@keyframes title-bounce {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.68) rotate(-8deg);
+  }
+  65% {
+    transform: scale(1.08, 0.89);
+  }
+  85% {
+    transform: scale(0.97, 1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes title-wiggle {
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes crown-nod {
+  0%,
+  22%,
+  100% {
+    rotate: 0deg;
+  }
+  7% {
+    rotate: -16deg;
+  }
+  14% {
+    rotate: 9deg;
+  }
+}
+@keyframes dice-toss {
+  0% {
+    rotate: 0deg;
+  }
+  10% {
+    translate: 0 -15%;
+    rotate: 170deg;
+  }
+  21%,
+  100% {
+    translate: 0 0;
+    rotate: 360deg;
+  }
+}
+.welcome:has(.comic-room) .scene {
+  position: absolute;
+}
+.welcome:has(.comic-room) {
+  isolation: isolate;
+  position: relative;
+  min-height: 100svh;
+  display: flow-root;
+}
+@media (max-width: 650px) {
+  .welcome .comic-room {
+    margin: 19px auto 26px;
+  }
+  .welcome .lobby.paper {
+    margin-top: 20px;
+    padding: 12px;
+  }
+  .welcome .lobby .choices {
+    gap: 10px;
+    margin: 12px 0;
+    padding: 10px 0;
+  }
+  .welcome .lobby h2 {
+    margin: 9px 0;
+  }
+  .welcome .seats > div:has(b) {
+    gap: 2px;
+    padding: 5px;
+    min-height: 86px;
+  }
+  .welcome .seats b {
+    padding: 2px;
+  }
+  .welcome .seats .figurine {
+    width: 33px;
+  }
+  .welcome .lobby .roster button {
+    gap: 2px;
+    padding: 3px 0;
+  }
+  .welcome .lobby .roster small {
+    font-size: 10px;
+  }
+  .welcome .lobby .roster {
+    margin-top: 5px;
+  }
+  .welcome .lobby .invite {
+    padding: 7px 9px;
+  }
+  .welcome .lobby .choices > div:first-child {
+    font-size: 14px;
+  }
+  .welcome .lobbyActions button {
+    font-size: 12px;
+    padding: 10px 4px;
+  }
+}

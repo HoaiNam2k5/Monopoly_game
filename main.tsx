@@ -1,0 +1,609 @@
+import { createRoot } from "react-dom/client";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { io } from "socket.io-client";
+import {
+  BookOpen,
+  Plus,
+  LogIn,
+  LogOut,
+  UsersRound,
+  Link2,
+  Check,
+  X,
+  ArrowLeft,
+  Dices,
+  Crown,
+} from "lucide-react";
+import "@fontsource-variable/nunito";
+import "./site.css";
+import "./comic.css";
+import Board from "./Board";
+import { worlds, WorldPicker } from "./World";
+import rules from "./RULES.md?raw";
+import { FacePicker, faceUrl } from "./FacePicker";
+import { colors, avatar, names } from "./ui";
+import { Account, Characters, accountApi } from "./Account";
+import type { State, Reply, Action, Command } from "./shared";
+const socket = io(import.meta.env.VITE_SERVER_URL || location.origin, {
+  autoConnect: false,
+  withCredentials: true,
+});
+const room = () =>
+  new URLSearchParams(location.search).get("phong")?.trim().toUpperCase() || "";
+import { Mixer } from "./Mixer";
+import { sound } from "./audio";
+function App() {
+  const [draft, setDraft] = useState<string>();
+  const preview = useMemo(() => (draft ? faceUrl(draft) : undefined), [draft]);
+  const [faces, setFaces] = useState<Record<string, string>>({});
+  const [state, set] = useState<State>(),
+    [me, identify] = useState(""),
+    [nick, name] = useState<string | null | undefined>(undefined),
+    [piece, pick] = useState(-1),
+    [occupied, block] = useState<number[]>([]),
+    [code, change] = useState(room),
+    [joining, join] = useState(!!room()),
+    [message, tell] = useState(""),
+    [online, connect] = useState(false),
+    [busy, lock] = useState(false),
+    [now, tick] = useState(Date.now()),
+    [replaced, replace] = useState(false);
+  const g = useMemo(
+    () =>
+      state && {
+        ...state,
+        players: state.players.map((p) => ({ ...p, face: faces[p.id] })),
+      },
+    [state, faces],
+  );
+  function updateFace(face?: string) {
+    if (!socket.connected || busy || replaced)
+      return tell("Chưa thể đổi ảnh. Thử lại nhé.");
+    lock(true);
+    socket
+      .timeout(8000)
+      .emit("face", { face: face ?? null }, (err: Error, r: Reply) => {
+        lock(false);
+        if (err || r.error) tell(r?.error || "Chưa đổi được ảnh.");
+      });
+  }
+  const offset = useRef(0),
+    help = useRef<HTMLDialogElement>(null);
+  function sync(state: State, time: number) {
+    offset.current = time - Date.now();
+    tick(time);
+    set((prev) =>
+      prev && prev.code === state.code && prev.version > state.version
+        ? prev
+        : state,
+    );
+  }
+  function seat(key: string) {
+    return "seat-" + nick + "-" + key;
+  }
+  function signOut() {
+    set(undefined);
+    identify("");
+    name(null);
+    setDraft(undefined);
+    setFaces({});
+    pick(-1);
+    block([]);
+    lock(false);
+    replace(false);
+  }
+  async function logout() {
+    lock(true);
+    try {
+      await accountApi("logout", {});
+      signOut();
+    } catch (err) {
+      tell((err as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
+  function enter(code?: string, token?: string) {
+    if (busy) return;
+    if (!socket.connected) return tell("Đang kết nối lại…");
+    lock(true);
+    socket.timeout(8000).emit(
+      "enter",
+      {
+        code,
+        token,
+        expectedName: nick,
+        piece: token ? undefined : piece,
+        face: token ? undefined : draft,
+      },
+      (err: Error, r: Reply) => {
+        lock(false);
+        if (err) return tell("Chưa nhận được phản hồi. Hãy tải lại trang.");
+        if (r.authRequired) {
+          signOut();
+          return tell(r.error!);
+        }
+        if (!r.state || !r.me) {
+          if (r.occupied) {
+            block(r.occupied);
+            pick(-1);
+          }
+          if (token) {
+            set(undefined);
+            identify("");
+            join(true);
+            change(code!);
+            if (r.invalidSession) {
+              localStorage.removeItem(seat(code!));
+              localStorage.removeItem("seat-" + code);
+            }
+          }
+          return tell(r.error || "Chưa vào được phòng.");
+        }
+        const key = r.state.code;
+        localStorage.setItem(seat(key), r.token || token!);
+        localStorage.removeItem("seat-" + key);
+        history.replaceState(null, "", "?phong=" + key);
+        setDraft(undefined);
+        identify(r.me);
+        sync(r.state, r.now!);
+        tell("");
+      },
+    );
+  }
+  function send(
+    action: Action,
+    index?: number,
+    details?: Pick<Command, "offer" | "amount">,
+  ) {
+    if (!g || busy || !socket.connected || replaced) return;
+    lock(true);
+    socket.timeout(8000).emit(
+      "command",
+      {
+        action,
+        index,
+        ...details,
+        version: g.version,
+        id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
+      },
+      (err: Error, r: Reply) => {
+        lock(false);
+        if (err)
+          return tell("Chưa nhận được phản hồi. Hãy tải lại để đồng bộ.");
+        if (r.authRequired) {
+          signOut();
+          return tell(r.error!);
+        }
+        if (r.error) return tell(r.error);
+        if (action === "leave") {
+          pick(g.players.find((p) => p.id === me)?.piece ?? -1);
+          localStorage.removeItem(seat(g.code));
+          home();
+          setFaces({});
+          set(undefined);
+          identify("");
+          return;
+        }
+        if (r.state) sync(r.state, r.now!);
+      },
+    );
+  }
+  function home() {
+    history.replaceState(null, "", location.pathname);
+    change("");
+    block([]);
+    join(false);
+  }
+  useEffect(() => {
+    accountApi("me")
+      .then(name)
+      .catch((err) => {
+        name(null);
+        tell(err.message);
+      });
+  }, []);
+  useEffect(() => {
+    if (!nick) return;
+    socket
+      .on("connect", async () => {
+        const connection = socket.id;
+        try {
+          const current = await accountApi("me");
+          if (!socket.connected || socket.id !== connection) return;
+          if (current !== nick) {
+            signOut();
+            name(current);
+            tell(
+              "Tài khoản đã thay đổi. Ghế cũ vẫn được giữ trong thời gian chờ.",
+            );
+            return;
+          }
+        } catch {
+          if (socket.connected && socket.id === connection) {
+            signOut();
+            tell("Chưa kiểm tra được tài khoản. Hãy tải lại trang.");
+          }
+          return;
+        }
+        connect(true);
+        const key = room(),
+          token =
+            localStorage.getItem(seat(key)) ??
+            localStorage.getItem("seat-" + key);
+        if (key && token) enter(key, token);
+      })
+      .on("disconnect", () => connect(false))
+      .on("authRequired", signOut)
+      .on("state", sync)
+      .on("faces", (photos: Record<string, string>) => {
+        setFaces(
+          Object.fromEntries(
+            Object.entries(photos).map(([id, pixels]) => [id, faceUrl(pixels)]),
+          ),
+        );
+      })
+      .on("replaced", () => {
+        replace(true);
+        socket.disconnect();
+      });
+    socket.connect();
+    const timer = setInterval(() => tick(Date.now() + offset.current), 300);
+    return () => {
+      clearInterval(timer);
+      socket.removeAllListeners();
+      socket.disconnect();
+      connect(false);
+    };
+  }, [nick]);
+  useEffect(() => {
+    if (message) {
+      const t = setTimeout(() => tell(""), 4200);
+      return () => clearTimeout(t);
+    }
+  }, [message]);
+  useEffect(() => {
+    if (g?.turn === me && me) sound(880);
+  }, [g?.turn, g?.deadline, me]);
+  const player = g?.players.find((p) => p.id === me);
+  const waiting = !g || g.phase === "lobby";
+  const [world, setWorld] = useState(
+    () => worlds.find((w) => w.id === localStorage.world) ?? worlds[0],
+  );
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      tell("Đã sao chép liên kết mời!");
+    } catch {
+      window.prompt("Sao chép liên kết này để mời bạn", location.href);
+    }
+  }
+  return (
+    <div
+      className={waiting ? "welcome" : "playing"}
+      style={
+        {
+          "--tone": world.tone,
+          "--landscape": 'url("/art/' + world.id + '.png")',
+        } as React.CSSProperties
+      }
+      onClick={(e) => {
+        if ((e.target as Element).closest("button")) sound();
+      }}
+    >
+      {(waiting || g?.phase === "finished") && (
+        <div className="scene comic-scene" aria-hidden>
+          <div className="hills" />
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
+      <header className="top">
+        <div className="brand">
+          <Dices size={27} />
+          {!waiting ? (
+            <strong>
+              Tỷ Phú <br />
+              <span>Gay</span>
+            </strong>
+          ) : (
+            <>
+              <UsersRound size={19} /> 4 người chơi
+            </>
+          )}
+        </div>
+        <WorldPicker
+          world={world}
+          playing={!!g}
+          onChange={(w) => {
+            localStorage.world = w.id;
+            setWorld(w);
+          }}
+        />
+        <button
+          aria-label="Cách chơi"
+          className="secondary help"
+          onClick={() => help.current?.showModal()}
+        >
+          <BookOpen size={19} /> <span>Cách chơi</span>
+        </button>
+        <Mixer
+          track={waiting ? "lobby" : g.phase === "finished" ? "" : world.id}
+        />
+      </header>
+      {!g ? (
+        <main className={nick ? "landing signed" : "landing"}>
+          <section className="comic-title">
+            <GameLogo />
+            <p>
+              {nick
+                ? "Chọn mặt gửi… tiền thuê!"
+                : "Tiền thì ảo, tình bạn mất là thật."}
+            </p>
+            <a className="demo-link" href="?demo=3d">
+              <Dices size={22} /> Xem thử bàn 3D
+            </a>
+          </section>
+          {nick === undefined ? (
+            <div role="status">Đang tải…</div>
+          ) : !nick ? (
+            <Account signedIn={name} invite={room()} />
+          ) : (
+            <form
+              className="paper selection"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (joining && !code) return tell("Hãy nhập mã phòng.");
+                if (piece < 0) return tell("Chọn một nhân vật nhé!");
+                enter(
+                  joining ? code : undefined,
+                  localStorage.getItem(seat(code!)) || undefined,
+                );
+              }}
+            >
+              <div className="identity">
+                <strong>{nick}</strong>
+                <button type="button" disabled={busy} onClick={logout}>
+                  <LogOut size={16} /> Đăng xuất
+                </button>
+              </div>
+              <div className="pick-title">Chọn nhân vật</div>
+              <Characters
+                selected={piece}
+                choose={pick}
+                taken={occupied}
+                face={preview}
+              />
+              {piece >= 0 && (
+                <FacePicker
+                  piece={piece}
+                  face={preview}
+                  save={setDraft}
+                  disabled={busy}
+                />
+              )}
+              {joining && (
+                <label>
+                  Mã phòng
+                  <div>
+                    <Dices />
+                    <input
+                      required
+                      autoCapitalize="characters"
+                      placeholder="Nhập mã phòng"
+                      maxLength={10}
+                      value={code}
+                      onChange={(e) => {
+                        block([]);
+                        change(e.target.value.trim().toUpperCase());
+                      }}
+                    />
+                  </div>
+                </label>
+              )}
+              <button disabled={piece < 0 || busy || !online}>
+                {joining ? (
+                  <>
+                    <LogIn /> Vào phòng
+                  </>
+                ) : (
+                  <>
+                    <Plus /> Tạo phòng
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => (joining ? home() : join(true))}
+              >
+                {joining ? (
+                  <>
+                    <ArrowLeft /> Quay lại
+                  </>
+                ) : (
+                  <>
+                    <LogIn /> Vào phòng
+                  </>
+                )}
+              </button>
+            </form>
+          )}
+        </main>
+      ) : g.phase === "lobby" && player ? (
+        <main className="comic-room">
+          <section className="comic-title">
+            <GameLogo />
+          </section>
+          <div className="lobby paper">
+            <div className="invite">
+              <div>
+                Mã phòng<strong>{g.code}</strong>
+              </div>
+              <button className="secondary" onClick={copy}>
+                <Link2 /> Chép link mời
+              </button>
+            </div>
+            <h2>Phòng chờ · {g.players.length}/4</h2>
+            <div className="seats">
+              {[0, 1, 2, 3].map((i) => {
+                const p = g.players[i];
+                return p ? (
+                  <div
+                    key={p.id}
+                    style={{
+                      borderColor: "var(--ink)",
+                      background: colors[p.color] + "14",
+                    }}
+                  >
+                    <b style={{ background: colors[p.color] }}>{avatar(p)}</b>
+                    <strong>
+                      {p.id === g.host && <Crown size={15} />} {p.name}
+                      {p.id === me ? " (bạn)" : ""}
+                    </strong>
+                    <small data-ready={p.ready && p.online}>
+                      {!p.online
+                        ? "Mất kết nối"
+                        : p.ready
+                          ? "✓ Sẵn sàng"
+                          : "Đang chuẩn bị"}
+                    </small>
+                  </div>
+                ) : (
+                  <div key={i}>
+                    <UsersRound /> Chờ người chơi
+                  </div>
+                );
+              })}
+            </div>
+            <div className="choices">
+              <div>
+                Màu của bạn
+                <section>
+                  {colors.map((c, i) => (
+                    <button
+                      key={i}
+                      aria-label={
+                        ["Xanh ngọc", "San hô", "Xanh dương", "Tím"][i]
+                      }
+                      aria-pressed={player.color === i}
+                      disabled={g.players.some(
+                        (p) => p.id !== me && p.color === i,
+                      )}
+                      style={{ background: c }}
+                      onClick={() => send("color", i)}
+                    >
+                      {player.color === i && <Check />}
+                    </button>
+                  ))}
+                </section>
+              </div>
+              <div>
+                Nhân vật · {names[player.piece]}
+                <Characters
+                  face={player.face}
+                  selected={player.piece}
+                  choose={(i) => send("piece", i)}
+                  taken={g.players
+                    .filter((p) => p.id !== me)
+                    .map((p) => p.piece)}
+                />
+                <FacePicker
+                  piece={player.piece}
+                  face={player.face}
+                  save={updateFace}
+                  disabled={busy || !online || replaced}
+                />
+              </div>
+            </div>
+            <div className="lobbyActions">
+              <button className="secondary" onClick={() => send("leave")}>
+                Rời phòng
+              </button>
+              <button
+                className={player.ready ? "secondary" : ""}
+                onClick={() => send("ready")}
+              >
+                {player.ready ? "Hủy sẵn sàng" : "Sẵn sàng"}
+              </button>
+              {me === g.host && (
+                <button
+                  disabled={
+                    g.players.length !== 4 ||
+                    g.players.some((p) => !p.ready || !p.online)
+                  }
+                  onClick={() => send("start")}
+                >
+                  Bắt đầu
+                </button>
+              )}
+            </div>
+          </div>
+        </main>
+      ) : player ? (
+        <Board {...{ g, me, send, now }} theme={world.id} />
+      ) : null}
+      {((nick && !online) || message) && (
+        <div role="status" className="notice">
+          {replaced
+            ? "Phiên đang chơi ở tab khác. Tải lại để lấy quyền."
+            : nick && !online
+              ? "Đang kết nối máy chủ…"
+              : message}
+        </div>
+      )}
+      <dialog className="guide paper" ref={help}>
+        <button
+          className="secondary"
+          aria-label="Đóng"
+          onClick={() => help.current?.close()}
+        >
+          <X />
+        </button>
+        <h2>Cách chơi</h2>
+        <p>
+          Đăng ký hoặc đăng nhập, chọn nhân vật rồi tạo phòng. Gửi mã hoặc link
+          cho ba người bạn. Cả bốn bấm Sẵn sàng, rồi chủ phòng bấm Bắt đầu.
+        </p>
+        <p>
+          Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay
+          thế chấp. Đừng quên kết thúc lượt!
+        </p>
+        {rules
+          .split("\n")
+          .slice(1)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) =>
+            line.startsWith("## ") ? (
+              <h3 key={line}>{line.slice(3)}</h3>
+            ) : (
+              <p key={line}>{line}</p>
+            ),
+          )}
+      </dialog>
+    </div>
+  );
+}
+import Demo from "./Demo";
+import "./gameComic.css";
+createRoot(document.getElementById("root")!).render(
+  new URLSearchParams(location.search).get("demo") === "3d" ? (
+    <Demo />
+  ) : (
+    <App />
+  ),
+);
+
+function GameLogo() {
+  return (
+    <div className="comic-logo">
+      <Crown className="comic-crown" aria-hidden="true" />
+      <h1>
+        <span>TỶ PHÚ</span> <span>GAY</span>
+      </h1>
+      <i aria-hidden="true" />
+    </div>
+  );
+}

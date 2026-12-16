@@ -1,0 +1,459 @@
+import { tiles } from "./data";
+import { chromium } from "playwright";
+import { mock } from "node:test";
+import assert from "node:assert/strict";
+import { createGameServer } from "./server.ts";
+import { mkdir, readFile } from "node:fs/promises";
+import { AddressInfo } from "node:net";
+let now = Date.now();
+const app = createGameServer(":memory:", () => now);
+await new Promise<void>((resolve) => app.http.listen(0, "127.0.0.1", resolve));
+const url = "http://127.0.0.1:" + (app.http.address() as AddressInfo).port;
+try {
+  const browser = await chromium.launch({
+    args: [
+      "--enable-unsafe-swiftshader",
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+    ],
+    channel:
+      process.env.BROWSER_CHANNEL ||
+      (process.platform === "win32" ? "msedge" : undefined),
+  });
+  try {
+    await mkdir("test-results", { recursive: true });
+    const pages = await Promise.all(
+      [1440, 390, 1024, 375].map((width) =>
+        browser.newPage({
+          viewport: { width, height: width > 1100 ? 900 : 812 },
+          reducedMotion: width === 1440 ? "no-preference" : "reduce",
+        }),
+      ),
+    );
+    const errors: string[] = [];
+    for (const [i, p] of pages.entries()) {
+      p.setDefaultTimeout(18000);
+      if (i !== 0) await p.addInitScript(() => (localStorage.viewMode = "2d"));
+      p.on("pageerror", (e) => errors.push(e.message));
+      await p.goto(i === 1 || i === 2 ? pages[0].url() : url);
+      const user = ["Mít", "Bơ", "Cam", "Ổi vui"][i];
+      const pass = crypto.randomUUID();
+      const fill = async () => {
+        await p.getByPlaceholder("Tên hiển thị trong game").fill(user);
+        await p.getByPlaceholder("Ít nhất 8 ký tự").fill(pass);
+      };
+      await p.getByRole("button", { name: "Vào game", exact: true }).waitFor();
+      if (!i || i === 3)
+        await p.screenshot({ path: "test-results/auth" + i + ".png" });
+      if (!i) {
+        const password = p.locator('input[name="password"]');
+        await password.focus();
+        const arm = p.locator(".portrait-arm").first();
+        await p
+          .locator(".login-portrait img")
+          .evaluate((el: HTMLImageElement) => el.decode());
+        await p.waitForTimeout(550);
+        assert.equal(
+          await arm.evaluate((el) => getComputedStyle(el).transform),
+          "matrix(1, 0, 0, 1, 0, 0)",
+        );
+        await p.getByRole("button", { name: "Hiện mật khẩu" }).click();
+        assert.equal(await password.getAttribute("type"), "text");
+        await p.getByRole("button", { name: "Ẩn mật khẩu" }).click();
+        assert.equal(await password.getAttribute("type"), "password");
+      }
+      await p.getByRole("button", { name: "Đăng ký", exact: true }).click();
+      await fill();
+      const confirm = p.getByPlaceholder("Nhập lại mật khẩu");
+      if (!i) {
+        let submitted = false;
+        p.on("request", (r) => {
+          if (r.url().endsWith("/api/register")) submitted = true;
+        });
+        await confirm.fill("khong-khop");
+        await p.getByRole("button", { name: "Tạo tài khoản" }).click();
+        await p.getByText(/chưa khớp/).waitFor();
+        assert.equal(submitted, false);
+        await p.getByRole("button", { name: "Hiện mật khẩu xác nhận" }).click();
+        assert.equal(await confirm.getAttribute("type"), "text");
+        await p.getByRole("button", { name: "Ẩn mật khẩu xác nhận" }).click();
+      }
+      await confirm.fill(pass);
+      if (i === 3)
+        await p.screenshot({
+          path: "test-results/register.png",
+          fullPage: true,
+        });
+      await p.getByRole("button", { name: "Tạo tài khoản" }).click();
+      if (!i) {
+        await p.getByRole("button", { name: "Đăng xuất" }).click();
+        await p.getByRole("button", { name: "Đăng nhập" }).click();
+        assert.equal(await confirm.count(), 0);
+        await fill();
+        await p.getByRole("button", { name: "Vào game" }).click();
+      }
+      await p.locator(".roster").waitFor();
+      assert.equal(await p.locator(".roster button").count(), 8);
+      await p
+        .locator(".roster button")
+        .nth(4 + i)
+        .click();
+      if (i === 0 || i === 3) {
+        await p.getByText("Chụp hoặc tải ảnh mặt").click();
+        if (i === 0) {
+          await p.getByText("Mở camera").click();
+          await p.getByText("Chụp ngay").click();
+          await p.getByText(/Chưa thấy khuôn mặt/).waitFor();
+          assert.ok(
+            await p
+              .locator(".face-editor video")
+              .evaluate((el) => !(el as HTMLVideoElement).srcObject),
+          );
+        }
+        if (i === 3) {
+          await p.evaluate(() => {
+            navigator.mediaDevices.getUserMedia = async () => {
+              throw new DOMException("Denied", "NotAllowedError");
+            };
+          });
+          await p.getByText("Mở camera").click();
+          await p.locator(".face-editor [role=alert]").waitFor();
+        }
+        const data = await p.evaluate(() => {
+          const c = document.createElement("canvas");
+          c.width = 220;
+          c.height = 200;
+          const ctx = c.getContext("2d")!;
+          ctx.fillStyle = "#24e7ed";
+          ctx.fillRect(0, 0, 220, 200);
+          ctx.font = "114px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("😜", 110, 138);
+          return c.toDataURL().split(",")[1];
+        });
+        await p
+          .locator(".face-editor input[type=file]")
+          .first()
+          .setInputFiles({
+            name: "sample.png",
+            mimeType: "image/png",
+            buffer: Buffer.from(data, "base64"),
+          });
+        await p.locator(".face-editor input[type=range]").fill("1.35");
+        await p.locator(".face-crop").press("ArrowRight");
+        await p.locator(".face-stage .pawn-face").waitFor();
+        if (i === 0) {
+          await p
+            .locator(".face-editor input[type=file]")
+            .first()
+            .setInputFiles("toan.jpg");
+          await p.locator(".face-editor input[type=range]").waitFor();
+          await p.locator(".face-detected").waitFor();
+          await p.locator(".face-stage .pawn-face").waitFor();
+          await p
+            .locator(".face-editor")
+            .screenshot({ path: "test-results/portrait.png" });
+          const duo = await p.evaluate(
+            async (jpg) => {
+              const photo = new Image();
+              photo.src = "data:image/jpeg;base64," + jpg;
+              await photo.decode();
+              const c = document.createElement("canvas");
+              c.width = 720;
+              c.height = 360;
+              const ctx = c.getContext("2d")!;
+              for (const x of [0, 360])
+                ctx.drawImage(photo, 435, 275, 800, 800, x, 0, 360, 360);
+              return c.toDataURL().split(",")[1];
+            },
+            (await readFile("toan.jpg")).toString("base64"),
+          );
+          await p
+            .locator(".face-editor input[type=file]")
+            .first()
+            .setInputFiles({
+              name: "pair.png",
+              mimeType: "image/png",
+              buffer: Buffer.from(duo, "base64"),
+            });
+          await p.getByRole("button", { name: "Mặt 2" }).click();
+          await p
+            .locator('.face-detected [aria-label="Mặt 2"][aria-pressed=true]')
+            .waitFor();
+          await p
+            .locator(".face-editor")
+            .screenshot({ path: "test-results/pair.png" });
+        }
+        await p.screenshot({ path: "test-results/face" + i + ".png" });
+        await p.getByText("Gắn mặt vào nhân vật").click();
+        await p.locator(".roster .pawn-face").waitFor();
+        if (!i) {
+          await p.evaluate(() => {
+            const grid = document.createElement("div");
+            grid.id = "faceGrid";
+            grid.style.cssText =
+              "position:fixed;left:0;top:0;display:grid;grid-template-columns:repeat(4,1fr);background:#ffeece;z-index:9999;pointer-events:none";
+            document.body.append(grid);
+          });
+          for (const n of [0, 1, 2, 3, 5, 6, 7, 4]) {
+            const choice = p.locator(".roster button").nth(n);
+            await choice.click();
+            await choice.locator(".pawn-face").waitFor();
+            await choice.locator(".figurine").evaluate((el) => {
+              const clone = el.cloneNode(true) as HTMLElement;
+              clone.style.width = "164px";
+              clone.style.order = clone.dataset.piece!;
+              document.getElementById("faceGrid")!.append(clone);
+            });
+          }
+          await p
+            .locator("#faceGrid")
+            .screenshot({ path: "test-results/faces.png" });
+          await p.locator("#faceGrid").evaluate((el) => el.remove());
+        }
+      }
+      if (!i || i === 3)
+        await p.screenshot({
+          path: "test-results/home" + i + ".png",
+          animations: "disabled",
+        });
+      if (i === 3) {
+        await p.getByText("Vào phòng").click();
+        await p
+          .getByPlaceholder("Nhập mã phòng")
+          .fill(new URL(pages[0].url()).searchParams.get("phong")!);
+      }
+      if (i === 1) {
+        await p.locator(".roster button").nth(4).click();
+        await p.getByText("Vào phòng", { exact: true }).click();
+        await p.locator(".roster button:disabled").first().waitFor();
+        await p.locator(".roster button").nth(5).click();
+      }
+      await p.getByText(i ? "Vào phòng" : "Tạo phòng", { exact: true }).click();
+      await p.locator(".lobby").waitFor();
+      assert.equal(
+        await p
+          .locator(".roster button")
+          .nth(4 + i)
+          .getAttribute("aria-pressed"),
+        "true",
+      );
+      await p.getByRole("button", { name: "Sẵn sàng", exact: true }).click();
+      await p.getByText("Hủy sẵn sàng").waitFor();
+    }
+    const host = pages[0];
+    for (const p of pages)
+      await p.locator(".seats .pawn-face").nth(1).waitFor();
+    await pages[3].getByText("Gỡ ảnh").click();
+    for (const p of pages)
+      await p
+        .locator(".seats .pawn-face")
+        .nth(1)
+        .waitFor({ state: "detached" });
+    await host.screenshot({ path: "test-results/lobby.png", fullPage: true });
+    await pages[3].screenshot({
+      path: "test-results/lobby-mobile.png",
+      fullPage: true,
+    });
+    for (const p of pages)
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    await host.getByText("Bắt đầu", { exact: true }).click();
+    for (const [i, p] of pages.entries()) {
+      await p.locator(i ? ".bp-board" : "[data-loaded=dalat]").waitFor();
+      await p.getByRole("button", { name: "Đổi phong cảnh" }).click();
+      const options = p.locator(".worlds section button");
+      assert.equal(await options.count(), 4);
+      await options.nth(i).click();
+      if (!i) {
+        await p.locator("canvas").waitFor();
+        assert.equal(await p.locator(".square3").count(), 40);
+      }
+      await p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations === 1)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+      if (i) assert.equal(await p.locator(".tokens .figurine").count(), 4);
+      assert.equal(
+        await p
+          .locator(".bp-player .figurine")
+          .evaluateAll(
+            (els) =>
+              els.filter((el) => el.getBoundingClientRect().width > 20).length,
+          ),
+        4,
+      );
+      if (i) assert.equal(await p.locator(".bp-tile").count(), 40);
+      assert.equal(await p.locator(".bp-player .pawn-face").count(), 1);
+      const alpha = await p
+        .locator(".bp-player .pawn-face")
+        .evaluate(async (img) => {
+          const image = img as HTMLImageElement;
+          await image.decode();
+          const c = document.createElement("canvas").getContext("2d")!;
+          c.drawImage(image, 0, 0);
+          return [
+            [0, 0],
+            [48, 48],
+            [8, 72],
+          ].map(([x, y]) => c.getImageData(x, y, 1, 1).data[3]);
+        });
+      assert.deepEqual(alpha, [0, 255, 0]);
+      if (i) assert.equal(await p.locator(".tokens .pawn-face").count(), 1);
+      assert.notEqual(
+        await p
+          .locator(".bp-player.bp-active")
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+        await p
+          .locator(".bp-player:not(.bp-active)")
+          .first()
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+      );
+      await p.screenshot({
+        path: "test-results/board" + i + ".png",
+        fullPage: true,
+      });
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    // This fixture forces the final bankruptcies without shortening production games.
+    const current = () =>
+      Promise.any(
+        pages.map(async (p) => {
+          await p
+            .getByRole("button", { name: "Đổ xúc xắc", exact: true })
+            .waitFor();
+          return p;
+        }),
+      );
+    async function roll(p: typeof host, pair: number[]) {
+      await p.mouse.move(1, 1);
+      const dice = mock.method(crypto, "getRandomValues", (v: Uint32Array) =>
+        v.fill(pair.shift()! - 1),
+      );
+      try {
+        const button = p.getByRole("button", {
+          name: "Đổ xúc xắc",
+          exact: true,
+        });
+        await button.click();
+        await button.waitFor({ state: "hidden" });
+      } finally {
+        dice.mock.restore();
+      }
+    }
+    const firstTurn = await current();
+    await roll(firstTurn, [1, 2]);
+    await firstTurn.reload();
+    await firstTurn.locator(".bp-board, [data-loaded=dalat]").waitFor();
+    await firstTurn
+      .getByRole("button", { name: "Bỏ qua", exact: true })
+      .click();
+    await Promise.all(pages.map((p) => p.locator(".market .lot").waitFor()));
+    await pages[1]
+      .locator(".bp-sheet")
+      .screenshot({ path: "test-results/auction.png" });
+    await firstTurn.getByLabel("Giá trả (xu)").fill("53");
+    await firstTurn.getByRole("button", { name: "Trả 53 xu" }).click();
+    for (const p of pages.filter((p) => p !== firstTurn)) {
+      await p.getByText("đang dẫn với", { exact: false }).waitFor();
+      await p.getByRole("button", { name: "Bỏ đấu giá" }).click();
+      await p
+        .getByRole("button", { name: "Bỏ đấu giá" })
+        .waitFor({ state: "hidden" });
+    }
+    await firstTurn.locator(".market").waitFor({ state: "hidden" });
+    const buyer = await current();
+    assert.notEqual(firstTurn, buyer);
+    await buyer.getByRole("button", { name: "Trao đổi", exact: true }).click();
+    const seller = await firstTurn
+      .locator(".bp-player")
+      .filter({ hasText: "(bạn)" })
+      .locator("b span")
+      .first()
+      .innerText();
+    const option = buyer
+      .getByLabel("Đối tác")
+      .locator("option")
+      .filter({ hasText: seller });
+    await buyer
+      .getByLabel("Đối tác")
+      .selectOption((await option.getAttribute("value")) as string);
+    await buyer.getByLabel("Đất bạn nhận").selectOption("3");
+    await buyer.getByLabel("Số xu").fill("90");
+    await buyer
+      .locator(".bp-sheet")
+      .screenshot({ path: "test-results/trade.png" });
+    await buyer.getByRole("button", { name: "Gửi đề nghị" }).click();
+    await firstTurn.getByRole("button", { name: "Đồng ý đổi" }).click();
+    await buyer.locator(".market").waitFor({ state: "hidden" });
+    await buyer.locator(".bp-tile,.square3").nth(3).click();
+    await buyer.locator(".deed").waitFor();
+    assert.ok(
+      !(await buyer.locator(".deed-holder").innerText()).includes(seller),
+    );
+    await buyer.keyboard.press("Escape");
+    await buyer
+      .getByRole("button", { name: "Đổ xúc xắc", exact: true })
+      .waitFor();
+    const oldTax = tiles[4].tax;
+    try {
+      tiles[4].tax = 3000;
+      for (let i = 0; i < 3; i++) await roll(await current(), [1, 3]);
+    } finally {
+      tiles[4].tax = oldTax;
+    }
+    for (const p of pages) await p.locator(".bp-results").waitFor();
+    for (const p of pages) {
+      assert.equal(await p.locator(".bp-results article").count(), 4);
+      assert.equal(
+        await p.locator(".bp-results article .pawn-face").count(),
+        1,
+      );
+      assert.equal(
+        await p.locator(".bp-results article[aria-current=true]").count(),
+        1,
+      );
+      assert.ok(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    await host.screenshot({ path: "test-results/results.png", fullPage: true });
+    await pages[3].screenshot({
+      path: "test-results/results-mobile.png",
+      fullPage: true,
+    });
+    await host.getByText("Về phòng chờ để chơi lại").click();
+    for (const p of pages) {
+      await p.getByRole("button", { name: "Sẵn sàng", exact: true }).click();
+      await p.getByText("Hủy sẵn sàng").waitFor();
+    }
+    await host.getByText("Bắt đầu", { exact: true }).click();
+    await host.locator("[data-loaded=dalat]").waitFor();
+    await Promise.all(pages.slice(1).map((p) => p.close()));
+    await host.getByTitle("Mất kết nối").nth(2).waitFor();
+    now += 121000;
+    await host.getByText("Về phòng chờ để chơi lại").click();
+    await host.getByText("Phòng chờ · 1/4").waitFor();
+    assert.deepEqual(errors, []);
+    console.log(
+      "4 browsers, 40 tiles, roll, refresh, end turn, disconnect, win and replay OK",
+    );
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await app.close();
+}

@@ -1,0 +1,205 @@
+.deed {
+  margin-bottom: 12px;
+  color: #432239;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.deed-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: calc(100% - 48px);
+  min-height: 44px;
+  padding: 6px 16px;
+  background: #9e1e37;
+  border-radius: 15px 15px 0 0;
+  color: #fff0a9;
+  text-transform: uppercase;
+  font-weight: 1000;
+  letter-spacing: 0.04em;
+}
+.deed-page,
+.deed-toast {
+  background:
+    radial-gradient(ellipse at top right, #ffde8c55, transparent 70%), #fff8e3;
+  border: 4px solid #9e1e37;
+  box-shadow:
+    inset 0 0 0 2px #eec478,
+    inset 0 0 0 4px #fff9df,
+    inset 0 0 0 5px #ca965a;
+  border-radius: 0 16px 16px 16px;
+  padding: 14px;
+}
+.deed-page {
+  clear: both;
+}
+.deed-hero {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.deed .deed-hero .tile-art {
+  width: 100%;
+  height: 84px;
+  margin: 0;
+  border-color: #eec478;
+  background-color: #fff4be;
+}
+.playing .bp-sheet .deed h2 {
+  color: #8b1b34;
+  font-size: clamp(18px, 5vw, 23px);
+  margin: 0 0 4px;
+  line-height: 1.12;
+}
+.deed-holder,
+.deed-loan {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.deed-holder {
+  margin: 10px 0 6px;
+  padding: 6px 0;
+  border-block: 1px dashed #b68664;
+}
+.deed-holder span,
+.deed-toast span {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid #30132f;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.deed-holder b,
+.deed-stamp {
+  margin-left: auto;
+  color: #b21b35;
+  font-weight: 1000;
+  text-transform: uppercase;
+  font-size: 12px;
+  transform: rotate(-6deg);
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+.deed-pledged {
+  color: #9e1e37;
+}
+.deed table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.deed th,
+.deed td {
+  padding: 3px 5px;
+}
+.deed th:last-child,
+.deed td {
+  text-align: right;
+}
+.deed thead {
+  color: #8b1b34;
+  font-size: 13px;
+}
+.deed tbody tr:nth-child(odd) {
+  background: #f5d9a954;
+}
+.deed tbody tr[aria-current] {
+  background: #ffe16c;
+  color: #32102b;
+  font-weight: 1000;
+}
+.deed th svg {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.deed-build {
+  font-size: 13px;
+  text-align: center;
+  margin-top: 6px;
+}
+.deed-loan {
+  justify-content: center;
+  flex-wrap: wrap;
+  border-top: 1px dashed #b68664;
+  margin-top: 7px;
+  padding-top: 7px;
+  color: #8b1b34;
+  font-weight: 950;
+}
+.deed-toast {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  top: 12svh;
+  transform: translateX(-50%);
+  width: min(340px, 92vw);
+  pointer-events: none;
+  border-radius: 16px;
+  color: #432239;
+  font-weight: 900;
+  font-size: 15px;
+  filter: drop-shadow(0 5px 6px #32102b55);
+  overflow-wrap: anywhere;
+}
+.deed-toast strong {
+  color: #9e1e37;
+  text-transform: uppercase;
+  font-size: 17px;
+}
+.deed-toast span {
+  margin-right: 6px;
+}
+.deed-toast .deed-stamp {
+  float: right;
+  margin: 6px 0 5px 7px;
+  border: 4px double;
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deed-toast[data-still="false"] {
+    animation: deed-pop 2.4s both;
+  }
+  .deed-toast[data-still="false"] .deed-stamp {
+    animation: deed-mark 0.24s 0.22s both;
+  }
+}
+@keyframes deed-pop {
+  0% {
+    opacity: 0;
+    scale: 0.78;
+    translate: 0 28px;
+  }
+  10% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  87% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -24px;
+  }
+}
+@keyframes deed-mark {
+  0% {
+    opacity: 0;
+    scale: 2.8;
+  }
+  50% {
+    opacity: 1;
+    scale: 0.85;
+  }
+  100% {
+    scale: 1;
+  }
+}

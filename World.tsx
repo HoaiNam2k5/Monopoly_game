@@ -2,17 +2,17 @@ import { assetBase } from "./assetBase";
 import { useRef } from "react";
 import { Map, ChevronDown, X, Check } from "lucide-react";
 import "./world.css";
-export const worlds = [
-  { id: "dalat", name: "Đà Lạt Mộng Mơ", tone: "#d2b0ff" },
-  { id: "hoian", name: "Hội An Đèn Lồng", tone: "#ffad52" },
-  { id: "space", name: "Vũ Trụ Vô Tri", tone: "#9edaff" },
-  { id: "dragon", name: "Đảo Rồng Báo Đời", tone: "#63edcc" },
-];
+import { worlds } from "./shared";
+export { worlds };
 type World = (typeof worlds)[number];
 export function Scenery({ world }: { world: World }) {
   return (
     <div className={"scenery " + world.id} aria-hidden="true">
-      <img src={assetBase + "/art/" + world.id + ".png"} alt="" fetchPriority="high" />
+      <img
+        src={assetBase + "/art/" + world.id + ".png"}
+        alt=""
+        fetchPriority="high"
+      />
       {Array.from({ length: 32 }, (_, i) => (
         <i
           key={i}
@@ -31,12 +31,27 @@ export function WorldPicker({
   world,
   onChange,
   playing,
+  locked = false,
+  room = false,
 }: {
   world: World;
   onChange: (w: World) => void;
   playing: boolean;
+  locked?: boolean;
+  room?: boolean;
 }) {
   const picker = useRef<HTMLDialogElement>(null);
+  if (locked)
+    return (
+      <button
+        className="world-picker"
+        disabled
+        title="Chỉ chủ phòng được đổi bản đồ"
+      >
+        <Map size={19} />
+        <span>{world.name}</span>
+      </button>
+    );
   return (
     <>
       <button
@@ -61,7 +76,11 @@ export function WorldPicker({
           <X size={18} />
         </button>
         <h2>Chọn phong cảnh</h2>
-        <p>Chỉ thay đổi giao diện trên máy của bạn.</p>
+        <p>
+          {room
+            ? "Bản đồ và nhạc nền sẽ đổi cho cả phòng."
+            : "Chọn bản đồ để xem trước."}
+        </p>
         <section>
           {worlds.map((w) => (
             <button
@@ -72,7 +91,11 @@ export function WorldPicker({
                 picker.current?.close();
               }}
             >
-              <img loading="lazy" src={assetBase + "/preview/" + w.id + ".jpg"} alt="" />
+              <img
+                loading="lazy"
+                src={assetBase + "/preview/" + w.id + ".jpg"}
+                alt=""
+              />
               <b>
                 {w.name} {w === world && <Check size={17} />}
               </b>

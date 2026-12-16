@@ -1,7 +1,14 @@
+export const worlds = [
+  { id: "dalat", name: "Đà Lạt Mộng Mơ", tone: "#d2b0ff" },
+  { id: "hoian", name: "Hội An Đèn Lồng", tone: "#ffad52" },
+  { id: "space", name: "Vũ Trụ Vô Tri", tone: "#9edaff" },
+  { id: "dragon", name: "Đảo Rồng Báo Đời", tone: "#63edcc" },
+];
 // Fixed-size RGBA pixels only. Never pass uploaded file formats to other clients.
 export const faceSize = 96;
 export const faceEncodedLength = ((faceSize * faceSize * 4) / 3) * 4;
 export type Player = {
+  bot?: boolean;
   face?: string; // client-only preview URL
   id: string;
   name: string;
@@ -52,6 +59,7 @@ export type Tile = {
   tax?: number;
 };
 export type State = {
+  world?: string;
   code: string;
   version: number;
   host: string;
@@ -87,6 +95,9 @@ export type Game = State & {
   decks: Record<"chance" | "luck", { draw: Card[]; discard: Card[] }>;
 };
 export type Action =
+  | "world"
+  | "addBot"
+  | "removeBot"
   | "bid"
   | "pass"
   | "offer"

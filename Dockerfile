@@ -12,7 +12,7 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 COOKIE_SECURE=1 DB_PATH=/data/gam
 RUN mkdir /data && command -v setpriv
 COPY --from=build /game/node_modules ./node_modules
 COPY --from=build /game/dist ./dist
-COPY package.json server.ts auth.ts shared.ts engine.ts data.ts ./
+COPY package.json server.ts auth.ts shared.ts engine.ts bot.ts data.ts ./
 EXPOSE 3000
 # A fresh volume replaces the image's /data directory at runtime.
 # Grant write access only to the game's data directory, then drop privileges.

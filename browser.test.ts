@@ -239,6 +239,23 @@ try {
         "true",
       );
       const lobby = pages[0];
+      if (!i) {
+        await p.getByText("Thêm bot", { exact: true }).click();
+        await p.getByRole("button", { name: "Gỡ Bot Báo" }).click();
+        await p.getByText("Thêm bot", { exact: true }).waitFor();
+        await p.getByRole("button", { name: "Đổi phong cảnh" }).click();
+        await p.locator(".worlds section button").nth(1).click();
+      } else {
+        assert.equal(
+          await p.getByRole("button", { name: "Thêm bot" }).count(),
+          0,
+        );
+        assert.equal(
+          await p.getByRole("button", { name: "Đổi phong cảnh" }).count(),
+          0,
+        );
+      }
+      await p.locator(".world-picker").filter({ hasText: "Hội An" }).waitFor();
       await lobby.getByText("Phòng chờ · " + (i + 1) + "/4").waitFor();
       const startButton = lobby.getByRole("button", {
         name: "Bắt đầu",
@@ -272,11 +289,16 @@ try {
       );
     await host.getByText("Bắt đầu", { exact: true }).click();
     for (const [i, p] of pages.entries()) {
+      if (!i) {
+        for (const client of pages)
+          await client.locator('[data-theme="hoian"]').waitFor();
+        await p.getByRole("button", { name: "Đổi phong cảnh" }).click();
+        const options = p.locator(".worlds section button");
+        assert.equal(await options.count(), 4);
+        await options.first().click();
+      } else assert.ok(await p.locator(".world-picker").isDisabled());
+      await p.locator('[data-theme="dalat"]').waitFor();
       await p.locator(i ? ".bp-board" : "[data-loaded=dalat]").waitFor();
-      await p.getByRole("button", { name: "Đổi phong cảnh" }).click();
-      const options = p.locator(".worlds section button");
-      assert.equal(await options.count(), 4);
-      await options.nth(i).click();
       if (!i) {
         await p.locator("canvas").waitFor();
         assert.equal(await p.locator(".square3").count(), 40);
@@ -456,6 +478,24 @@ try {
     now += 121000;
     await host.getByText("Về phòng chờ để chơi lại").click();
     await host.getByText("Phòng chờ · 1/4").waitFor();
+    await host.setViewportSize({ width: 375, height: 812 });
+    await host.getByRole("button", { name: "Thêm bot" }).click();
+    await host.getByRole("button", { name: "Gỡ Bot Báo" }).waitFor();
+    await host.getByRole("button", { name: "Sẵn sàng", exact: true }).click();
+    await host.getByText("Hủy sẵn sàng").waitFor();
+    await host.screenshot({
+      path: "test-results/bot-mobile.png",
+      fullPage: true,
+    });
+    assert.ok(
+      await host.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await host.getByText("Bắt đầu", { exact: true }).click();
+    await host.locator(".bp-player").nth(1).waitFor();
+    assert.equal(await host.locator(".bp-player").count(), 2);
+    await host.locator(".bp-player").filter({ hasText: "Bot Báo" }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
       "4 browsers, 40 tiles, roll, refresh, end turn, disconnect, win and replay OK",

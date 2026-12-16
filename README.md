@@ -2,7 +2,7 @@
 
 *Tình bạn có thể mất, tiền thuê phải thu.*
 
-Game tiếng Việt cho 2–4 người có tài khoản. Mọi vị trí đều do người thật điều khiển. Chỉ có máy chủ được đổ xúc xắc, xáo và rút bài, tính tiền hoặc kết thúc lượt.
+Game tiếng Việt cho 1–4 người có tài khoản. Chủ phòng có thể thêm tối đa 3 bot, tổng cộng 2–4 ghế khi bắt đầu. Chỉ có máy chủ được đổ xúc xắc, xáo và rút bài, tính tiền hoặc kết thúc lượt.
 
 ## Ghép mặt
 
@@ -18,7 +18,7 @@ Chạy `blender -b --factory-startup --python-exit-code 1 --python blender/tile_
 
 ## Bàn 3D và Blender
 
-Khi máy chủ đang chạy, mở [Demo giao diện](http://127.0.0.1:3000/?demo=3d) để thử cả bốn cảnh mà không cần đăng nhập. Đổ xúc xắc, chọn ô, chuyển lượt, bấm **Cùng ô** hoặc **Đổi nhà ô 03**. Hai nút rút bài chỉ xem thẻ mẫu. Đồng hồ dừng và mọi thay đổi trong demo mất khi tải lại. Vào trang chủ để chơi theo luật với 2–4 tài khoản.
+Khi máy chủ đang chạy, mở [Demo giao diện](http://127.0.0.1:3000/?demo=3d) để thử cả bốn cảnh mà không cần đăng nhập. Đổ xúc xắc, chọn ô, chuyển lượt, bấm **Cùng ô** hoặc **Đổi nhà ô 03**. Hai nút rút bài chỉ xem thẻ mẫu. Đồng hồ dừng và mọi thay đổi trong demo mất khi tải lại. Vào trang chủ để chơi theo luật với bạn bè hoặc bot.
 
 Camera phối cảnh mặc định nghiêng 47° tính từ phương thẳng đứng. Kéo **Góc nhìn** từ 34° đến 52° trong **Cài đặt 3D**. Nhấn **Góc mặc định** để trở về 47°.
 
@@ -77,7 +77,7 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 - Một máy dùng 2–4 hồ sơ trình duyệt độc lập. Nhiều cửa sổ ẩn danh có thể dùng chung dữ liệu. Tab kết nối sau với cùng mã phiên sẽ lấy quyền điều khiển từ tab cũ.
 - Bốn thiết bị cùng mạng tin cậy dùng bản build và npm start. Xem IPv4 của máy chủ bằng ipconfig. Ví dụ nếu địa chỉ là 192.168.1.20 thì cả chủ phòng cũng mở http://192.168.1.20:3000 để liên kết mời dùng đúng địa chỉ. Cổng TCP 3000 phải truy cập được trong LAN. Không chuyển tiếp cổng ra Internet.
-- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn một trong tám nhân vật rồi tạo phòng, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bắt đầu khi có 2–4 người cùng trực tuyến và tất cả đã sẵn sàng.
+- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn một trong tám nhân vật rồi tạo phòng, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Chỉ chủ phòng chọn bản đồ ở đầu trang, kể cả trong ván. Cảnh và nhạc nền đồng bộ cho cả phòng.
 - Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn. Sau kết quả, chủ phòng mở lại phòng chờ, cả nhóm sẵn sàng lại.
 
 ## Luật và dữ liệu

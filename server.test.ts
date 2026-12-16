@@ -103,6 +103,88 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     assert.equal(reply.error, undefined);
     return reply.state!;
   };
+  await t.test("Bot, quyền chủ phòng, đồng bộ cảnh và khôi phục", async () => {
+    const host = await enter("Solo");
+    const code = host.state.code;
+    const change = async (c: Client, action: Action, index?: number) => {
+      const r = await request(c, action, undefined, c.state.version, index);
+      assert.equal(r.error, undefined);
+      return r.state!;
+    };
+    await change(host, "world", 2);
+    await change(host, "addBot");
+    const guest = await enter("Khách bot", code, undefined, 1);
+    assert.equal(guest.state.world, "space");
+    await until(() => host.state.version === guest.state.version);
+    for (const action of ["world", "addBot", "removeBot"] as const)
+      assert.match(
+        (await request(guest, action, undefined, guest.state.version, 1))
+          .error!,
+        /chủ phòng/,
+      );
+    assert.ok(
+      (await request(host, "world", undefined, host.state.version, 4)).error,
+    );
+    assert.ok(
+      (await request(host, "removeBot", undefined, host.state.version, 2))
+        .error,
+    );
+    await change(host, "world", 3);
+    await until(() => guest.state.world === "dragon");
+    await request(host, "leave");
+    await until(() => guest.state.host === guest.me);
+    await change(guest, "addBot");
+    const full = await change(guest, "addBot");
+    assert.equal(new Set(full.players.map((p) => p.piece)).size, 4);
+    assert.equal(new Set(full.players.map((p) => p.color)).size, 4);
+    assert.ok((await request(guest, "addBot")).error);
+    await change(guest, "removeBot", 3);
+    await change(guest, "removeBot", 2);
+    await change(guest, "ready");
+    const start = await change(guest, "start");
+    assert.equal(start.players.filter((p) => p.bot).length, 1);
+    assert.equal(start.phase, "roll");
+    assert.ok((await request(guest, "addBot")).error);
+    await server.close();
+    server = createGameServer(file, () => now);
+    await listen();
+    const back = await enter(guest.name, code, guest.token);
+    assert.equal(back.state.world, "dragon");
+    assert.ok(back.state.players.find((p) => p.bot)?.online);
+    await change(back, "world", 1);
+    assert.equal(back.state.world, "hoian");
+    // Advance a human timeout if necessary, then give the bot time to act.
+    for (
+      let i = 0;
+      i < 10 && back.state.turn === back.me && !back.state.auction;
+      i++
+    ) {
+      const version = back.state.version;
+      now = back.state.deadline + 1;
+      server.tick(code);
+      await until(() => back.state.version > version);
+    }
+    const before = back.state.version;
+    assert.ok(back.state.auction || back.state.turn !== back.me);
+    now += 1500;
+    server.tick(code);
+    await until(() => back.state.version > before);
+    back.s.disconnect();
+    await until(() => {
+      const db = new DatabaseSync(file, { readOnly: true });
+      try {
+        const row = db.prepare("SELECT body FROM rooms WHERE code=?").get(code);
+        return JSON.parse(String(row?.body)).game.players.some(
+          (p: { online: boolean }) => !p.online,
+        );
+      } finally {
+        db.close();
+      }
+    });
+    now += 120001;
+    server.tick(code);
+    assert.ok((await enter(guest.name, code, guest.token)).invalidSession);
+  });
   for (const count of [2, 3]) {
     await t.test("Phòng " + count + " người", async () => {
       const host = await enter("Chủ " + count);

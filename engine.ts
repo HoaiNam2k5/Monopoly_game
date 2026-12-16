@@ -73,8 +73,7 @@ function log(g: Game, text: string) {
   if (g.log.length > config.logLimit) g.log.shift();
 }
 export function start(g: Game, now: number) {
-  if (!canStart(g))
-    throw Error("Cần 2–4 người cùng trực tuyến và sẵn sàng.");
+  if (!canStart(g)) throw Error("Cần 2–4 người cùng trực tuyến và sẵn sàng.");
   delete g.auction;
   delete g.trade;
   shuffled(g.players);
@@ -148,11 +147,16 @@ function eliminate(
     else delete g.properties[t.id];
   }
   if (g.debt?.to === p.id) g.debt.to = null;
-  if (p.rank === 2) {
-    const winner = g.players.find((x) => x.rank === null)!;
+  const remaining = g.players.filter((x) => x.rank === null);
+  if (remaining.length === 1 || remaining.every((x) => x.bot)) {
+    // No human can act anymore. Resolve surviving bots by net worth.
+    remaining.sort((a, b) => worth(g, b.id) - worth(g, a.id));
+    remaining.forEach((x, i) => (x.rank = i + 1));
+    const winner = remaining[0];
+    if (remaining.length > 1)
+      log(g, "Chỉ còn bot. Xếp hạng bot theo tổng tài sản.");
     delete g.trade;
     delete g.auction;
-    winner.rank = 1;
     g.phase = "finished";
     g.deadline = 0;
     g.turn = winner.id;

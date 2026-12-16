@@ -1,3 +1,4 @@
+import { botMove } from "./bot";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cards, tiles } from "./data";
@@ -640,4 +641,62 @@ test("Thắng đấu giá ở xa vẫn ăn mừng khi nhận sổ", () => {
   assert.deepEqual(gameCues(before, g, buyer.id, 0.15), [
     { cue: "buy", at: 0 },
   ]);
+});
+
+test("Bot mua đất, xây nhà, xử lý nợ và ra tù", () => {
+  const g = game();
+  const p = g.players[0];
+  p.bot = true;
+  const step = (action: Action) => {
+    const move = botMove(g);
+    assert.equal(move?.actor, p.id);
+    assert.equal(move!.action, action);
+    cmd(g, action, move!.index);
+  };
+  p.jail = 0;
+  step("bail");
+  assert.equal(botMove(g)?.action, "roll");
+  p.pos = 1;
+  g.phase = "buy";
+  step("buy");
+  own(g, 3);
+  step("build");
+  g.phase = "debt";
+  p.cash = 0;
+  g.debt = { amount: 30, to: null };
+  step("sell");
+  step("mortgage");
+  step("pay");
+  assert.equal(g.debt, null);
+});
+test("Bot trả giá ngoài lượt và chỉ nhận giao dịch có lợi hoặc ngang giá", () => {
+  const g = game();
+  const [host, p] = g.players;
+  p.bot = true;
+  own(g, 1, p.id);
+  g.trade = { from: host.id, to: p.id, cash: 1, take: 1 };
+  assert.equal(botMove(g)?.action, "decline");
+  g.trade.cash = 100;
+  assert.equal(botMove(g)?.action, "accept");
+  delete g.trade;
+  g.phase = "auction";
+  g.auction = { index: 3, bid: 0, leader: null, passed: [] };
+  const m = botMove(g)!;
+  assert.equal(m.action, "bid");
+  act(g, p.id, { ...m, id: "test", version: g.version }, 1);
+  assert.equal(g.auction.leader, p.id);
+  assert.equal(botMove(g), undefined);
+  g.auction.bid = 500;
+  g.auction.leader = host.id;
+  assert.equal(botMove(g)?.action, "pass");
+});
+test("Không phải đợi các bot đấu với nhau khi người cuối cùng bị loại", () => {
+  const g = game();
+  const [p, a, b, c] = g.players;
+  a.bot = b.bot = c.bot = true;
+  own(g, 39, b.id);
+  c.cash = 100;
+  forfeit(g, p.id, 1);
+  assert.equal(g.phase, "finished");
+  assert.deepEqual([b.rank, a.rank, c.rank, p.rank], [1, 2, 3, 4]);
 });

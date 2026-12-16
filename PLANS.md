@@ -103,3 +103,6 @@ D:/Monopoly_game là phạm vi duy nhất cho mã và Git. Không có dự án l
 ## Phòng 2–4 người
 D:/Monopoly_game là phạm vi duy nhất cho mã và Git, không dùng repo khác. Dùng chung điều kiện bắt đầu, kiểm tra 1–4 người, xếp hạng, chạy thử và phát hành Railway.
 Kiểm tra đạt 35/35, typecheck, build và 4 phiên trình duyệt. Phòng 2 và 3 người kiểm tra quyền chủ phòng, sẵn sàng, bắt đầu, xử lý mất kết nối, xếp hạng và mở lại.
+## Bot và bản đồ chung
+Chỉ đọc, sửa và chạy Git tại D:/Monopoly_game, không repo liên quan. 1. Bot phía máy chủ, vòng đời phòng, luật chọn cảnh. 2. Phòng chờ, đồng bộ giao diện và nhạc. 3. Test bot, quyền, phục hồi, trình duyệt và triển khai.
+Đạt 39/39, typecheck và build. Trình duyệt kiểm tra 4 phiên đồng bộ Hội An, đổi sang Đà Lạt, vào lại và mở phòng 1 người + 1 bot ở 375 px. Khi chỉ còn bot, xếp hạng theo tổng tài sản.

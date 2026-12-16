@@ -7,7 +7,8 @@ import { DatabaseSync } from "node:sqlite";
 import { chmodSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { Server, type Socket } from "socket.io";
 import { start, act, expire, forfeit } from "./engine.ts";
-import { faceEncodedLength } from "./shared.ts";
+import { botMove } from "./bot.ts";
+import { worlds, faceEncodedLength } from "./shared.ts";
 import type { Game, Player, Command, Reply, State } from "./shared.ts";
 
 type Room = {
@@ -30,6 +31,7 @@ function check(condition: unknown, message: string): asserts condition {
 function lobby(code: string, host = "", version = 0): Game {
   return {
     code,
+    world: worlds[0].id,
     host,
     version,
     players: [],
@@ -53,12 +55,20 @@ function removeGuest({ game: g, keys, owners }: Room, id: string) {
   delete owners[id];
   delete keys[id];
   g.players = g.players.filter((p) => p.id !== id);
+  const humans = g.players.filter((p) => !p.bot);
+  if (!humans.length) g.players = [];
   if (g.host === id)
-    g.host = (g.players.find((p) => p.online) ?? g.players[0])?.id ?? "";
+    g.host = (humans.find((p) => p.online) ?? humans[0])?.id ?? "";
 }
 
 function command(room: Room, p: Player, c: Command, now: number) {
   const g = room.game;
+  if (c.action === "world") {
+    check(g.host === p.id, "Chỉ chủ phòng được chọn bản đồ.");
+    check(c.index !== undefined && worlds[c.index], "Bản đồ không hợp lệ.");
+    g.world = worlds[c.index].id;
+    return;
+  }
   if (g.phase === "finished") {
     check(
       c.action === "reset" && g.host === p.id,
@@ -69,9 +79,10 @@ function command(room: Room, p: Player, c: Command, now: number) {
         removeGuest(room, guest.id);
     room.game = {
       ...lobby(g.code, g.host, g.version),
+      world: g.world,
       players: g.players.map((x) => ({
         ...x,
-        ready: false,
+        ready: !!x.bot,
         cash: 0,
         pos: 0,
         rank: null,
@@ -129,6 +140,41 @@ function command(room: Room, p: Player, c: Command, now: number) {
   }
   const { action, index } = c;
   switch (action) {
+    case "addBot": {
+      check(p.id === g.host, "Chỉ chủ phòng được thêm bot.");
+      check(g.players.length < 4, "Phòng đã đầy.");
+      const color = [0, 1, 2, 3].find(
+        (i) => !g.players.some((x) => x.color === i),
+      )!;
+      const piece = [7, 6, 5, 4, 3, 2, 1, 0].find(
+        (i) => !g.players.some((x) => x.piece === i),
+      )!;
+      const name = ["Bot Báo", "Bot Móm", "Bot Lươn", "Bot Hề"].find(
+        (n) => !g.players.some((x) => x.name === n),
+      )!;
+      g.players.push({
+        id: randomUUID(),
+        bot: true,
+        name,
+        piece,
+        color,
+        ready: true,
+        online: true,
+        offlineAt: null,
+        cash: 0,
+        pos: 0,
+        jail: null,
+        rank: null,
+      });
+      break;
+    }
+    case "removeBot": {
+      check(p.id === g.host, "Chỉ chủ phòng được gỡ bot.");
+      const bot = g.players[index ?? -1];
+      check(bot?.bot, "Ghế này không phải bot.");
+      removeGuest(room, bot.id);
+      break;
+    }
     case "ready":
       p.ready = !p.ready;
       break;
@@ -192,7 +238,10 @@ export function createGameServer(
     for (const p of g.players) live.get(p.id)?.emit("faces", photos);
   }
   const app = express();
-  app.use("/assets", express.static("dist/assets", { immutable: true, maxAge: "1y" }));
+  app.use(
+    "/assets",
+    express.static("dist/assets", { immutable: true, maxAge: "1y" }),
+  );
   app.use(express.static("dist", { dotfiles: "deny" }));
   const http = createServer(app);
   const origins = (process.env.CORS_ORIGIN || "")
@@ -247,12 +296,17 @@ export function createGameServer(
       console.log("SQLite backup verified");
     } catch (error) {
       console.error("SQLite backup skipped", error);
-      try { rmSync(temp, { force: true }); } catch { /* retry next startup */ }
+      try {
+        rmSync(temp, { force: true });
+      } catch {
+        /* retry next startup */
+      }
     }
   }
   backup();
   let nextBackup = clock() + 86_400_000;
   let timer: ReturnType<typeof setInterval> | undefined;
+  const botDue = new Map<string, number>();
   function commit(room: Room, player?: string, id?: string) {
     const g = room.game;
     g.version++;
@@ -281,6 +335,10 @@ export function createGameServer(
         for (const code of rooms.keys()) tick(code);
       }, 250);
     }
+    botDue.delete(g.code);
+    if (g.players.some((p) => !p.bot && p.online) && botMove(g)) {
+      botDue.set(g.code, clock() + 1200);
+    }
     const state = snapshot(g);
     for (const p of g.players) live.get(p.id)?.emit("state", state, clock());
   }
@@ -295,14 +353,23 @@ export function createGameServer(
       g.phase !== "lobby" && g.phase !== "finished" && now >= g.deadline;
     const gone = room.game.players.filter(overdue);
     const { phase, players, host } = room.game;
+    const humans = players.filter((p) => !p.bot);
+    if (humans.every(overdue) && players.some((p) => p.bot)) {
+      const abandoned = structuredClone(room);
+      abandoned.game.players = [];
+      commit(abandoned);
+      return;
+    }
+    const botReady = now >= (botDue.get(code) ?? Infinity);
     if (
+      !botReady &&
       !due(room.game) &&
       !gone.some(
         (p) =>
           phase === "lobby" ||
           (phase === "finished"
-            ? gone.length === players.length ||
-              (p.id === host && players.some((x) => x.online))
+            ? gone.length === humans.length ||
+              (p.id === host && humans.some((x) => x.online))
             : p.rank === null),
       )
     )
@@ -314,18 +381,30 @@ export function createGameServer(
       else if (g.phase !== "finished" && p.rank === null) forfeit(g, p.id, now);
     }
     if (g.phase === "finished") {
-      if (g.players.every(overdue)) g.players = [];
+      if (humans.every(overdue)) g.players = [];
       else if (g.players.some((p) => p.id === g.host && overdue(p)))
-        g.host = g.players.find((p) => p.online)?.id ?? g.host;
+        g.host = humans.find((p) => p.online)?.id ?? g.host;
     }
     if (due(g)) expire(g, now);
+    else if (botReady) {
+      const move = botMove(g);
+      if (move)
+        act(
+          g,
+          move.actor,
+          { ...move, id: randomUUID(), version: g.version },
+          now,
+        );
+    }
     commit(next);
   }
 
   for (const row of db.prepare("SELECT body FROM rooms").all()) {
     const room: Room = JSON.parse(String(row.body));
     room.owners ??= {};
+    room.game.world ??= worlds[0].id;
     for (const p of room.game.players) {
+      if (p.bot) continue;
       p.online = false;
       p.offlineAt ??= clock();
     }
@@ -388,7 +467,7 @@ export function createGameServer(
     }
     handle(
       "enter",
-      ({ piece, face, code: input, token, expectedName }, user) => {
+      ({ piece, face, code: input, token, expectedName, world }, user) => {
         if (expectedName !== undefined && expectedName !== user.name)
           return {
             authRequired: true,
@@ -422,6 +501,7 @@ export function createGameServer(
             key = newCode();
           } while (rooms.has(key));
           room = { game: lobby(key), keys: {}, owners: {} };
+          if (worlds.some((w) => w.id === world)) room.game.world = world;
         }
         const g = room.game;
         let player: Player;

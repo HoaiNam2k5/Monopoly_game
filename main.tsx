@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { io } from "socket.io-client";
 import {
+  Bot,
   BookOpen,
   Plus,
   LogIn,
@@ -115,6 +116,7 @@ function App() {
         code,
         token,
         expectedName: nick,
+        world: code ? undefined : preferred.id,
         piece: token ? undefined : piece,
         face: token ? undefined : draft,
       },
@@ -269,9 +271,12 @@ function App() {
   }, [g?.turn, g?.deadline, me]);
   const player = g?.players.find((p) => p.id === me);
   const waiting = !g || g.phase === "lobby";
-  const [world, setWorld] = useState(
+  const [preferred, setWorld] = useState(
     () => worlds.find((w) => w.id === localStorage.world) ?? worlds[0],
   );
+  const world = g
+    ? (worlds.find((w) => w.id === g.world) ?? worlds[0])
+    : preferred;
   async function copy() {
     try {
       await navigator.clipboard.writeText(location.href);
@@ -311,18 +316,24 @@ function App() {
             </strong>
           ) : (
             <>
-              <UsersRound size={19} /> 2–4 người chơi
+              <UsersRound size={19} />{" "}
+              {g ? "2–4 ghế" : "Chơi với bot hoặc bạn bè"}
             </>
           )}
         </div>
-        <WorldPicker
-          world={world}
-          playing={!!g}
-          onChange={(w) => {
-            localStorage.world = w.id;
-            setWorld(w);
-          }}
-        />
+        {g && (
+          <WorldPicker
+            world={world}
+            playing
+            room
+            locked={g.host !== me}
+            onChange={(w) => {
+              send("world", worlds.indexOf(w));
+              localStorage.world = w.id;
+              setWorld(w);
+            }}
+          />
+        )}
         <button
           aria-label="Cách chơi"
           className="secondary help"
@@ -464,20 +475,39 @@ function App() {
                       {p.id === g.host && <Crown size={15} />} {p.name}
                       {p.id === me ? " (bạn)" : ""}
                     </strong>
-                    <small data-ready={p.ready && p.online}>
-                      {!p.online
-                        ? "Mất kết nối"
-                        : p.ready
-                          ? "✓ Sẵn sàng"
-                          : "Đang chuẩn bị"}
-                    </small>
+                    {p.bot && me === g.host ? (
+                      <button
+                        className="bot-seat remove"
+                        aria-label={"Gỡ " + p.name}
+                        onClick={() => send("removeBot", i)}
+                      >
+                        <X size={14} /> Gỡ bot
+                      </button>
+                    ) : (
+                      <small data-ready={p.ready && p.online}>
+                        {!p.online
+                          ? "Mất kết nối"
+                          : p.ready
+                            ? "✓ Sẵn sàng"
+                            : "Đang chuẩn bị"}
+                      </small>
+                    )}
                   </div>
                 ) : (
                   <div key={i}>
-                    <UsersRound />{" "}
-                    {g.players.length < 2 && i === 1
-                      ? "Mời thêm 1 bạn"
-                      : "Ghế trống"}
+                    {me === g.host && i === g.players.length ? (
+                      <button
+                        className="bot-seat"
+                        disabled={busy}
+                        onClick={() => send("addBot")}
+                      >
+                        <Bot size={20} /> Thêm bot
+                      </button>
+                    ) : (
+                      <>
+                        <UsersRound /> Ghế trống
+                      </>
+                    )}
                   </div>
                 );
               })}
@@ -563,8 +593,9 @@ function App() {
         <h2>Cách chơi</h2>
         <p>
           Đăng ký hoặc đăng nhập, chọn nhân vật rồi tạo phòng. Gửi mã hoặc link
-          cho 1–3 người bạn. Khi có 2–4 người và tất cả đã bấm Sẵn sàng, chủ
-          phòng bấm Bắt đầu.
+          cho bạn bè hoặc bấm Thêm bot để chơi một mình. Bot luôn sẵn sàng. Khi
+          có 2–4 người kể cả bot, tất cả người chơi bấm Sẵn sàng rồi chủ phòng
+          bấm Bắt đầu. Chỉ chủ phòng được đổi bản đồ cho cả nhóm.
         </p>
         <p>
           Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay

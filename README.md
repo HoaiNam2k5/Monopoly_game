@@ -122,3 +122,14 @@ Bài trình duyệt cần bản build cùng nguồn và dùng Edge trên Windows
 - main.tsx, Board.tsx, ui.ts, CSS và SVG phụ trách giao diện. shared.ts mô tả dữ liệu. engine.ts chỉ xử lý luật. server.ts quản lý phòng, phiên, thời hạn và giao dịch. Nhật ký giữ 120 dòng gần nhất.
 - Một tiến trình, tệp SQLite cục bộ và HTTP cho LAN tin cậy. Chưa kiểm thử tải hoặc vận hành Internet. Chưa có khôi phục mật khẩu, bot, thanh toán hoặc bảng xếp hạng liên ván.
 - Tiếp theo nên chơi thử trên bốn thiết bị vật lý để đo thời lượng, điều chỉnh thuế và giá thuê, thử mạng yếu và đo tải trước khi cân nhắc triển khai có HTTPS.
+
+## Triển khai bằng Docker và Railway
+
+Dùng nhánh main, Dockerfile ở thư mục gốc và một bản chạy duy nhất cho Socket.IO. Gắn ổ dữ liệu riêng tại `/data` trước khi mở đăng ký. SQLite lưu tại `/data/game.sqlite`. Nếu không gắn ổ, thay container có thể làm mất tài khoản và ván chơi. Cần sao lưu ổ định kỳ.
+
+Dùng tên miền HTTPS trỏ đến cổng PORT của dịch vụ. Giao diện, API và Socket.IO cùng tên miền. Giữ `COOKIE_SECURE=1`. Kiểm tra `/api/me` trả HTTP 200, mở `/?demo=3d` và thử kết nối phòng từ hai trình duyệt. Với bản thử HTTP chỉ mở trên máy cá nhân, chạy lệnh sau trong thư mục dự án.
+
+```sh
+docker build -t ty-phu-gay .
+docker run --rm -p 127.0.0.1:38271:3000 -e COOKIE_SECURE=0 -v ty-phu-local:/data ty-phu-gay
+```

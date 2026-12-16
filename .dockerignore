@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!*.ts
+!*.tsx
+!*.css
+!*.svg
+!index.html
+!RULES.md
+!toan.jpg
+!public/
+!public/**
+!blender/
+blender/**
+!blender/*.json

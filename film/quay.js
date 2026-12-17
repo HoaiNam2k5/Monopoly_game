@@ -106,34 +106,3 @@ export function festival(stage, quay) {
     petals.instanceMatrix.needsUpdate = true;
   };
 }
-
-export function cel(scene) {
-  const ink = new T.MeshBasicMaterial({ color: 0x2a1237, side: T.BackSide });
-  ink.onBeforeCompile = (s) =>
-    (s.vertexShader = s.vertexShader.replace(
-      "#include <begin_vertex>",
-      "vec3 transformed=position+normal*.0038;",
-    ));
-  const paint = new T.ShaderMaterial({
-    vertexColors: true,
-    vertexShader: `varying vec3 rgb,N;
-    void main(){rgb=color.rgb; N=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 rgb,N;
-    void main(){
-      vec3 n=normalize(N);
-      float d=dot(n,normalize(vec3(-.5,.8,.6)));
-      vec3 c=rgb*mix(vec3(.73,.61,.87),vec3(1.27,1.11,1.),smoothstep(-.1,.02,d));
-      c+=vec3(.95,.43,.22)*smoothstep(.78,.99,n.x-.35*n.z+.36*n.y);
-      gl_FragColor=vec4(c,1.);
-      #include <colorspace_fragment>
-    }`,
-  });
-  const parts = [];
-  scene.traverse((m) => {
-    if (m.isMesh) parts.push(m);
-  });
-  for (const m of parts) {
-    m.material = paint;
-    if (!["Blink", "Wail"].includes(m.name)) m.add(new T.Mesh(m.geometry, ink));
-  }
-}

@@ -53,6 +53,15 @@ try {
   await page.addInitScript(() => {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
+      if (
+        !this.loop &&
+        this.buffer &&
+        this.buffer.duration > 1 &&
+        this.buffer.duration < 6
+      )
+        document.body.dataset.spoken = String(
+          Number(document.body.dataset.spoken ?? 0) + 1,
+        );
       if (this.loop && this.buffer && this.buffer.duration > 30) {
         document.body.dataset.loops = String(
           Number(document.body.dataset.loops || 0) + 1,
@@ -64,6 +73,14 @@ try {
   await page.goto("http://127.0.0.1:" + addr.port + "/", { timeout: 60000 });
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  const menuAction = async (name: string) => {
+    await button("Mở menu ván chơi").click();
+    await page
+      .locator(".arena-menu")
+      .getByRole("button", { name, exact: true })
+      .click();
+    await page.locator(".arena-menu").waitFor({ state: "hidden" });
+  };
   const checkLandArt = async () => {
     const art = page.locator(".bp-game > section .miniature");
     assert.equal(await art.count(), 22);
@@ -194,7 +211,7 @@ try {
       assert(box);
       await page.screenshot({
         path: "public/preview/" + id + ".jpg",
-        style: ".stage-hud { visibility: hidden }",
+        style: ".stage-hud, .corner-cast { visibility: hidden }",
         quality: 90,
         clip: {
           x: box.x,
@@ -207,7 +224,43 @@ try {
   };
   await page.locator("[data-loaded=dalat]").waitFor({ timeout: 45000 });
   assert.equal(await page.locator(".square3").count(), 40);
+  // Sample the WebGL surface alone, so DOM portraits or the floor cannot satisfy this test.
+  await page.waitForFunction(
+    () => {
+      const source = document.querySelector("canvas");
+      if (!source) return false;
+      const canvas = document.createElement("canvas");
+      canvas.width = 300;
+      canvas.height = 200;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(source, 0, 0, 300, 200);
+      return [
+        [47, 42],
+        [253, 42],
+        [47, 147],
+        [253, 147],
+      ].every(([x, y]) => {
+        const pixels = ctx.getImageData(x - 11, y - 9, 22, 18).data;
+        let opaque = 0;
+        for (let i = 3; i < pixels.length; i += 4)
+          if (pixels[i] > 200) opaque++;
+        return opaque > 120;
+      });
+    },
+    undefined,
+    { timeout: 10000 },
+  );
   const snapBoards = async (id: string) => {
+    await page.waitForFunction((theme) => {
+      const film = document.querySelector<HTMLVideoElement>("video.map-film");
+      return (
+        film?.currentSrc.endsWith("/maps/" + theme + ".mp4") &&
+        film.muted &&
+        film.loop &&
+        film.videoWidth === 1920 &&
+        film.currentTime > 0.05
+      );
+    }, id);
     await snap(id);
     const picker = page.getByLabel("Kiểu bàn", { exact: true });
     for (const shape of ["square", "circle", "octagon"]) {
@@ -242,7 +295,7 @@ try {
     assert.equal(await page.locator(".bp-sheet[open]").count(), 0);
     assert(Math.abs((await street.boundingBox())!.x - before.x) > 20);
     if (stage === ".table-stage") await snap("angle-spin");
-    await button("Cài đặt").click();
+    await menuAction("Cài đặt");
     await button("Góc mặc định").click();
     await button("Đóng cài đặt").click();
     assert.equal(await page.locator(stage).getAttribute("data-yaw"), "0");
@@ -254,7 +307,7 @@ try {
       .nth(23)
       .locator(".tile-caption small")
       .innerText(),
-    "220",
+    "220K",
   );
   assert.equal(
     await page
@@ -262,7 +315,7 @@ try {
       .nth(3)
       .locator(".tile-caption small")
       .innerText(),
-    "80",
+    "80K",
   );
   await page.locator(".square3").nth(3).click();
   await page.locator(".bp-sheet[open] .tile-art").waitFor();
@@ -271,11 +324,11 @@ try {
     animations: "disabled",
   });
   await page.keyboard.press("Escape");
-  await button("Cài đặt").click();
+  await menuAction("Cài đặt");
   await page.getByLabel("Nhạc nền", { exact: true }).fill("17");
   await page.getByLabel("Hiệu ứng", { exact: true }).fill("62");
   await button("Đóng cài đặt").click();
-  await button("Cài đặt").click();
+  await menuAction("Cài đặt");
   await page.getByLabel("Chất lượng").selectOption("high");
   await page.getByLabel("Chất lượng").selectOption("low");
   await page.getByLabel("Chất lượng").selectOption("medium");
@@ -284,12 +337,19 @@ try {
     await slider.fill(tilt);
     await button("Đóng cài đặt").click();
     await snap("angle" + tilt);
-    await button("Cài đặt").click();
+    await menuAction("Cài đặt");
   }
   await button("Góc mặc định").click();
   assert.equal(await slider.inputValue(), "47");
   await page.getByLabel("Hiệu ứng môi trường").uncheck();
+  await page.waitForFunction(
+    () => document.querySelector<HTMLVideoElement>(".map-film")?.paused,
+  );
   await page.getByLabel("Hiệu ứng môi trường").check();
+  await page.waitForFunction(
+    () =>
+      document.querySelector<HTMLVideoElement>(".map-film")?.paused === false,
+  );
   await button("Đóng cài đặt").click();
   for (const [label, id] of [
     ["Mừng mua đất", "cheer"],
@@ -317,6 +377,7 @@ try {
     .waitFor();
   await page.keyboard.press("Escape");
   await button("Đổ xúc xắc").click();
+  await page.locator('body[data-spoken="1"]').waitFor();
   await button("Kết thúc lượt").click();
   for (const name of ["Cơ Hội", "Khí Vận"]) {
     await page
@@ -339,14 +400,14 @@ try {
   assert.equal(await page.locator("body").getAttribute("data-siren"), "played");
   await page.screenshot({ path: "test-results/arrest.png" });
   await arrest.waitFor({ state: "detached" });
-  await button("Cài đặt").click();
+  await menuAction("Cài đặt");
   await page.evaluate(() => {
     localStorage.motion = "reduce";
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await page.locator("[data-loaded=dalat]").waitFor();
-  await button("Cài đặt").click();
+  await menuAction("Cài đặt");
   assert.equal(await page.getByLabel("Giảm chuyển động").count(), 0);
   await button("Đóng cài đặt").click();
   await button("Bị bắt").click();
@@ -357,7 +418,7 @@ try {
     ),
   );
   await arrest.waitFor({ state: "detached" });
-  await button("Cài đặt").click();
+  await menuAction("Cài đặt");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   assert.equal(
     await page.getByLabel("Nhạc nền", { exact: true }).inputValue(),
@@ -386,16 +447,16 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
-  await button("Phóng to").click();
+  await menuAction("Phóng to");
   await page.locator(".square3").nth(15).click();
   await page.locator(".bp-sheet[open]").waitFor();
   await page.keyboard.press("Escape");
-  await button("Thu nhỏ").click();
-  await button("Cài đặt").click();
+  await menuAction("Thu nhỏ");
+  await menuAction("Cài đặt");
   await button("Bàn 2D").click();
   await button("Đóng cài đặt").click();
   await page.locator(".bp-board").waitFor();
-  await button("Cài đặt").click();
+  await menuAction("Cài đặt");
   await button("Tắt âm").click();
   await button("Đóng cài đặt").click();
   await page.evaluate(() => {

@@ -1,4 +1,5 @@
-import { festival, cel } from "./quay";
+import { festival } from "./quay";
+import { cel } from "../pawnStyle";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";

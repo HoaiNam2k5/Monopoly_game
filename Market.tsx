@@ -1,3 +1,4 @@
+import { vnd, fromVnd } from "./currency";
 import { useState } from "react";
 import { Gavel, ArrowLeftRight } from "lucide-react";
 import type { Action, Command, State, Tile } from "./shared";
@@ -25,7 +26,7 @@ export function Auction({ g, me, send, tiles, secs, theme }: Props) {
   const balance = g.players.find((p) => p.id === me)!.cash;
   const leading = a.leader === me;
   const passed = a.passed.includes(me);
-  const amount = price === "" ? a.bid + 1 : Number(price);
+  const amount = price === "" ? a.bid + 1 : fromVnd(price);
   const valid =
     Number.isSafeInteger(amount) && amount > a.bid && amount <= balance;
   return (
@@ -38,21 +39,21 @@ export function Auction({ g, me, send, tiles, secs, theme }: Props) {
         <div>
           <strong>{t.name}</strong>
           <br />
-          Giá niêm yết {t.price} xu
+          Giá niêm yết {vnd(t.price!)}
         </div>
       </div>
       <div className="market-price">
         {a.leader ? (
           <>
             <b>{g.players.find((p) => p.id === a.leader)?.name}</b> đang dẫn với{" "}
-            <b>{a.bid} xu</b>
+            <b>{vnd(a.bid)}</b>
           </>
         ) : (
           "Chưa có ai trả giá"
         )}
       </div>
       <small>
-        Ví của bạn {balance} xu · {a.passed.length} người đã bỏ cuộc
+        Ví của bạn {vnd(balance)} · {a.passed.length} người đã bỏ cuộc
       </small>
       {leading ? (
         <p>Bạn đang dẫn đầu. Chờ đối thủ trả giá.</p>
@@ -69,14 +70,14 @@ export function Auction({ g, me, send, tiles, secs, theme }: Props) {
           {legal(g, me, "bid") && (
             <>
               <label>
-                Giá trả (xu)
+                Giá trả (VNĐ)
                 <input
-                  type="number"
+                  type="text"
+                  maxLength={19}
                   inputMode="numeric"
-                  min={a.bid + 1}
-                  max={balance}
+
                   value={price}
-                  placeholder={String(a.bid + 1)}
+                  placeholder={String((a.bid + 1) * 1000)}
                   onChange={(e) => setPrice(e.target.value)}
                 />
               </label>
@@ -87,14 +88,16 @@ export function Auction({ g, me, send, tiles, secs, theme }: Props) {
                     key={n}
                     className="secondary"
                     disabled={a.bid + n > balance}
-                    onClick={() => setPrice(String(a.bid + n))}
+                    onClick={() => setPrice(String((a.bid + n) * 1000))}
                   >
-                    +{n}
+                    +{n}K
                   </button>
                 ))}
               </div>
               {!valid && (
-                <small>Trả cao hơn {a.bid} xu và không vượt số dư.</small>
+                <small>
+                  Nhập bội số 1.000 ₫, cao hơn {vnd(a.bid)} và không vượt số dư.
+                </small>
               )}
             </>
           )}
@@ -109,7 +112,9 @@ export function Auction({ g, me, send, tiles, secs, theme }: Props) {
               </button>
             )}
             {legal(g, me, "bid") && (
-              <button disabled={!valid}>Trả {amount} xu</button>
+              <button disabled={!valid}>
+                {valid ? "Trả " + vnd(amount) : "Trả giá"}
+              </button>
             )}
           </footer>
         </form>
@@ -127,7 +132,7 @@ export function Trade({ g, me, send, tiles, secs }: Props) {
   const [take, takeTile] = useState("");
   const [direction, sign] = useState(1);
   const [value, money] = useState("");
-  const cash = Number(value) * direction;
+  const cash = fromVnd(value || "0") * direction;
   const partner = others.find((p) => p.id === to);
   const self = g.players.find((p) => p.id === me)!;
   const offer = g.trade;
@@ -139,7 +144,7 @@ export function Trade({ g, me, send, tiles, secs }: Props) {
         <strong>{name} đưa</strong>
         <br />
         {index !== undefined ? tiles[index].name : ""}
-        {sum > 0 ? (index !== undefined ? " + " : "") + sum + " xu" : ""}
+        {sum > 0 ? (index !== undefined ? " + " : "") + vnd(sum) : ""}
       </div>
     );
     return (
@@ -168,8 +173,7 @@ export function Trade({ g, me, send, tiles, secs }: Props) {
   const valid =
     partner &&
     Number.isSafeInteger(cash) &&
-    Number(value) >= 0 &&
-    Number(value) <= limit &&
+    Math.abs(cash) <= limit &&
     (give !== "" || cash > 0) &&
     (take !== "" || cash < 0);
   const options = (owner: string) =>
@@ -177,7 +181,7 @@ export function Trade({ g, me, send, tiles, secs }: Props) {
       .filter((t) => tradable(g, t.id, owner))
       .map((t) => (
         <option key={t.id} value={t.id}>
-          {t.name} · {t.price} xu
+          {t.name} · {vnd(t.price!)}
         </option>
       ));
   return (
@@ -212,7 +216,7 @@ export function Trade({ g, me, send, tiles, secs }: Props) {
             <option value="">Chọn người chơi</option>
             {others.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} · {p.cash} xu
+                {p.name} · {vnd(p.cash)}
               </option>
             ))}
           </select>
@@ -233,28 +237,34 @@ export function Trade({ g, me, send, tiles, secs }: Props) {
         </label>
         <div className="cash-split">
           <label>
-            Bù xu
+            Bù tiền
             <select value={direction} onChange={(e) => sign(+e.target.value)}>
               <option value={1}>Bạn trả</option>
               <option value={-1}>Bạn nhận</option>
             </select>
           </label>
           <label>
-            Số xu
+            Số tiền (VNĐ)
             <input
               inputMode="numeric"
-              type="number"
-              min={0}
-              max={limit}
+              type="text"
+              maxLength={19}
+
               placeholder="0"
               value={value}
               onChange={(e) => money(e.target.value)}
             />
           </label>
         </div>
+        {value && Number.isFinite(cash) && (
+          <strong>
+            {direction === 1 ? "Bạn trả " : "Bạn nhận "}
+            {vnd(Math.abs(cash))}
+          </strong>
+        )}
         <small>
-          Mỗi bên phải đưa đất hoặc xu. Đất cần hết thế chấp và cả nhóm không có
-          nhà. Đồng hồ lượt vẫn chạy.
+          Nhập bội số 1.000 ₫. Mỗi bên phải đưa đất hoặc tiền. Đất cần hết thế
+          chấp và cả nhóm không có nhà. Đồng hồ lượt vẫn chạy.
         </small>
         <button disabled={!valid}>Gửi đề nghị</button>
       </form>

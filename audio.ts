@@ -2,6 +2,7 @@ import { assetBase } from "./assetBase";
 export const levels = {
   music: read("musicVolume", 35),
   effects: read("effectsVolume", 80),
+  narrator: localStorage.diceVoice !== "off",
   muted: localStorage.mute === "1",
 };
 function read(key: string, fallback: number) {
@@ -94,6 +95,8 @@ function applyLevels() {
 }
 export function adjust(values: Partial<typeof levels>) {
   Object.assign(levels, values);
+  localStorage.diceVoice = levels.narrator ? "on" : "off";
+  if (!levels.narrator || levels.muted || !levels.effects) stopVoice();
   localStorage.mute = levels.muted ? "1" : "0";
   localStorage.musicVolume = String(levels.music);
   localStorage.effectsVolume = String(levels.effects);
@@ -109,8 +112,10 @@ export function unlock() {
 }
 export function visibility() {
   if (!mix) return;
-  if (document.hidden) void mix.ctx.suspend();
-  else {
+  if (document.hidden) {
+    stopVoice();
+    void mix.ctx.suspend();
+  } else {
     unlock();
     void playTrack();
   }
@@ -124,6 +129,49 @@ export function stopSiren() {
 function channel() {
   if (!mix || levels.muted || !levels.effects || document.hidden) return;
   return mix;
+}
+const voices = new Map<number, AudioBuffer>();
+let generation = 0;
+let voice: AudioBufferSourceNode | undefined;
+export function stopVoice() {
+  generation++;
+  voice?.stop();
+  voice = undefined;
+}
+export async function announceDice(dice: number[]) {
+  stopVoice();
+  const key = generation;
+  const bus = channel();
+  if (
+    !levels.narrator ||
+    !bus ||
+    dice.length !== 2 ||
+    !dice.every((n) => Number.isInteger(n) && n >= 1 && n <= 6)
+  )
+    return;
+  const total = dice[0] + dice[1];
+  const start = bus.ctx.currentTime + 0.58;
+  try {
+    let clip = voices.get(total);
+    if (!clip) {
+      const res = await fetch(assetBase + "/voice/" + total + ".mp3");
+      if (!res.ok) return;
+      clip = await bus.ctx.decodeAudioData(await res.arrayBuffer());
+      voices.set(total, clip);
+    }
+    if (key !== generation || !channel() || bus.ctx.currentTime > start + 1.5)
+      return;
+    const node = bus.ctx.createBufferSource();
+    node.buffer = clip;
+    node.connect(bus.effects);
+    voice = node;
+    node.onended = () => {
+      if (voice === node) voice = undefined;
+    };
+    node.start(Math.max(bus.ctx.currentTime, start));
+  } catch {
+    // Missing commentary should never interrupt the turn.
+  }
 }
 function tone(
   bus: GainNode,

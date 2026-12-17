@@ -1,0 +1,474 @@
+.playing .bp-game {
+  --rim: #ffcedb;
+  --ramp: #ea8da8;
+  --skirt: #be476e;
+}
+.playing .bp-game[data-theme="hoian"] {
+  --rim: #ffdda2;
+  --ramp: #ef9879;
+  --skirt: #9d3e43;
+}
+.playing .bp-game[data-theme="space"] {
+  --rim: #d7ccff;
+  --ramp: #907bd7;
+  --skirt: #54399e;
+}
+.playing .bp-game[data-theme="dragon"] {
+  --rim: #cef5de;
+  --ramp: #7dcac2;
+  --skirt: #247571;
+}
+.arena-floor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  filter: drop-shadow(0 1.1cqw 0 var(--skirt))
+    drop-shadow(0 1.4cqw 1cqw #28052366);
+}
+.playing .bp-game .hex-flat {
+  background: transparent;
+}
+.corner-cast {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  --in: 10.5cqw;
+  --v: 7%;
+}
+.bp-game[data-shape="square"] .corner-cast {
+  --in: 1.8cqw;
+  --v: 3%;
+}
+.playing .corner-cast .bp-player {
+  position: absolute;
+  display: block;
+  margin: 0;
+  width: 15cqw;
+  padding: 0.5cqw 0.65cqw;
+  line-height: 1.2;
+  border: 0;
+  border-radius: 1cqw;
+  color: #2a1327;
+  background: #fff5edcf;
+  box-shadow: 0 0.28cqw #57174740;
+  outline: none;
+  text-align: left;
+  animation: none;
+}
+.corner-cast [data-seat="0"],
+.corner-cast [data-seat="3"] {
+  left: 0.55%;
+}
+.playing .corner-cast :is([data-seat="1"], [data-seat="2"]) {
+  right: 0.55%;
+  text-align: right;
+}
+.corner-cast [data-seat="0"],
+.corner-cast [data-seat="1"] {
+  top: var(--v);
+}
+.corner-cast [data-seat="2"],
+.corner-cast [data-seat="3"] {
+  bottom: var(--v);
+}
+.playing .corner-cast .bp-player i {
+  position: absolute;
+  display: block;
+  width: 10.25cqw;
+  height: 10.25cqw;
+  left: var(--in);
+  top: 80%;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  filter: drop-shadow(0 0.6cqw 0.4cqw #44092666);
+}
+.playing .corner-cast :is([data-seat="1"], [data-seat="2"]) i {
+  left: auto;
+  right: var(--in);
+}
+.playing .corner-cast :is([data-seat="2"], [data-seat="3"]) i {
+  top: auto;
+  bottom: 86%;
+}
+.corner-cast .bp-player i:before {
+  content: "";
+  position: absolute;
+  inset: 78% 13% 1%;
+  background: radial-gradient(ellipse, #fff, var(--player) 72%);
+  border: 0.2cqw solid ivory;
+  box-shadow:
+    0 0.4cqw var(--player),
+    0 0.55cqw #432550;
+  border-radius: 50%;
+}
+.playing .corner-cast .bp-player .figurine {
+  scale: 1;
+  translate: 0 -4%;
+  transform: none;
+}
+.playing .corner-cast .bp-player.bp-active {
+  background: #ffec99;
+  outline: 0.25cqw solid var(--player);
+}
+.corner-cast .bp-active .figurine {
+  animation: cast-hop 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 0.5cqw #ffe431);
+}
+.corner-cast [data-out="true"] {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+.playing .corner-cast .bp-player b {
+  display: flex;
+  align-items: center;
+  font-size: 1.25cqw;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+.playing .corner-cast :is([data-seat="1"], [data-seat="2"]) b {
+  justify-content: flex-end;
+}
+.corner-cast .bp-player b:before {
+  content: "";
+  flex: none;
+  width: 0.86em;
+  height: 0.86em;
+  border: 1px solid white;
+  background: var(--player);
+  border-radius: 50%;
+}
+.playing .corner-cast .bp-player strong {
+  font-size: 1.8cqw;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.playing .corner-cast .bp-player small {
+  display: block;
+  font-size: 1.08cqw;
+  font-weight: 800;
+}
+.playing .corner-cast .bp-player > small {
+  position: absolute;
+  top: 102%;
+  left: 4%;
+}
+.playing .corner-cast .bp-player > small[title="Trực tuyến"] {
+  display: none;
+}
+@container (max-width:600px) {
+  .corner-cast {
+    --v: 1%;
+    --in: 8cqw;
+  }
+  .playing .corner-cast .bp-player {
+    width: 22cqw;
+  }
+  .playing .corner-cast .bp-player b {
+    font-size: 2.15cqw;
+  }
+  .playing .corner-cast .bp-player strong {
+    font-size: 2.75cqw;
+  }
+  .playing .corner-cast .bp-player small {
+    font-size: 1.85cqw;
+  }
+  .playing .corner-cast .bp-player i {
+    width: 11cqw;
+    height: 11cqw;
+  }
+  .bp-game[data-shape="square"] .corner-cast {
+    --in: 0cqw;
+    --v: 1%;
+  }
+}
+.corner-cast .prize {
+  position: absolute;
+  width: 56%;
+  left: -49%;
+  top: 55%;
+}
+.corner-cast :is([data-seat="1"], [data-seat="2"]) .prize {
+  left: 93%;
+  transform: scaleX(-1);
+}
+.playing .bp-game .corner-cast article.bp-player {
+  border: 0;
+  box-shadow: 0 0.25cqw 0.5cqw #4a163144;
+}
+.playing .bp-game .corner-cast article.bp-active {
+  box-shadow: 0 0 1.2cqw #ffe86b;
+}
+.playing .bp-game .corner-cast article.bp-player i {
+  top: 92%;
+}
+.playing .bp-game .corner-cast article:is([data-seat="2"], [data-seat="3"]) i {
+  top: auto;
+  bottom: 96%;
+}
+.bp-game[data-shape="octagon"] .corner-cast {
+  --in: 7cqw;
+  --v: 4%;
+}
+.bp-game[data-shape="square"] .corner-cast,
+.bp-game [data-yaw]:not([data-yaw="0"]) .corner-cast {
+  --v: 1.5%;
+  --in: 0.45cqw;
+}
+.playing
+  :is(.bp-game[data-shape="square"], .bp-game [data-yaw]:not([data-yaw="0"]))
+  .corner-cast
+  article.bp-player
+  i {
+  width: 8.7cqw;
+  height: 8.7cqw;
+}
+:is(.bp-game[data-shape="square"], .bp-game [data-yaw]:not([data-yaw="0"]))
+  .corner-cast
+  .prize {
+  display: none;
+}
+@container (max-width:600px) {
+  .bp-game[data-shape="octagon"] .corner-cast {
+    --in: 5.6cqw;
+    --v: 1%;
+  }
+  .corner-cast .prize {
+    width: 40%;
+    left: -36%;
+  }
+  .playing .corner-cast .bp-player b {
+    font-size: 2.05cqw;
+  }
+  .playing .corner-cast .bp-player strong {
+    font-size: 2.65cqw;
+  }
+}
+
+/* The stage owns the full row. No width is reserved for a player list. */
+.playing main.bp-game:has(.arena-menu) {
+  --size: calc(100dvh - 4px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+.playing.playground .bp-game:has(.arena-menu) {
+  --size: calc(100dvh - 112px);
+}
+.playing .bp-game .arena-play .table-stage:not(.enlarged) {
+  width: min(100%, calc(var(--size) * var(--fit)));
+  margin: auto;
+}
+.playing .bp-game .arena-play .table-scroll {
+  max-height: none;
+}
+.playing .bp-game .arena-play .table-scroll:not(:has(.enlarged)) {
+  overflow: visible;
+}
+.playing:has(.arena-menu) {
+  overflow-x: clip;
+}
+.playing .bp-game .arena-play .table-stage:not(.enlarged) .arena-floor {
+  overflow: visible;
+  clip-path: inset(0 -80vw);
+}
+.playing .table-stage .corner-cast {
+  --v: 1%;
+}
+.playing .table-stage:not(.enlarged) .corner-cast {
+  --edge: clamp(-7cqw, calc(50cqw - 50vw + 14px), 0.7cqw);
+}
+.playing .table-stage .corner-cast :is([data-seat="0"], [data-seat="3"]) {
+  left: var(--edge, 0.7cqw);
+}
+.playing .table-stage .corner-cast :is([data-seat="1"], [data-seat="2"]) {
+  right: var(--edge, 0.7cqw);
+}
+
+.arena-play {
+  position: relative;
+}
+.playing .bp-game .menu-toggle {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #fff3c7;
+  background: #291838ef;
+  box-shadow:
+    0 3px 0 #1b102a,
+    0 4px 12px #24123244;
+  border: 2px solid #ffdf9b;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.bp-game:has(.arena-menu .club-button i) .menu-toggle:after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff3cb;
+  border-radius: 50%;
+  background: #fa3964;
+}
+.arena-menu {
+  width: min(355px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  margin: auto;
+  overflow: auto;
+  color: #fff3d4;
+  background: linear-gradient(150deg, #402750, #211530);
+  border: 2px solid #ffe29b;
+  border-radius: 22px;
+  box-shadow: 0 10px 50px #15062777;
+}
+.arena-menu::backdrop {
+  background: #13072490;
+  backdrop-filter: blur(3px);
+}
+.arena-menu .menu-content {
+  padding: 16px;
+}
+.arena-menu header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 13px;
+}
+.arena-menu .club-info {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.arena-menu .match-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.playing .bp-game .arena-menu button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 4px;
+  min-height: 46px;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 850;
+  color: #fff5dd;
+  background: #ffffff12;
+  border: 1px solid #ffefd34d;
+  border-radius: 13px;
+  cursor: pointer;
+  box-shadow: none;
+}
+.playing .bp-game .arena-menu button:hover,
+.playing .bp-game .menu-toggle:hover {
+  background: #5a396b;
+}
+.playing .bp-game .arena-menu .menu-dismiss {
+  margin-left: auto;
+  min-height: 34px;
+  width: 34px;
+  border-radius: 50%;
+  padding: 0;
+}
+.playing .bp-game .arena-menu .surrender {
+  color: #ffcad4;
+  background: #f4426921;
+  border-color: #ff91a96e;
+}
+.arena-menu .match-tools button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.arena-menu .match-feed {
+  margin-top: 14px;
+  text-align: left;
+  order: initial;
+  display: block;
+  border-bottom: 0;
+}
+.arena-menu .match-feed p {
+  white-space: normal;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.arena-menu .match-feed:has(div:empty) {
+  display: none;
+}
+.playing .bp-game > .demo-actions {
+  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.playing .bp-game > .demo-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.playing .bp-game > .demo-actions button {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+@media (max-width: 920px) {
+  .playing main.bp-game:has(.arena-menu),
+  .playing.playground .bp-game:has(.arena-menu) {
+    --size: 88vw;
+  }
+  .playing .bp-game .arena-play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px;
+    align-items: center;
+  }
+  .arena-play > :is(.table-scroll, .bp-scroll) {
+    grid-column: 1/-1;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .playing .bp-game .arena-play > .menu-toggle {
+    position: relative;
+    grid-row: 2;
+    grid-column: 2;
+    top: auto;
+    right: auto;
+    translate: none;
+  }
+  .playing .bp-game .arena-play > .bp-controls {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .playing .bp-game > .demo-actions {
+    order: 2;
+  }
+}
+@media (max-width: 920px) and (orientation: portrait) {
+  .playing:not(.playground) main.bp-game:has(.arena-menu) {
+    min-height: 100svh;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  }
+  .playing:not(.playground) .bp-game:has(.arena-menu) .map-film {
+    height: 100%;
+    mask-image: none;
+  }
+}

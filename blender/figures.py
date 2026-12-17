@@ -7,6 +7,7 @@ from math import pi, sin, cos, radians
 from pathlib import Path
 import json
 import struct
+import sys
 import bpy
 from mathutils import Euler, Vector
 
@@ -138,6 +139,10 @@ def pivot(name,parent,location):
     return obj
 
 
+variant = sys.argv[-1] if __name__ == "__main__" and sys.argv[-1] in ("male", "female") else ""
+def feminine(k):
+    return variant == "female" or (not variant and k in (0,3))
+
 def body(k):
     suit = ["f94697", AQUA, GOLD, LILAC, "1cc7ca", "7312b7", "ff9c1b", "fc6499"][k]
     skin = [SKIN]*4 + ["b67845", CREAM, "80cb34", "ff9526"]
@@ -145,7 +150,7 @@ def body(k):
     shape(suit, (0,0,.287), (.202,.156,.217), taper=.24 if k in (0,3,5,7) else 0)
     shape(shirt, (0,-.105,.295), (.123,.068,.147))
     band(GOLD,(0,0,.198),(.191,.154),.013)
-    if k in (0,3):
+    if feminine(k):
         # Scalloped dress with contrast piping and a lantern-shaped skirt.
         shape(suit,(0,0,.21),(.228,.178,.108),taper=.32)
         band(CREAM,(0,0,.177),(.229,.181),.013)
@@ -165,7 +170,7 @@ def body(k):
         bead(BROWN,(0,-.256,.28),.016)
     for s in SIDES:
         shape(CREAM,(s*.076,-.149,.372),(.054,.024,.082),(0,s*41,0))
-        if k in (0,3,6):
+        if feminine(k) or (not variant and k==6):
             shape(RED if k == 6 else "ff5289", (.057*s,-.173,.364), (.066,.032,.046), (0,s*-12,0))
     if k == 2:
         band(GOLD,(0,-.258,.286),(.063,.063),.01,True)
@@ -187,6 +192,11 @@ def body(k):
             bead(GOLD,(0,-.174,z),.021)
 
 
+    if variant=="male":
+        for s in SIDES:
+            shape("23223e",(.048*s,-.185,.372),(.057,.026,.043),(0,-18*s,0))
+        bead(GOLD,(0,-.208,.371),.025)
+        shape(suit,(0,0,.18),(.194,.144,.077))
     torso=finish(NAMES[k]+"_Body")
     for s,side in zip(SIDES,"LR"):
         shape(suit, (.22*s,-.065,.298), (.078,.086,.084))
@@ -203,6 +213,84 @@ def body(k):
         shape(suit, (.095*s,-.05,.076), (.087,.113,.053))
         pivot("Leg"+side,torso,(s*.091,0,.194))
     return torso
+
+
+def anime_head(k):
+    hair, sheen, iris, spark = [
+        ('772145','fa5a81','a51d58','ffae65'),
+        ('153059','37b5c8','04667f','38ffdc'),
+        ('ab3920','ffb931','903312','ffcd35'),
+        ('552679','d783ff','5722ae','fa90ff')][k]
+    shape('ffe1cf',(0,0,0),(.318,.261,.277),n=36,m=24,taper=-.1)
+    shape(hair,(0,.065,.077),(.361,.309,.29),n=32,m=20)
+    shape(INK,(0,-.245,-.101),(.051,.012,.036))
+    shape('ff6278',(0,-.255,-.114),(.036,.006,.018))
+    for s in [-1,1]:
+        shape('ff968c',(s*.184,-.197,-.066),(.052,.013,.023),(0,0,33*s))
+        bead(GOLD,(s*.312,-.045,-.075),.026)
+        swoop(INK,(s*.06,-.241,.113),(s*.14,-.244,.115),(s*.197,-.192,.143),.009)
+        for j in range(3):
+            swoop(hair,(s*.14,.01,.31),(s*(.43-.05*j),-.09*j,.15),
+                  (s*(.34-.039*j),-.104*j,(-.22 if feminine(k) else -.094)+.035*j),.08)
+        if feminine(k):
+            shape(hair,(s*.347,.09,.117),(.136,.137,.154))
+            swoop(sheen,(s*.367,.09,.147),(s*.51,.14,-.06),(s*.395,.22,-.344),.115)
+            if k==3:
+                shape(hair,(s*.24,0,.376),(.107,.068,.165),(0,s*19,0),taper=.54)
+                shape('ff93b7',(s*.24,-.048,.382),(.074,.032,.119),(0,s*19,0),taper=.54)
+        else:
+            for j in range(3):
+                swoop(hair,(s*.04,0,.212),(s*.26,-.073,.218),(s*.403,-.04,.305-j*.115),.088)
+            if k==3:
+                shape(hair,(s*.24,0,.376),(.107,.068,.165),(0,s*19,0),taper=.54)
+                shape('ff93b7',(s*.24,-.048,.382),(.074,.032,.119),(0,s*19,0),taper=.54)
+        if variant=="male":
+            swoop(INK,(s*.041,-.254,.092),(s*.134,-.26,.137),(s*.212,-.195,.125),.016)
+            shape(GOLD,(s*.287,-.213,.14),(.013,.017,.053),(0,-s*39,0))
+        if variant=="female":
+            for j in [-1,1]:
+                shape("ff477d",(.34*s+j*.04,-.127,.165),(.062,.043,.052),(0,-j*25,0))
+            bead(CREAM,(.34*s,-.169,.165),.027)
+    for j in range(-3,4):
+        x=j*.079
+        y=-.29+.077*(j/3)**2
+        end=(x+.052,y,.128-.057*cos(j*2+k))
+        swoop(hair,(x*.43,0,.329),(x-.069,y*1.26,.318-.009*j*j),end,.092)
+        swoop(sheen,(x*.48,-.057,.335),(x-.067,y*1.55,.32-.008*j*j),end,.016)
+    for j in range(5 if feminine(k) else 0):
+        a=j*2*pi/5
+        bead('fff2b1',(.277+.044*sin(a),-.222,.173+.044*cos(a)),.031)
+    if feminine(k):
+        bead(GOLD,(.277,-.25,.173),.03)
+    if k==2:
+        shape('ed9633',(0,.01,.31),(.394,.355,.166),n=28)
+        band('813129',(0,.01,.31),(.398,.354),.021)
+        shape('ffcb57',(0,.001,.282),(.458,.417,.036),n=32)
+    if k==1:
+        for s in [-1,1]:
+            shape(GOLD,(s*.14,-.245,.262),(.122,.053,.108))
+            shape('166394',(s*.14,-.272,.262),(.101,.05,.088))
+            shape('a8faff',(s*.14,-.32,.28),(.068,.01,.018),(0,-32,0))
+        shape(GOLD,(0,-.271,.265),(.061,.02,.017))
+    face=finish(NAMES[k]+'_Head')
+    for s in [-1,1]:
+        x=s*.127
+        shape('ffffff',(x,-.232,.01),(.081,.026,.081),(0,0,24*s),n=24)
+        for c,y,z,w,h in [(INK,-.256,.015,.061,.079),(iris,-.262,.009,.054,.069),
+                           (spark,-.266,-.027,.044,.028),(INK,-.27,.027,.033,.051)]:
+            shape(c,(x,y,z),(w,.009,h),n=20)
+        bead('ffffff',(x-.02,-.279,.05),.02)
+        bead(CREAM,(x+.023,-.277,-.022),.009)
+        swoop(INK,(s*.048,-.263,.05),(s*.139,-.3,.141),(s*.215,-.22,.029),.015)
+        swoop(INK,(s*.16,-.272,.076),(s*.212,-.255,.067),(s*.238,-.227,.105),.012)
+        o=bpy.data.objects.new('Tear'+('L' if s<0 else 'R'),None)
+        scene.collection.objects.link(o)
+        o.parent=face
+        o.location=(s*.157,-.28,-.045)
+    pivot('Blink',face,(0,-.238,0))
+    shape(INK,(0,-.266,-.104),(.075,.016,.06))
+    pivot('Wail',face,(0,-.266,-.104)).scale=(.0001,)*3
+    return face
 
 
 def eyes(k):
@@ -442,11 +530,24 @@ verts, faces, colors = [], [], []
 if __name__ == "__main__":
     for k, name in enumerate(NAMES):
         torso = body(k)
-        head(k)
-        face = finish(name+"_Head")
-        expressions(k,face)
+        if k < 4:
+            face = anime_head(k)
+        else:
+            head(k)
+            if variant:
+                for s in SIDES:
+                    if variant=="male":
+                        shape("30365b",(s*.291,-.061,.019),(.064,.091,.107))
+                        bead(GOLD,(s*.343,-.089,.016),.039)
+                    else:
+                        shape("ff3c87",(.214+s*.06,-.214,.194),(.083,.055,.066),(0,-s*25,0))
+                        bead(CREAM,(s*.284,-.096,-.073),.035)
+                if variant=="female":
+                    bead(GOLD,(.214,-.268,.191),.039)
+            face = finish(name+"_Head")
+            expressions(k,face)
         pieces=[*torso.children,*face.children]
-        face.location.z = .639
+        face.location.z = .698 if k < 4 else .639
         face.location.y = .078
         for frame, nod, turn in [(1,40,0),(25,44,6),(49,40,0),(73,44,-6),(97,40,0)]:
             face.rotation_euler = (-radians(nod),0,radians(turn))
@@ -459,7 +560,7 @@ if __name__ == "__main__":
         low, high = min(p.z for p in coords), max(p.z for p in coords)
         size = high-low
         width = (max(p.x for p in coords)-min(p.x for p in coords))/size
-        assert width < .8, (name,width)
+        assert width < (1.03 if k < 4 else .8), (name,width)
         for obj in (torso,face):
             obj.location.z = (obj.location.z-low)/size
             obj.scale = (1/size,)*3
@@ -467,7 +568,7 @@ if __name__ == "__main__":
         for obj in pieces:
             obj.select_set(True)
         bpy.context.view_layer.update()
-        target=DEST/f"pawn{k}.glb"
+        target=DEST/f"pawn{k}{variant}.glb"
         bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',use_selection=True,
             export_animations=True,export_animation_mode='ACTIONS',export_frame_range=True,export_yup=True)
         data = target.read_bytes()
@@ -497,4 +598,4 @@ if __name__ == "__main__":
             obj.select_set(False)
             obj.location.x += k%4-1.5
             obj.location.y += k//4*1.2
-    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/"blender"/"figures.blend"),compress=True)
+    if not variant: bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/"blender"/"figures.blend"),compress=True)

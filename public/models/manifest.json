@@ -64,8 +64,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 505308,
-      "triangles": 20588,
+      "bytes": 438460,
+      "triangles": 17896,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -77,8 +77,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 409144,
-      "triangles": 16680,
+      "bytes": 445976,
+      "triangles": 18224,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -90,8 +90,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 433104,
-      "triangles": 17680,
+      "bytes": 451868,
+      "triangles": 18480,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -103,8 +103,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 464444,
-      "triangles": 18900,
+      "bytes": 454884,
+      "triangles": 18568,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -157,6 +157,214 @@
       ],
       "bytes": 352260,
       "triangles": 14352,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn0male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 431684,
+      "triangles": 17632,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn1male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 476892,
+      "triangles": 19488,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn2male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 482784,
+      "triangles": 19744,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn3male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 448112,
+      "triangles": 18304,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn4male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 277588,
+      "triangles": 11276,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn5male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 343128,
+      "triangles": 13968,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn6male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 233024,
+      "triangles": 9492,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn7male.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 378760,
+      "triangles": 15432,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn0female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 458860,
+      "triangles": 18728,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn1female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 504060,
+      "triangles": 20584,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn2female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 509952,
+      "triangles": 20840,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn3female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 475284,
+      "triangles": 19400,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn4female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 299596,
+      "triangles": 12172,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn5female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 365132,
+      "triangles": 14864,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn6female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 255044,
+      "triangles": 10388,
+      "primitives": 8,
+      "source": "blender/figures.py",
+      "blend": "blender/figures.blend",
+      "status": "prototype"
+    },
+    {
+      "path": "/models/pawn7female.glb",
+      "theme": "shared",
+      "clips": [
+        "Idle"
+      ],
+      "bytes": 400772,
+      "triangles": 16328,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",

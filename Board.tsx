@@ -1,3 +1,6 @@
+import "./arena.css";
+import { vnd as money } from "./currency";
+import { assetBase } from "./assetBase";
 import { Auction, Trade, type Send } from "./Market";
 import { Deed, DeedToast } from "./Deed";
 import { Mixer } from "./Mixer";
@@ -15,18 +18,19 @@ import {
   Radio,
   Timer,
   MapPin,
+  Menu,
 } from "lucide-react";
-import { effect } from "./audio";
+import { effect, announceDice, stopVoice } from "./audio";
 import { gameCues } from "./gameCues";
 import { useArrest } from "./Arrest";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
-import { tracks, flatPoint } from "./layout";
+import { tracks, flatPoint, laneRadius } from "./layout";
 import { TableView, useDisplay } from "./TableView";
 import { themedTiles, localLog } from "./themeNames";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Action, Player, State, Tile } from "./shared";
-import { colors, avatar, names } from "./ui";
+import { colors, avatar, names, diceStyles, diceSkin } from "./ui";
 import { tiles, config } from "./data";
 import { tradable, legal, worth, redeemCost, effectText } from "./engine";
 import "./board.css";
@@ -40,6 +44,7 @@ import {
 } from "lucide-react";
 
 type Props = {
+  chat?: React.ReactNode;
   help?: () => void;
   preview?: PreviewReaction;
   theme?: string;
@@ -59,13 +64,22 @@ const groups = [
   "#23bd81",
   "#5a6af6",
 ];
-const money = (amount: number) => amount.toLocaleString("vi-VN");
 const tint = (player: Player) =>
   ({ "--player": colors[player.color] }) as CSSProperties;
 const ownersTiles = (g: State, id: string) =>
   tiles.filter((t) => g.properties[t.id]?.owner === id);
 
-function PlayerPanel({ p, g, me }: { p: Player; g: State; me: string }) {
+function PlayerPanel({
+  p,
+  g,
+  me,
+  flat,
+}: {
+  p: Player;
+  g: State;
+  me: string;
+  flat: boolean;
+}) {
   const previous = useRef(p.cash);
   const [delta, setDelta] = useState(0);
   useEffect(() => {
@@ -77,16 +91,52 @@ function PlayerPanel({ p, g, me }: { p: Player; g: State; me: string }) {
   return (
     <article
       className={"bp-player " + (p.id === g.turn ? "bp-active" : "")}
+      data-seat={p.color}
+      data-out={!!p.rank}
       style={tint(p)}
     >
-      <i title={names[p.piece]}>{avatar(p)}</i>
+      {flat && (
+        <i title={names[p.piece]}>
+          {avatar(p)}
+          {p.cash > 0 && (
+            <svg className="prize" viewBox="0 0 86 54" aria-hidden="true">
+              {Array.from(
+                { length: Math.min(4, Math.ceil(p.cash / 600)) },
+                (_, n) => (
+                  <g key={n} transform={"translate(1 " + (28 - 6 * n) + ")"}>
+                    <path d="M0 12L43 0L71 10V16L29 30L0 19Z" fill="#24876c" />
+                    <path
+                      d="M0 12L43 0L71 10L29 24Z"
+                      fill="#5ce6a0"
+                      stroke="#cafcbe"
+                    />
+                    <path d="M17 7L27 4L55 15V21L45 25V19Z" fill="#fff8bd" />
+                  </g>
+                ),
+              )}
+              {[0, 1, 2, 3].map((n) => (
+                <ellipse
+                  key={n}
+                  cx="69"
+                  cy={47 - n * 5}
+                  rx="13"
+                  ry="5"
+                  fill="#ffe356"
+                  stroke="#e89628"
+                  strokeWidth="1.5"
+                />
+              ))}
+            </svg>
+          )}
+        </i>
+      )}
       <div>
         <b>
           <span title={p.name}>{p.name}</span>
           {p.id === me ? " (bạn)" : ""}
         </b>
         <strong>
-          {money(p.cash)} 🪙
+          {money(p.cash)}
           {delta !== 0 && (
             <em
               key={p.cash}
@@ -133,7 +183,11 @@ function Results({ g, me, send }: Props) {
           {avatar(order[0])}
         </div>
         <h1>{order[0].name} thắng!</h1>
-        <p>Tiền đầy ví, bạn còn mấy đứa?</p>
+        <p>
+          {g.timedOut
+            ? "Hết giờ · Xếp hạng theo tổng tài sản"
+            : "Tiền đầy ví, bạn còn mấy đứa?"}
+        </p>
       </header>
       <div className="rank-heading">
         <span>
@@ -154,7 +208,7 @@ function Results({ g, me, send }: Props) {
             {p.id === me && <small> (bạn)</small>}
             {p.surrendered && <small> · Đầu hàng</small>}
           </b>
-          <strong>{money(worth(g, p.id))} 🪙</strong>
+          <strong>{money(worth(g, p.id))}</strong>
         </article>
       ))}
       {g.host === me ? (
@@ -206,20 +260,24 @@ function Detail({
   const item = g.properties[t.id];
   const owner = g.players.find((p) => p.id === item?.owner);
   const commands: [Action, string][] = [
-    ["build", (item?.level === 4 ? "Xây khách sạn −" : "Xây nhà −") + t.build],
+    [
+      "build",
+      (item?.level === 4 ? "Xây khách sạn −" : "Xây nhà −") +
+        money(t.build ?? 0),
+    ],
     [
       "sell",
       (item?.level === 5 ? "Bán khách sạn +" : "Bán nhà +") +
-        ((t.build ?? 0) * config.salePercent) / 100,
+        money(((t.build ?? 0) * config.salePercent) / 100),
     ],
-    ["mortgage", "Thế chấp +" + t.mortgage],
-    ["redeem", "Chuộc −" + (t.price ? redeemCost(t) : 0)],
+    ["mortgage", "Thế chấp +" + money(t.mortgage ?? 0)],
+    ["redeem", "Chuộc −" + money(t.price ? redeemCost(t) : 0)],
   ];
   const descriptions = {
-    start: "Qua hoặc dừng tại đây nhận " + config.salary + ".",
-    tax: "Trả ngân hàng " + t.tax + ".",
+    start: "Qua hoặc dừng tại đây nhận " + money(config.salary) + ".",
+    tax: "Trả ngân hàng " + money(t.tax ?? 0) + ".",
     visit:
-      "Thăm tù miễn phí. Nếu bị giam, lắc đôi, nộp 50 xu hoặc dùng thẻ ra tù.",
+      "Thăm tù miễn phí. Nếu bị giam, lắc đôi, nộp 50.000 ₫ hoặc dùng thẻ ra tù.",
     park: "Đỗ miễn phí, ví được nghỉ.",
     jail: "Vào tù ngay, không lĩnh lương.",
     chance: "Rút tự động 1 lá Cơ Hội.",
@@ -260,21 +318,70 @@ function Detail({
       )}
       {t.id === g.players.find((p) => p.id === me)?.pos &&
         legal(g, me, "buy") && (
-          <button onClick={() => doAction("buy")}>Mua ngay −{t.price}</button>
+          <button onClick={() => doAction("buy")}>
+            Mua ngay −{money(t.price!)}
+          </button>
         )}
     </>
   );
 }
 
+function MapFilm({
+  theme,
+  environment,
+}: {
+  theme: string;
+  environment: boolean;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const source = assetBase + "/film/maps/" + theme;
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const sync = () => {
+      if (document.hidden || !environment) video.pause();
+      else
+        void video.play().catch(() => {
+          // The poster stays visible when autoplay is blocked.
+        });
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      video.pause();
+    };
+  }, [environment]);
+  return (
+    <video
+      aria-hidden="true"
+      ref={ref}
+      className="map-film"
+      muted
+      playsInline
+      loop
+      disablePictureInPicture
+      poster={source + ".jpg"}
+      src={source + ".mp4"}
+      preload={environment ? "auto" : "none"}
+    />
+  );
+}
+
 export default function Board(props: Props) {
   const { g, me, send, now, theme = "dalat" } = props;
+  const left = Math.max(0, Math.ceil(((g.endsAt ?? now) - now) / 1000));
   const display = useDisplay(!!props.demo);
   const arrest = useArrest(g, display);
   const prior = useRef(g);
+  useEffect(() => stopVoice, []);
   useEffect(() => {
     const stepSeconds = display.reduced ? 0 : display.mode ? 0.15 : 0.075;
-    for (const { cue, at } of gameCues(prior.current, g, me, stepSeconds))
+    for (const { cue, at } of gameCues(prior.current, g, me, stepSeconds)) {
       effect(cue, at);
+      if (cue === "dice" && g.phase !== "finished") void announceDice(g.dice);
+    }
+    if (g.phase === "finished" || g.phase === "lobby") stopVoice();
     prior.current = g;
   }, [g, me, display.mode, display.reduced]);
   const tiles = themedTiles(theme);
@@ -289,16 +396,27 @@ export default function Board(props: Props) {
     | "jail"
     | null
   >(null);
+  const menu = useRef<HTMLDialogElement>(null);
   const settings = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<{ id: string; pos: number } | null>(null);
   const [zoom, setZoom] = useState(false);
   const [dismissed, setDismissed] = useState<number>();
   const move = g.move;
+  const skin = diceSkin(g);
+  const lane = !display.mode
+    ? tiles.map((t) => {
+        const point = flatPoint(t.id, display.spin.yaw, g.shape);
+        return [point.left, point.top].map(
+          (n) => 50 + (parseFloat(n) - 50) * laneRadius,
+        );
+      })
+    : [];
   const card = g.card;
   const lastMove = useRef(move?.seq);
   useEffect(() => {
     if (view !== null) {
+      menu.current?.close();
       settings.current?.close();
       dialog.current?.showModal();
     } else dialog.current?.close();
@@ -340,10 +458,10 @@ export default function Board(props: Props) {
   const tile = tiles[active.pos];
   const phaseText = {
     roll: active.jail !== null ? "Lắc đôi để ra tù" : "Chờ đổ xúc xắc",
-    buy: tile.name + " · " + tile.price + " 🪙",
+    buy: tile.name + " · " + money(tile.price ?? 0),
     end: active.jail !== null ? "Đang bị giam" : "Dừng tại " + tile.name,
-    debt: "Còn nợ " + g.debt?.amount + " · Bán nhà hoặc thế chấp",
-    auction: "Đấu giá · " + (g.auction?.bid ?? 0) + " xu",
+    debt: "Còn nợ " + money(g.debt?.amount ?? 0) + " · Bán nhà hoặc thế chấp",
+    auction: "Đấu giá · " + money(g.auction?.bid ?? 0),
     lobby: "",
   };
   const action = (a: Action, label: string, secondary = false) => (
@@ -368,7 +486,7 @@ export default function Board(props: Props) {
       (entry) =>
         !entry.startsWith("Đến lượt ") && !entry.startsWith("Lượt thưởng của "),
     )
-    .slice(-2)
+    .slice(-1)
     .reverse();
   const controls = (
     <div className="bp-controls" data-mine={mine} data-urgent={secs <= 10}>
@@ -445,15 +563,159 @@ export default function Board(props: Props) {
       <strong>{effectText(card.value.effect)}</strong>
     </button>
   );
+  const arena = (
+    <>
+      <svg
+        className="arena-floor"
+        viewBox="0 0 1000 700"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="runway" x2="0" y2="1">
+            <stop stopColor="var(--ramp)" />
+            <stop offset="1" stopColor="var(--rim)" />
+          </linearGradient>
+          <radialGradient id="podium">
+            <stop stopColor="var(--rim)" />
+            <stop offset=".94" stopColor="var(--rim)" />
+            <stop offset="1" stopColor="var(--ramp)" />
+          </radialGradient>
+        </defs>
+        <g stroke="#fff6dc" strokeWidth="3" fill="url(#runway)">
+          <path d="M-640 -342L1640 888V1060L-640 -170Z" />
+          <path d="M1640 -342L-640 888V1060L1640 -170Z" />
+          <ellipse
+            cx="500"
+            cy="372"
+            rx="488"
+            ry="285"
+            fill="var(--skirt)"
+            stroke="none"
+          />
+          <ellipse cx="500" cy="354" rx="488" ry="285" fill="url(#podium)" />
+          <ellipse
+            cx="500"
+            cy="354"
+            rx="478"
+            ry="276"
+            fill="none"
+            strokeOpacity=".55"
+          />
+        </g>
+      </svg>
+      <div className="corner-cast">
+        {g.players.map((p) => (
+          <PlayerPanel flat={!display.mode} key={p.id} p={p} g={g} me={me} />
+        ))}
+      </div>
+    </>
+  );
   return (
     <main
       className={"bp-game" + (display.mode ? " three-game" : "")}
       data-theme={theme}
       data-shape={g.shape ?? "diamond"}
     >
-      <section>
+      <MapFilm key={theme} theme={theme} environment={display.environment} />
+      <dialog
+        className="arena-menu"
+        ref={menu}
+        aria-label="Menu ván chơi"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) menu.current?.close();
+        }}
+      >
+        <div className="menu-content">
+          <header>
+            <div className="match-code">
+              <MapPin size={16} /> Phòng {g.code}
+            </div>
+            {g.endsAt && (
+              <div className="club-info" role="timer">
+                Còn {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+              </div>
+            )}
+
+            <button
+              className="menu-dismiss"
+              aria-label="Đóng menu"
+              onClick={() => menu.current?.close()}
+            >
+              <X size={19} />
+            </button>
+          </header>
+          <div
+            className="match-tools"
+            onClickCapture={(e) => {
+              if (
+                e.currentTarget.contains(e.target as Node) &&
+                (e.target as Element).closest("button")
+              )
+                menu.current?.close();
+            }}
+          >
+            {props.chat}
+            <button onClick={() => setView("assets")}>
+              <Wallet />
+              Tài sản
+            </button>
+            <button onClick={() => setView("log")}>
+              <ScrollText />
+              Nhật ký
+            </button>
+            <button aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
+              {zoom ? <Minimize2 /> : <Maximize2 />}
+              {zoom ? "Thu nhỏ" : "Phóng to"}
+            </button>
+            <button
+              onClick={() => settings.current?.showModal()}
+              aria-haspopup="dialog"
+            >
+              <Settings />
+              Cài đặt
+            </button>
+            {canSurrender && (
+              <button
+                className="surrender"
+                aria-haspopup="dialog"
+                onClick={() => setView("surrender")}
+              >
+                <Flag aria-hidden />
+                Đầu hàng
+              </button>
+            )}
+          </div>
+          {display.failure && (
+            <small role="alert">Không tải được 3D, đã chuyển sang 2D.</small>
+          )}
+          <div className="match-feed">
+            <strong>
+              <Radio size={17} />
+              <span>Diễn biến</span>
+            </strong>
+            <div aria-live="polite" aria-atomic="true">
+              {events.map((entry, i) => (
+                <p key={entry + i}>{localLog(entry, tiles)}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </dialog>
+      <section className="arena-play">
+        <button
+          type="button"
+          className="menu-toggle"
+          aria-label="Mở menu ván chơi"
+          aria-haspopup="dialog"
+          title="Menu ván chơi"
+          onClick={() => menu.current?.showModal()}
+        >
+          <Menu size={22} strokeWidth={2.6} />
+        </button>
         {display.mode ? (
           <TableView
+            arena={arena}
             preview={props.preview}
             g={g}
             tiles={tiles}
@@ -493,6 +755,51 @@ export default function Board(props: Props) {
                   rotate: -display.spin.yaw + "rad",
                 }}
               />
+              {arena}
+              <svg
+                className="inner-ring"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                fill="none"
+              >
+                <polygon
+                  points={lane.join(" ")}
+                  stroke="#ffc964"
+                  strokeWidth="5.5"
+                />
+                <polygon
+                  points={lane.join(" ")}
+                  stroke="#ffefce"
+                  strokeWidth="5"
+                />
+                {lane.map(([x, y], i) => (
+                  <circle key={i} cx={x} cy={y} r=".52" fill="#b5794b" />
+                ))}
+              </svg>
+              {lane.map(([x, y], id) => (
+                <div
+                  className="tokens lane-chips"
+                  key={id}
+                  style={{ left: x + "%", top: y + "%" }}
+                >
+                  {g.players
+                    .filter(
+                      (p) =>
+                        !p.rank &&
+                        (step?.id === p.id ? step.pos : p.pos) === id,
+                    )
+                    .map((p) => (
+                      <i
+                        key={p.id}
+                        style={tint(p)}
+                        title={p.name}
+                        className={p.id === g.turn ? "current-token" : ""}
+                      >
+                        {avatar(p)}
+                      </i>
+                    ))}
+                </div>
+              ))}
               {tiles.map((t) => {
                 const item = g.properties[t.id];
                 const owner = g.players.find((p) => p.id === item?.owner);
@@ -541,7 +848,17 @@ export default function Board(props: Props) {
                         "🔒"
                       ) : item?.level ? (
                         <em className="plot-level">
-                          {item.level === 5 ? <Hotel /> : <House />}
+                          {owner?.look?.house ? (
+                            <u
+                              className={
+                                "house-sample fig-" + (owner.look.house - 1)
+                              }
+                            />
+                          ) : item.level === 5 ? (
+                            <Hotel />
+                          ) : (
+                            <House />
+                          )}
                           {item.level === 5 ? "★" : item.level}
                         </em>
                       ) : (
@@ -551,25 +868,14 @@ export default function Board(props: Props) {
                     <TileArt theme={theme} tile={t} />
                     <b>{t.name}</b>
                     <small>
-                      {t.price ??
-                        (t.tax
-                          ? "−" + t.tax
+                      {t.price
+                        ? t.price + "K"
+                        : t.tax
+                          ? "−" + t.tax + "K"
                           : t.kind === "start"
-                            ? "+" + config.salary
-                            : "")}
+                            ? "+" + config.salary + "K"
+                            : ""}
                     </small>
-                    <div className="tokens">
-                      {here.map((p) => (
-                        <i
-                          key={p.id}
-                          style={tint(p)}
-                          title={p.name}
-                          className={p.id === g.turn ? "current-token" : ""}
-                        >
-                          {avatar(p)}
-                        </i>
-                      ))}
-                    </div>
                   </button>
                 );
               })}
@@ -590,7 +896,16 @@ export default function Board(props: Props) {
                     <Lightbulb aria-hidden="true" />
                     <b>CƠ HỘI</b>
                   </div>
-                  <div key={move?.seq} className="bp-dice">
+                  <div
+                    key={move?.seq}
+                    className={"bp-dice" + (skin ? " custom" : "")}
+                    style={
+                      {
+                        "--shell": diceStyles[skin][0],
+                        "--pip": diceStyles[skin][1],
+                      } as CSSProperties
+                    }
+                  >
                     <Die n={g.dice[0] || 1} />
                     <Die n={g.dice[1] || 1} />
                   </div>
@@ -607,63 +922,7 @@ export default function Board(props: Props) {
         )}
         {controls}
       </section>
-      <aside className="match-rail">
-        <div className="match-code">
-          <MapPin size={16} /> Phòng {g.code}
-          <span>{g.players.length} người</span>
-        </div>
-        <div className="bp-panels">
-          {g.players.map((p) => (
-            <PlayerPanel key={p.id} p={p} g={g} me={me} />
-          ))}
-        </div>
-        <footer className="match-tools">
-          <button onClick={() => setView("assets")}>
-            <Wallet />
-            Tài sản
-          </button>
-          <button onClick={() => setView("log")}>
-            <ScrollText />
-            Nhật ký
-          </button>
-          <button aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
-            {zoom ? <Minimize2 /> : <Maximize2 />}
-            {zoom ? "Thu nhỏ" : "Phóng to"}
-          </button>
-          <button
-            onClick={() => settings.current?.showModal()}
-            aria-haspopup="dialog"
-          >
-            <Settings />
-            Cài đặt
-          </button>
-          {canSurrender && (
-            <button
-              className="surrender"
-              aria-haspopup="dialog"
-              onClick={() => setView("surrender")}
-            >
-              <Flag aria-hidden />
-              Đầu hàng
-            </button>
-          )}
-        </footer>
-        {display.failure && (
-          <small role="alert">Không tải được 3D, đã chuyển sang 2D.</small>
-        )}
-        <div className="match-feed">
-          <strong>
-            <Radio size={17} />
-            Diễn biến
-          </strong>
-          <div aria-live="polite" aria-atomic="true">
-            {events.map((entry, i) => (
-              <p key={entry + i}>{localLog(entry, tiles)}</p>
-            ))}
-          </div>
-        </div>
-        {props.demo}
-      </aside>
+      {props.demo}
       <dialog
         className="match-settings"
         ref={settings}
@@ -741,8 +1000,8 @@ export default function Board(props: Props) {
           <>
             <h2>Ra tù</h2>
             <p className="jail-info">
-              Bạn có {active.cash} xu và {active.freeCards ?? 0} thẻ ra tù. Sau
-              khi trả tiền hoặc dùng thẻ, bạn vẫn được đổ xúc xắc.
+              Bạn có {money(active.cash)} và {active.freeCards ?? 0} thẻ ra tù.
+              Sau khi trả tiền hoặc dùng thẻ, bạn vẫn được đổ xúc xắc.
             </p>
             <footer>
               {(["bail", "useCard"] as const).map((a) => (
@@ -754,7 +1013,7 @@ export default function Board(props: Props) {
                     setView(null);
                   }}
                 >
-                  {a === "bail" ? "Nộp 50 xu" : "Dùng thẻ"}
+                  {a === "bail" ? "Nộp 50.000 ₫" : "Dùng thẻ"}
                 </button>
               ))}
             </footer>
@@ -788,7 +1047,7 @@ export default function Board(props: Props) {
             {g.players.map((p) => (
               <section key={p.id}>
                 <h3>
-                  {avatar(p)} {p.name} · {money(worth(g, p.id))} 🪙
+                  {avatar(p)} {p.name} · {money(worth(g, p.id))}
                 </h3>
                 {ownersTiles(g, p.id).map((t) => (
                   <button

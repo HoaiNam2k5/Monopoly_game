@@ -98,6 +98,14 @@ export function Mixer({
           </label>
         );
       })}
+      <label>
+        Đọc điểm xúc xắc
+        <input
+          type="checkbox"
+          checked={volume.narrator}
+          onChange={(e) => update({ narrator: e.target.checked })}
+        />
+      </label>
       <button onClick={() => update({ muted: !volume.muted })}>
         {volume.muted ? <VolumeX /> : <Volume2 />}
         {volume.muted ? "Bật âm" : "Tắt âm"}

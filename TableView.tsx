@@ -154,6 +154,7 @@ type Props = {
   view: number | null;
   select: (id: number) => void;
   display: ReturnType<typeof useDisplay>;
+  arena: ReactNode;
   children: ReactNode;
   zoom: boolean;
 };
@@ -166,6 +167,7 @@ export function TableView({
   view,
   select,
   display,
+  arena,
   children,
   zoom,
 }: Props) {
@@ -326,12 +328,13 @@ export function TableView({
               <strong className="tile-caption">
                 <b>{t.name}</b>
                 <small>
-                  {t.price ??
-                    (t.tax
-                      ? "−" + t.tax
+                  {t.price
+                    ? t.price + "K"
+                    : t.tax
+                      ? "−" + t.tax + "K"
                       : t.kind === "start"
-                        ? "+" + config.salary
-                        : "")}
+                        ? "+" + config.salary + "K"
+                        : ""}
                 </small>
               </strong>
               {owner && (
@@ -373,6 +376,7 @@ export function TableView({
             {i ? "KHÍ VẬN" : "CƠ HỘI"}
           </div>
         ))}
+        {arena}
         <div className="stage-hud">{children}</div>
       </div>
     </div>

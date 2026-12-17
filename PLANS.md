@@ -151,3 +151,23 @@ Chỉ sửa và chạy Git trong D:/Monopoly_game, không repo liên quan. Sao l
 ## Trailer Full HD và chuyển động mặc định
 Chỉ ghi và chạy Git tại D:/Monopoly_game. Không kho liên quan. Render lại, bỏ lựa chọn giảm chuyển động, thử trên trình duyệt và 3D.
 Đã xuất 1080p 30 fps từ khung hình 1440p. Bỏ thiết lập giảm chuyển động. Build, test:3d và test:browser 4 phiên đạt. Đã xem so sánh ảnh cận. Bản cục bộ.
+## Anime trên bàn cờ
+Chỉ sửa và chạy Git D:/Monopoly_game. Không kho liên quan. Dùng chung đầu và shader với trailer, bảo toàn khớp và ảnh ghép, thử các góc máy và chế độ 2D.
+Đã xuất 4 chibi anime và ảnh 2D cho 8 nhân vật. Đã kiểm tra 38 GLB, build, 4 phiên trình duyệt, WebGL 4 map, ảnh ghép và góc nhìn. Chưa phát hành.
+## Phim nền cho bốn bàn cờ
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Vẽ và dựng vòng lặp riêng cho từng map, tích hợp dưới bàn cờ, kiểm tra 2D và 3D.
+Đã xuất và kiểm tra lặp 4 MP4 Full HD 12 giây, ảnh bìa và 16 ảnh chọn map. Build, test:3d và test:browser đạt. Chưa triển khai.
+## Tiện ích sảnh và ván
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Cấu hình vốn và giờ, chat, thành tích và xếp hạng. Kiểm thử phân quyền, hết giờ, kết quả và giao diện.
+Đổi cách hiển thị và nhập tiền theo VNĐ, mỗi đơn vị dữ liệu tương ứng 1.000 ₫. Không thay đổi số dư đã lưu.
+Giọng nam tổng hợp tiếng Việt sau khi lắc, dùng tệp âm thanh riêng theo tổng điểm, âm lượng hiệu ứng và công tắc đọc điểm.
+Đã làm chat, top 20, thành tích, thời lượng và vốn, VNĐ, 11 câu đọc điểm. 46/46, build, test:3d và bốn phiên web đạt. Kiểm tra nhạc trên trình duyệt dùng chế độ cho phép tự phát và mô phỏng chặn. Chưa phát hành.
+## Tủ đồ và bàn cờ bốn góc
+Chỉ sửa và chạy Git D:/Monopoly_game. Không kho liên quan. Đồng bộ trang phục theo tài khoản và nhân vật. Thêm hình đại diện 4 góc, đường quân phía trong, kiểm tra đủ kiểu bàn.
+Đã hoàn thành tủ đồ, lựa chọn giới tính, mẫu xúc xắc, nhà và đường đi trong bàn. 47/47 test, 54 GLB, build, 4 trình duyệt và WebGL đạt. Chưa phát hành.
+## Sàn đấu theo web mẫu — D:/Monopoly_game duy nhất, không kho liên quan. Bục tròn, bốn lối ra, số dư tại chỗ, kiểm tra 2D/3D và phòng chơi.
+Đã đối chiếu ván trên web. Hoàn thành bục, lối dẫn và bảng tại góc. WebGL và 4 trình duyệt đạt, đã xem ảnh trên desktop và kích thước mobile.
+## Sân toàn chiều rộng, chibi 3D bốn góc. Chỉ đọc, ghi và chạy Git trong D:/Monopoly_game, không kho liên quan. Kiểm tra HUD, ảnh tùy chỉnh, bóng và chuyển động, mobile và 2D.
+Hoàn tất bỏ cột phải và thanh điều khiển thích ứng. Dùng chung GLB cho góc và quân cờ trong một Canvas. 47/47, kiểm tra WebGL trực tiếp 4 góc, 4 phiên trình duyệt, kiểm tra màn hình nhỏ bằng mô phỏng và build đạt. Chưa phát hành.
+## Phát hành sân tối giản. Chỉ dùng Git và ghi trong D:/Monopoly_game, không kho liên quan. Đồng bộ media gh-pages, bổ sung currency.ts trong Docker, kiểm tra gói chạy, đẩy main và xác minh Railway.
+Đã phát hành 5a27d26 lên gh-pages, kiểm tra nội dung và CORS 105/105 tệp. Build VITE_ASSET_BASE và thử bộ tệp server Node 24 từ Dockerfile đạt API, tài nguyên, Socket.IO. Bộ kiểm thử 47/47, WebGL và bốn trình duyệt đạt.

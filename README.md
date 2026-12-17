@@ -86,7 +86,7 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 ## Luật và dữ liệu
 
-Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Mỗi người có 1.500, mỗi lượt 45 giây. Mua đất để thu tiền thuê, đủ nhóm mới xây đều, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Mở sổ để nâng cấp khách sạn. Có thể trao đổi trong lượt và đấu giá 20 giây khi bỏ mua.
+Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Vốn mặc định 1.500.000 ₫, mỗi lượt 45 giây. Chủ phòng có thể chọn vốn và giới hạn tổng thời gian ván. Thành tích ván không có bot được ghi vào bảng SQLite `match_scores` cùng giao dịch lưu kết quả. Tin nhắn phòng được giữ tạm trong bộ nhớ. Mua đất để thu tiền thuê, đủ nhóm mới xây đều, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Mở sổ để nâng cấp khách sạn. Có thể trao đổi trong lượt và đấu giá 20 giây khi bỏ mua.
 
 [Thông số](data.ts) bao gồm 40 ô, bảng thuê, giá xây và thẻ. Hai mức thuế là 200 và 100 xu. Không giới hạn vòng. Đừng đổi dữ liệu hoặc luật giữa ván.
 
@@ -147,3 +147,21 @@ Cảnh tranh đất dài 16 giây, lặp ở màn hình đăng nhập, tạo ph�
 Bốn nhân vật và phố đèn lồng nằm trong `film/Festival.blend`. Để tạo lại tệp này và các GLB trong `film/assets` từ mã nguồn, chạy `blender -b --factory-startup --python-exit-code 1 -P film/festival.py` bằng Blender 5.3.1. Sao lưu trước nếu đã chỉnh tay. Máy quay, chuyển động, ánh sáng và hiệu ứng mặt nước được dựng trong Three.js ở bước xuất phim.
 
 Chạy `node film/render.mjs preview` để xem các khung hình. Chạy `node film/render.mjs` để dựng lại MP4 và ảnh bìa từ mô hình GLB bằng Three.js và Playwright. Cần FFmpeg có libx264 trong PATH hoặc đặt biến FFMPEG tới tệp thực thi. Video nằm trong public/film và được phục vụ cùng ứng dụng.
+
+### Nhân vật anime
+
+Chạy `blender -b --factory-startup --python-exit-code 1 -P blender/figures.py`, lặp lại lệnh Blender với đuôi `-- male` và `-- female`, sau đó chạy `npm run assets:check` và `node film/render.mjs portraits` để tạo lại mô hình, thông tin GLB và ảnh 2D có nền trong suốt. Bốn nhân vật đầu dùng chung hàm `anime_head` với trailer. Cả tám dùng chung vật liệu trong `pawnStyle.ts`.
+
+### Video nền trong ván
+
+Mỗi map phát một video 1920 × 1080, 24 hình/giây, dài 12 giây, không tiếng. Video dừng khi ẩn tab hoặc tắt hiệu ứng môi trường. Ảnh bìa hiện trong lúc tải. Chạy `node film/maps.mjs preview` để xem ảnh, `node film/maps.mjs` để xuất tất cả hoặc `node film/maps.mjs hoian` để xuất riêng Hội An. Cần Playwright, trình duyệt và FFmpeg như khi xuất trailer. Nguồn vẽ nằm trong `film/worlds.js`.
+
+### Đọc điểm xúc xắc
+
+Trong phần Âm thanh, bật hoặc tắt **Đọc điểm xúc xắc**. Giọng nam tổng hợp Nam Minh đọc tổng hai viên theo âm lượng hiệu ứng. Tệp MP3 từ 2 đến 12 nằm trong `public/voice`. Game phát tệp có sẵn, không gửi dữ liệu người chơi đi tổng hợp giọng. Khi muốn tạo lại tệp bị thiếu, chạy `python film/dice_voice.py` với gói `edge-tts` và kết nối mạng.
+
+## Tủ đồ trong phòng chờ
+
+Chọn nhân vật, mở **Tủ đồ**, chọn giới tính, trang phục, xúc xắc và nhà rồi bấm **Lưu**. Sau khi đổi đồ cần bấm **Sẵn sàng** lại. Máy chủ lưu lựa chọn vào bảng SQLite `wardrobe` theo tài khoản và nhân vật. Kiểu nhà **Theo map** tự đổi theo bản đồ. Bốn kiểu còn lại giữ nguyên kiến trúc đã chọn và dùng màu chủ đất.
+
+Bàn chơi dùng chung một khung WebGL cho các nhân vật 3D ở bốn góc và các quân đang di chuyển. Mỗi nhân vật ở góc dùng cùng trang phục, khuôn mặt và hoạt ảnh phản ứng với quân cờ của người chơi. Chế độ 2D dùng ảnh nền trong suốt. Bấm nút ☰ cạnh sân để xem mã phòng, thời gian còn lại, tin nhắn, tài sản, nhật ký, phóng to, cài đặt và đầu hàng. Trên màn hình hẹp, nút này nằm cạnh phần thao tác theo lượt. Bảng tên tại mỗi góc hiển thị số dư và số tài sản. Nền vàng đánh dấu lượt hiện tại. Quân nhỏ trên đường phía trong chỉ ô đang đứng ở cả hai chế độ 2D và 3D. Khi xoay bàn, nhân vật lớn vẫn giữ góc của mình. Các lựa chọn chỉ thay đổi hình ảnh.

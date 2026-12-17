@@ -1,3 +1,4 @@
+import { vnd } from "./currency";
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, BookOpen, Star } from "lucide-react";
 import { TileArt } from "./TileArt";
@@ -52,7 +53,7 @@ export function Deed({ g, t, theme }: Props & { t: Tile }) {
           <TileArt theme={theme} tile={t} />
           <div>
             <h2>{t.name}</h2>
-            <strong>Giá mua {t.price} xu</strong>
+            <strong>Giá mua {vnd(t.price!)}</strong>
             {t.group !== undefined && <div>Nhóm {t.group + 1}</div>}
           </div>
         </div>
@@ -70,7 +71,7 @@ export function Deed({ g, t, theme }: Props & { t: Tile }) {
           <thead>
             <tr>
               <th>{land ? "Công trình" : "Số lượng sở hữu"}</th>
-              <th>{utility ? "Thuê theo xúc xắc" : "Tiền thuê (xu)"}</th>
+              <th>{utility ? "Thuê theo xúc xắc" : "Tiền thuê (VNĐ)"}</th>
             </tr>
           </thead>
           <tbody>
@@ -82,20 +83,20 @@ export function Deed({ g, t, theme }: Props & { t: Tile }) {
                   )}
                   {labels[i]}
                 </th>
-                <td>{utility ? value + " × tổng điểm" : value}</td>
+                <td>{utility ? vnd(value) + " × tổng điểm" : vnd(value)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         {t.build && (
           <div className="deed-build">
-            Xây nhà hoặc nâng thành khách sạn · {t.build} xu/cấp
+            Xây nhà hoặc nâng thành khách sạn · {vnd(t.build)}/cấp
           </div>
         )}
         <div className="deed-loan">
-          Thế chấp {t.mortgage} xu{" "}
+          Thế chấp {vnd(t.mortgage!)}{" "}
           <Star size={11} fill="currentColor" aria-hidden /> Chuộc{" "}
-          {redeemCost(t)} xu
+          {vnd(redeemCost(t))}
         </div>
       </div>
     </article>

@@ -198,11 +198,13 @@ export function Account({
 }
 export function Characters({
   selected,
+  look,
   face,
   choose,
   taken,
 }: {
   selected: number;
+  look?: import("./shared").Look;
   face?: string;
   choose: (i: number) => void;
   taken: number[];
@@ -218,7 +220,11 @@ export function Characters({
           disabled={taken.includes(i)}
           onClick={() => choose(i)}
         >
-          {avatar({ piece: i, face: selected === i ? face : undefined })}
+          {avatar({
+            piece: i,
+            look: selected === i ? look : undefined,
+            face: selected === i ? face : undefined,
+          })}
           <small>{taken.includes(i) ? "Đã có chủ" : n}</small>
           {selected === i && <Check size={16} />}
         </button>

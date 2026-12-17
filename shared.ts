@@ -14,7 +14,14 @@ export const worlds = [
 // Fixed-size RGBA pixels only. Never pass uploaded file formats to other clients.
 export const faceSize = 96;
 export const faceEncodedLength = ((faceSize * faceSize * 4) / 3) * 4;
+export type Look = {
+  gender: "default" | "male" | "female";
+  outfit: number;
+  dice: number;
+  house: number;
+};
 export type Player = {
+  look?: Look;
   bot?: boolean;
   face?: string; // client-only preview URL
   id: string;
@@ -66,7 +73,20 @@ export type Tile = {
   mortgage?: number;
   tax?: number;
 };
+export const stakes = [1000, 1500, 2000, 3000, 5000];
+export const limits = [0, 20, 30, 60];
+export type ChatLine = {
+  id: string;
+  name: string;
+  text: string;
+  sender: string;
+};
+export type Score = { name: string; played: number; wins: number };
 export type State = {
+  capital?: number;
+  minutes?: number;
+  endsAt?: number;
+  timedOut?: boolean;
   world?: string;
   shape?: BoardShape;
   code: string;
@@ -127,11 +147,13 @@ export type Action =
   | "ready"
   | "color"
   | "piece"
+  | "dress"
   | "start"
   | "surrender"
   | "leave"
   | "reset";
 export type Command = {
+  look?: Look;
   id: string;
   version: number;
   action: Action;
@@ -140,6 +162,8 @@ export type Command = {
   offer?: Offer;
 };
 export type Reply = {
+  chat?: ChatLine[];
+  standings?: { mine: Score; top: Score[] };
   invalidSession?: boolean;
   authRequired?: boolean;
   occupied?: number[];

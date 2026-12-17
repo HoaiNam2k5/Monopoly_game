@@ -1,6 +1,9 @@
+import { Wardrobe } from "./Wardrobe";
+import { vnd } from "./currency";
 import { AlbumProvider } from "./Album";
 import { SkyCover } from "./SkyCover";
-import { canStart } from "./shared";
+import { Chat, Standings } from "./Club";
+import { canStart, stakes, limits, type ChatLine } from "./shared";
 import { assetBase } from "./assetBase";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -40,6 +43,9 @@ const room = () =>
 import { Mixer } from "./Mixer";
 import { sound } from "./audio";
 function App() {
+  const [lines, setLines] = useState<ChatLine[]>([]);
+  const [capital, setCapital] = useState(1500),
+    [minutes, setMinutes] = useState(0);
   const [faces, setFaces] = useState<Record<string, string>>({});
   const [state, set] = useState<State>(),
     [me, identify] = useState(""),
@@ -89,6 +95,7 @@ function App() {
     identify("");
     name(null);
     setFaces({});
+    setLines([]);
     lock(false);
     replace(false);
   }
@@ -114,6 +121,8 @@ function App() {
         token,
         expectedName: nick,
         shape: code ? undefined : shape,
+        capital: code ? undefined : capital,
+        minutes: code ? undefined : minutes,
         world: code ? undefined : preferred.id,
       },
       (err: Error, r: Reply) => {
@@ -149,7 +158,7 @@ function App() {
   function send(
     action: Action,
     index?: number,
-    details?: Pick<Command, "offer" | "amount">,
+    details?: Pick<Command, "offer" | "amount" | "look">,
   ) {
     if (!g || busy || !socket.connected || replaced) return;
     lock(true);
@@ -229,6 +238,10 @@ function App() {
       .on("disconnect", () => connect(false))
       .on("authRequired", signOut)
       .on("state", sync)
+      .on("chatHistory", setLines)
+      .on("chatLine", (_code: string, line: ChatLine) =>
+        setLines((old) => [...old.slice(-39), line]),
+      )
       .on("faces", (photos: Record<string, string>) => {
         setFaces(
           Object.fromEntries(
@@ -355,6 +368,7 @@ function App() {
             >
               <div className="identity">
                 <strong>{nick}</strong>
+                <Standings socket={socket} />
                 <button type="button" disabled={busy} onClick={logout}>
                   <LogOut size={16} /> Đăng xuất
                 </button>
@@ -413,6 +427,36 @@ function App() {
                       </button>
                     ))}
                   </fieldset>
+                  <div className="club-options">
+                    <div>
+                      Vốn mỗi người
+                      <select
+                        aria-label="Vốn mỗi người"
+                        value={capital}
+                        onChange={(e) => setCapital(Number(e.target.value))}
+                      >
+                        {stakes.map((n) => (
+                          <option key={n} value={n}>
+                            {vnd(n)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      Thời gian ván
+                      <select
+                        aria-label="Thời gian ván"
+                        value={minutes}
+                        onChange={(e) => setMinutes(Number(e.target.value))}
+                      >
+                        {limits.map((n) => (
+                          <option key={n} value={n}>
+                            {n ? n + " phút" : "Không giới hạn"}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </>
               )}
               {joining && (
@@ -485,6 +529,13 @@ function App() {
                 alt=""
               />
               {world.name} · {boardShapes[currentShape]}
+            </div>
+            <div className="club-info">
+              <span>
+                {vnd(g.capital ?? 1500)} ·{" "}
+                {g.minutes ? g.minutes + " phút" : "Không giới hạn"}
+              </span>
+              <Chat socket={socket} me={me} lines={lines} />
             </div>
             <div className="seats">
               {[0, 1, 2, 3].map((i) => {
@@ -570,6 +621,7 @@ function App() {
                   ? "Chọn nhân vật để sẵn sàng"
                   : "Nhân vật · " + names[player.piece]}
                 <Characters
+                  look={player.look}
                   face={player.face}
                   selected={player.piece}
                   choose={(i) => {
@@ -580,12 +632,20 @@ function App() {
                     .map((p) => p.piece)}
                 />
                 {player.piece >= 0 && (
-                  <FacePicker
-                    piece={player.piece}
-                    face={player.face}
-                    save={updateFace}
-                    disabled={busy || !online || replaced}
-                  />
+                  <>
+                    <Wardrobe
+                      key={player.piece}
+                      p={player}
+                      disabled={busy || !online || replaced}
+                      save={(look) => send("dress", undefined, { look })}
+                    />
+                    <FacePicker
+                      piece={player.piece}
+                      face={player.face}
+                      save={updateFace}
+                      disabled={busy || !online || replaced}
+                    />
+                  </>
                 )}
               </div>
             </div>
@@ -611,6 +671,7 @@ function App() {
       ) : player ? (
         <Board
           {...{ g, me, send, now }}
+          chat={<Chat socket={socket} me={me} lines={lines} />}
           theme={world.id}
           help={() => help.current?.showModal()}
         />

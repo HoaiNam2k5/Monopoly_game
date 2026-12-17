@@ -184,3 +184,5 @@ const faceRotations = [
 export function dieRotation(n: number) {
   return faceRotations[n - 1];
 }
+
+export const laneRadius = 0.77;

@@ -1,0 +1,164 @@
+.club {
+  width: min(420px, 94vw);
+  max-height: 88dvh;
+  padding: 18px;
+  color: #281735;
+  background: #fff9ec;
+  border: 3px solid #281735;
+  border-radius: 22px;
+  box-shadow: 0 6px #281735;
+  font-weight: 800;
+  overflow: auto;
+}
+.club::backdrop {
+  background: #1c0b38a8;
+}
+.club header,
+.club form,
+.club li,
+.club-button,
+.club-score,
+.club-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.club header {
+  font-size: 21px;
+  margin-bottom: 12px;
+  font-weight: 1000;
+}
+.club header button {
+  margin-left: auto;
+  background: #fff;
+}
+.club button,
+.club-button,
+.match-rail .club-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 14px;
+  border: 2px solid #281735;
+  padding: 6px 10px;
+  background: #ffe36e;
+  color: #281735;
+  box-shadow: 0 2px #281735;
+  font-size: 13px;
+  font-weight: 1000;
+  cursor: pointer;
+}
+.club-button i {
+  background: #e5265c;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.club strong {
+  overflow-wrap: anywhere;
+}
+.club-score {
+  justify-content: space-around;
+  text-align: center;
+  background: #39204f;
+  color: #fff;
+  border-radius: 16px;
+  padding: 10px;
+  margin: 10px 0;
+}
+.club-score b {
+  display: block;
+  font-size: 21px;
+  color: #ffdf67;
+}
+.club ol {
+  padding: 0;
+  margin-bottom: 0;
+}
+.club li {
+  border-bottom: 1px solid #27173922;
+  padding: 9px 5px;
+  font-size: 14px;
+}
+.club li span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.club li b {
+  min-width: 22px;
+  text-align: center;
+}
+.club-lines {
+  height: min(40dvh, 310px);
+  overflow: auto;
+  padding: 4px;
+  margin: 8px 0;
+}
+.club-lines div {
+  width: fit-content;
+  max-width: 88%;
+  background: #ebdfff;
+  border-radius: 14px;
+  padding: 7px 13px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.club-lines strong {
+  display: block;
+  color: #704a87;
+  font-size: 12px;
+}
+.club [data-me="true"] {
+  background: #ffe998;
+  margin-left: auto;
+}
+.club input,
+.club-options select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid #281735;
+  background: white;
+  color: #281735;
+  border-radius: 12px;
+  font: inherit;
+}
+.club-options > div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.club-options {
+  font-size: 13px;
+  font-weight: 900;
+  margin: 5px 0;
+}
+.club-options select {
+  padding: 5px;
+}
+.club-info {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 900;
+  margin: 6px 0;
+}
+.match-rail .club-button {
+  width: 100%;
+  gap: 6px;
+}
+.selection .identity .club-button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.selection .identity strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lobby .club-info {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}

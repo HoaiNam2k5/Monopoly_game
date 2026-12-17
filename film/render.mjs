@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+const portraits = process.argv.includes("portraits");
 const preview = process.argv.includes("preview"),
   fps = 30;
 const server = await createServer({
@@ -15,7 +16,9 @@ const server = await createServer({
         vite.middlewares.use("/shot", (_, r) => {
           r.setHeader("Content-Type", "text/html");
           r.end(
-            '<link rel="icon" href="data:,"><script type="module" src="/film/scene.js"></script>',
+            '<link rel="icon" href="data:,"><script type="module" src="/film/' +
+              (portraits ? "portraits" : "scene") +
+              '.js"></script>',
           );
         });
       },
@@ -44,7 +47,27 @@ try {
   await page.waitForFunction(() => window.frameReady);
   const frame = async (t) =>
     Buffer.from(await page.evaluate((t) => window.frameReady(t), t), "base64");
-  if (preview) {
+  if (portraits) {
+    await mkdir("public/art/looks", { recursive: true });
+    for (const gender of ["default", "male", "female"])
+      for (let outfit = 0; outfit < 4; outfit++)
+        for (let i = 0; i < 4; i++) {
+          if (gender === "default" && !outfit) {
+            await writeFile(
+              "public/art/" +
+                ["pawns", "chaos", "pawns-face", "chaos-face"][i] +
+                ".png",
+              await frame([i, gender, outfit]),
+            );
+            continue;
+          }
+          await writeFile(
+            "public/art/looks/" + gender + "-" + outfit + "-" + i + ".webp",
+            await frame([i, gender, outfit]),
+          );
+        }
+    await writeFile("public/art/looks/houses.webp", await frame(["houses"]));
+  } else if (preview) {
     for (const time of [
       0, 0.76, 1.38, 2.18, 2.95, 3.5, 4.2, 5.6, 6.9, 10.9, 14.9,
     ])

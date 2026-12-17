@@ -18,14 +18,15 @@ import {
   boardScale,
   tracks,
   dieRotation,
-  slot,
+  rotate,
+  laneRadius,
   frameWidth,
   frameHeight,
 } from "./layout";
 import type { Player, State } from "./shared";
 import { tiles } from "./data";
 import { houseGeometry } from "./houseGeometry";
-import { colors } from "./ui";
+import { colors, houses, diceStyles, diceSkin } from "./ui";
 import Effects from "./Effects";
 import cfg from "./blender/config.json";
 import {
@@ -33,6 +34,7 @@ import {
   type PreviewReaction,
   type Reaction,
 } from "./pawnReaction";
+import { cel } from "./pawnStyle";
 import { bindPawn, duration } from "./pawnPose";
 export type Quality = "low" | "medium" | "high";
 type SceneProps = {
@@ -61,18 +63,25 @@ function Camera({ tilt }: { tilt: number }) {
   }, [cam, tilt, width]);
   return null;
 }
-function Model({ name }: { name: string }) {
+
+const dieMaterials = diceStyles.map((pair) =>
+  pair.map((color) => new T.MeshStandardMaterial({ color, roughness: 0.37 })),
+);
+function Model({ name, skin = 0 }: { name: string; skin?: number }) {
   const { scene } = useGLTF(path(name));
   const obj = useMemo(() => {
     const copy = scene.clone();
     copy.traverse((child) => {
       if (child instanceof T.Mesh) {
+        if (skin)
+          child.material =
+            dieMaterials[skin][/porcelain/i.test(child.material.name) ? 0 : 1];
         child.receiveShadow = true;
         child.castShadow = name !== "plinth";
       }
     });
     return copy;
-  }, [scene, name]);
+  }, [scene, name, skin]);
   return <primitive object={obj} dispose={null} />;
 }
 function Building({
@@ -178,6 +187,57 @@ const Plinth = memo(function Plinth({
     </>
   );
 });
+
+const Lane = memo(function Lane({ shape }: { shape: BoardShape }) {
+  const geometry = useMemo(() => {
+    const { anchors } = tracks[shape];
+    const vertices: number[] = [],
+      colors: number[] = [];
+    anchors.forEach((a, i) => {
+      const next = anchors[(i + 1) % anchors.length];
+      function strip(
+        inner: number,
+        outer: number,
+        start: number,
+        end: number,
+        paint: string,
+      ) {
+        const color = new T.Color(paint);
+        for (const [t, r] of [
+          [start, inner],
+          [start, outer],
+          [end, outer],
+          [start, inner],
+          [end, outer],
+          [end, inner],
+        ]) {
+          vertices.push(
+            (a.x + (next.x - a.x) * t) * r,
+            0.012,
+            (a.z + (next.z - a.z) * t) * r,
+          );
+          colors.push(color.r, color.g, color.b);
+        }
+      }
+      const low = laneRadius - 0.083,
+        high = laneRadius + 0.083;
+      strip(low - 0.012, low, 0, 1, "#ffe398");
+      strip(high, high + 0.012, 0, 1, "#ffca67");
+      strip(low, high, 0, 0.48, i % 2 ? "#fff2db" : "#ffdfba");
+      strip(low, high, 0.52, 1, i % 2 ? "#ffdfba" : "#fff2db");
+      strip(low, high, 0.48, 0.52, "#ddac74");
+    });
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    return geo;
+  }, [shape]);
+  return (
+    <mesh geometry={geometry}>
+      <meshBasicMaterial vertexColors side={T.DoubleSide} />
+    </mesh>
+  );
+});
 function streetGeometry(shape: BoardShape) {
   const { anchors } = tracks[shape];
   const ranges: number[] = [];
@@ -267,27 +327,22 @@ function Foot({ color, size }: { color: string; size: number }) {
 function residents(g: State, i: number) {
   return g.players.filter((p) => !p.rank && p.pos === i);
 }
-function Pawn({
-  yaw,
-  p,
-  g,
-  reduced,
-  preview,
-}: {
-  yaw: number;
-  p: Player;
-  g: State;
-  reduced: boolean;
-  preview?: PreviewReaction;
-}) {
-  const { scene, animations } = useGLTF(path("pawn" + p.piece));
+function usePawnModel(p: Player, reduced: boolean, onStage = false) {
+  const { scene, animations } = useGLTF(
+    path(
+      "pawn" +
+        p.piece +
+        (p.look && p.look.gender !== "default" ? p.look.gender : ""),
+    ),
+  );
   const model = useMemo(() => {
     const copy = scene.clone();
     copy.traverse((o) => {
-      if (o instanceof T.Mesh) o.castShadow = true;
+      if (o instanceof T.Mesh) o.castShadow = !onStage;
     });
+    cel(copy, p.look?.outfit);
     return copy;
-  }, [scene]);
+  }, [scene, p.look?.outfit, onStage]);
   const { actor, pose } = useMemo(() => bindPawn(model), [model]);
   useLayoutEffect(() => {
     if (!p.face) return;
@@ -313,7 +368,7 @@ function Pawn({
       }),
     );
     // Local depth just in front of each model's nose or beak.
-    const depth = [0.32, 0.322, 0.325, 0.32, 0.366, 0.401, 0.317, 0.314][
+    const depth = [0.297, 0.297, 0.297, 0.297, 0.366, 0.401, 0.317, 0.314][
       p.piece
     ];
     portrait.position.set(0, p.piece === 6 ? 0.005 : -0.04, depth);
@@ -329,17 +384,192 @@ function Pawn({
     };
   }, [model, p.face, p.piece]);
   const { actions, names } = useAnimations(animations, model);
+
+  useEffect(() => {
+    const clip = actions[names[0]];
+    if (!reduced) clip?.play();
+    return () => {
+      clip?.stop();
+    };
+  }, [actions, names, reduced]);
+
+  return { actor, pose };
+}
+
+// A camera-relative layer keeps the large players facing inwards while the board turns.
+function Seat({
+  p,
+  g,
+  preview,
+  reduced,
+  tilt,
+  yaw,
+}: Pick<SceneProps, "g" | "preview" | "reduced" | "tilt" | "yaw"> & {
+  p: Player;
+}) {
+  const { actor, pose } = usePawnModel(p, reduced, true);
+  const mobile = useThree((state) => state.size.width <= 600);
+  const active = p.id === g.turn;
+  const right = p.color === 1 || p.color === 2;
+  const top = p.color < 2;
+  const turn = T.MathUtils.smoothstep(Math.abs(Math.sin(yaw * 2)), 0, 0.65);
+  const tuck = g.shape === "square" ? 1 : g.shape === "diamond" ? turn : 0;
+  const wide = g.shape === "octagon" || g.shape === "circle";
+  const inset = T.MathUtils.lerp(
+    wide ? 0.101 : mobile ? 0.135 : 0.158,
+    0.059,
+    tuck,
+  );
+  const x = (right ? 1 : -1) * (0.5 - inset) * frameWidth;
+  const y =
+    (top ? (mobile ? 0.196 : 0.205) : mobile ? -0.317 : -0.322) *
+    frameHeight(tilt);
+  const size =
+    frameWidth *
+    T.MathUtils.lerp(wide ? 0.094 : mobile ? 0.098 : 0.105, 0.079, tuck);
+  const reaction = useRef({
+    previous: g,
+    preview,
+    kind: null as Reaction | null,
+    t: 0,
+    clock: p.color * 0.71,
+  });
+  useLayoutEffect(() => {
+    const r = reaction.current;
+    const event =
+      preview && preview !== r.preview && preview.id === p.id
+        ? preview.kind
+        : pawnReaction(r.previous, g, p);
+    r.previous = g;
+    r.preview = preview;
+    if (event) {
+      r.kind = event;
+      r.t = 0;
+    }
+    if (reduced || document.hidden) r.kind = null;
+  }, [g, p, preview, reduced]);
+  useFrame((_, dt) => {
+    const r = reaction.current;
+    if (!reduced) r.clock += Math.min(dt, 0.1);
+    if (r.kind) {
+      r.t += dt;
+      if (r.t >= duration[r.kind]) r.kind = null;
+    }
+    pose(r.clock, null, 0, r.kind, r.t, reduced);
+  });
+  // Bring the layer in front of airborne scenery, preserving its projected size.
+  const z = 10,
+    k = 1 - z / cfg.cameraDistance;
+  const color = p.rank ? "#80788c" : colors[p.color];
+  return (
+    <group rotation-x={T.MathUtils.degToRad(tilt - 90)}>
+      <group
+        name={"Seat-" + p.color}
+        position={[x * k, y * k, z]}
+        scale={size * k}
+        rotation-x={top ? 0.52 : 0.33}
+      >
+        <mesh rotation-x={-Math.PI / 2} position-y={-0.06}>
+          <circleGeometry args={[0.49, 40]} />
+          <meshBasicMaterial
+            transparent
+            opacity={0.18}
+            depthWrite={false}
+            color="#391734"
+          />
+        </mesh>
+        <mesh position-y={-0.022}>
+          <cylinderGeometry args={[0.39, 0.44, 0.072, 40]} />
+          <meshStandardMaterial
+            color="#ffd876"
+            roughness={0.38}
+            metalness={0.25}
+          />
+        </mesh>
+        <Foot color={color} size={1} />
+        {active && (
+          <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
+            <ringGeometry args={[0.45, 0.478, 48]} />
+            <meshBasicMaterial color="#fffa94" />
+          </mesh>
+        )}
+        <group rotation-y={(right ? -1 : 1) * 0.28} scale={p.rank ? 0.75 : 1}>
+          <primitive object={actor} dispose={null} />
+        </group>
+        {p.cash > 0 && tuck < 1 && (
+          <group
+            scale={1 - tuck}
+            position-x={(right ? 1 : -1) * 0.6}
+            rotation-y={right ? -0.5 : 0.5}
+          >
+            {Array.from(
+              { length: Math.min(4, Math.ceil(p.cash / 600)) },
+              (_, i) => (
+                <group key={i} position-y={i * 0.048}>
+                  <mesh>
+                    <boxGeometry args={[0.32, 0.045, 0.16]} />
+                    <meshStandardMaterial color="#4acd8b" />
+                  </mesh>
+                  <mesh>
+                    <boxGeometry args={[0.08, 0.048, 0.165]} />
+                    <meshStandardMaterial color="#fff1b5" />
+                  </mesh>
+                </group>
+              ),
+            )}
+            {[0, 1, 2, 3].map((i) => (
+              <mesh
+                key={i}
+                position={[right ? -0.085 : 0.085, i * 0.039, 0.15]}
+              >
+                <cylinderGeometry args={[0.081, 0.085, 0.036, 16]} />
+                <meshStandardMaterial
+                  color={i % 2 ? "#ffd04a" : "#ffa930"}
+                  roughness={0.38}
+                />
+              </mesh>
+            ))}
+          </group>
+        )}
+      </group>
+    </group>
+  );
+}
+function Pawn({
+  yaw,
+  p,
+  g,
+  reduced,
+  preview,
+}: {
+  yaw: number;
+  p: Player;
+  g: State;
+  reduced: boolean;
+  preview?: PreviewReaction;
+}) {
+  const { actor, pose } = usePawnModel(p, reduced);
   const group = useRef<T.Group>(null!);
   const at = residents(g, p.pos);
-  const { anchors } = tracks[g.shape ?? "diamond"];
-  const dest = slot(
-    p.pos,
-    at.indexOf(p),
-    at.length,
-    !!g.properties[p.pos]?.level,
-    yaw,
-    g.shape,
+
+  const anchors = useMemo(
+    () =>
+      tracks[g.shape ?? "diamond"].anchors.map(({ x, z }) => ({
+        x: x * laneRadius,
+        z: z * laneRadius,
+      })),
+    [g.shape],
   );
+  const point = anchors[p.pos];
+  const offset = rotate(
+    { x: ((at.indexOf(p) + 0.5) / at.length - 0.5) * 0.74, z: 0 },
+    -yaw,
+  );
+  const dest = {
+    x: point.x + offset.x,
+    z: point.z + offset.z,
+    scale: [0, 0.73, 0.47, 0.35, 0.28][at.length],
+  };
   const travel = useRef({
     seq: g.move?.seq,
     time: 0,
@@ -364,13 +594,6 @@ function Pawn({
     return () => document.removeEventListener("visibilitychange", finish);
   }, []);
 
-  useEffect(() => {
-    const clip = actions[names[0]];
-    if (!reduced) clip?.play();
-    return () => {
-      clip?.stop();
-    };
-  }, [actions, names, reduced]);
   useLayoutEffect(() => {
     const r = reaction.current;
     const event =
@@ -409,7 +632,7 @@ function Pawn({
       a.time = document.hidden ? Infinity : 0;
     }
     if (reduced) a.steps = [];
-    if (!a.steps.length) group.current.position.set(dest.x, 0.01, dest.z);
+    if (!a.steps.length) group.current.position.set(dest.x, 0.035, dest.z);
   }, [g, p, preview, dest.x, dest.z, reduced]);
   useFrame((_, dt) => {
     const a = travel.current,
@@ -425,12 +648,12 @@ function Pawn({
         Math.sign(to.x - from.x) * Math.min(1, Math.abs(to.x - from.x) * 1.5);
       group.current.position.set(
         T.MathUtils.lerp(from.x, to.x, f),
-        0.01,
+        0.035,
         T.MathUtils.lerp(from.z, to.z, f),
       );
     } else if (a.steps.length) {
       a.steps = [];
-      group.current.position.set(dest.x, 0.01, dest.z);
+      group.current.position.set(dest.x, 0.035, dest.z);
     }
     const r = reaction.current;
     // A purchase or rent can arrive while the pawn is still in transit.
@@ -486,7 +709,7 @@ function Die({
   return (
     <group position-x={index ? 0.58 : -0.58} rotation-y={index ? 0.21 : -0.19}>
       <group ref={mesh}>
-        <Model name="die" />
+        <Model name="die" skin={diceSkin(g)} />
       </group>
     </group>
   );
@@ -514,6 +737,9 @@ function Scene({
   return (
     <>
       <Camera tilt={tilt} />
+      {g.players.map((p) => (
+        <Seat key={p.id} {...{ p, g, preview, reduced, tilt, yaw }} />
+      ))}
       <hemisphereLight args={["#fffaff", "#c5acff", 1.31]} />
       <directionalLight
         castShadow
@@ -540,6 +766,7 @@ function Scene({
         scale={boardScale(tilt, yaw, shape)}
       >
         <Plinth shape={shape} theme={theme} />
+        <Lane shape={shape} />
         <Rim g={g} focus={focus} />
         <group rotation-y={sceneryYaw}>
           <group position-y={0.105} position-x={-2.14}>
@@ -568,12 +795,14 @@ function Scene({
           {gardens &&
             [0, Math.PI].map((angle) => (
               <group key={angle} rotation-y={angle}>
-                <group scale={0.72} position-x={4.45} position-y={-0.018}>
+                <group scale={0.5} position-x={3.12} position-y={-0.018}>
                   <Model name={theme + "-garden"} />
                 </group>
               </group>
             ))}
-          <group scale={[sceneryScale, 1, depth * sceneryScale]}>
+          <group
+            scale={[sceneryScale * 0.69, 0.87, depth * sceneryScale * 0.69]}
+          >
             <group rotation-y={sceneryYaw}>
               <Model name={theme} />
             </group>
@@ -583,10 +812,7 @@ function Scene({
             if (!item?.level) return null;
             const owner = g.players.find((p) => p.id === item.owner);
             if (!owner) return null;
-            const occupants = residents(g, id).length;
-            const point = occupants
-              ? slot(id, 0, occupants + 1, false, yaw, shape)
-              : { ...anchors[id], scale: 1 };
+            const point = { ...anchors[id], scale: 1 };
             return (
               <group
                 key={id}
@@ -595,7 +821,7 @@ function Scene({
                 scale={Math.min(0.72, point.scale * 0.9)}
               >
                 <Building
-                  theme={theme}
+                  theme={houses[owner.look?.house ?? 0] || theme}
                   level={item.level}
                   color={colors[owner.color]}
                 />

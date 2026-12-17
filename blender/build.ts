@@ -22,6 +22,9 @@ const inputs = [
     "table",
   ]),
   ...Array.from({ length: 8 }, (_, i) => ["pawn" + i, "shared", "figures"]),
+  ...["male", "female"].flatMap((g) =>
+    Array.from({ length: 8 }, (_, i) => ["pawn" + i + g, "shared", "figures"]),
+  ),
   ...themes.map((t) => [t + "-garden", t, "gardens"]),
   ...themes.flatMap((t) =>
     ["", "-house1", "-house2", "-house3"].map((k) => [t + k, t, "landscape"]),
@@ -46,6 +49,17 @@ json(
 );
 if (!process.argv.includes("--verify")) {
   run(["--version"]);
+  for (const gender of ["male", "female"])
+    run([
+      "--background",
+      "--factory-startup",
+      "--python-exit-code",
+      "1",
+      "--python",
+      "blender/figures.py",
+      "--",
+      gender,
+    ]);
   for (const name of [
     "table",
     "figures",

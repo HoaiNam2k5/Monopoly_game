@@ -1,3 +1,4 @@
+import { fromVnd, vnd } from "./currency";
 import { botMove } from "./bot";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -734,4 +735,31 @@ test("Đầu hàng khi dẫn đấu giá hủy giá thầu", () => {
   assert.equal(g.auction?.leader, null);
   assert.equal(g.auction?.bid, 0);
   assert.equal(g.turn, a.id);
+});
+
+test("Hết giờ ván giữa lượt, ưu tiên tài sản rồi tiền mặt", () => {
+  const g = game();
+  g.endsAt = 150;
+  own(g, 1, g.players[1].id);
+  g.players[1].cash = 1800 - tiles[1].price!;
+  g.players[2].cash = 1800;
+  g.players[3].rank = 4;
+  g.players[3].cash = 9999;
+  expire(g, 149);
+  assert.equal(g.phase, "roll");
+  expire(g, 150);
+  assert.equal(g.phase, "finished");
+  assert.equal(g.turn, g.players[2].id);
+  assert.deepEqual(
+    g.players.map((p) => p.rank),
+    [3, 2, 1, 4],
+  );
+});
+
+test("VNĐ giữ nguyên mệnh giá và chỉ nhận bội số nghìn", () => {
+  assert.equal(vnd(1500), "1.500.000 ₫");
+  assert.equal(fromVnd("53.000"), 53);
+  assert.equal(fromVnd("90000"), 90);
+  for (const raw of ["1.5", "200.050", "1e6", "-1000", "1.00.000"])
+    assert.ok(Number.isNaN(fromVnd(raw)));
 });

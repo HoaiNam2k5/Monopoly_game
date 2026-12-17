@@ -12,6 +12,8 @@ const url = "http://127.0.0.1:" + (app.http.address() as AddressInfo).port;
 try {
   const browser = await chromium.launch({
     args: [
+      // Test allowed autoplay first. The second reload explicitly simulates a blocked play().
+      "--autoplay-policy=no-user-gesture-required",
       "--enable-unsafe-swiftshader",
       "--use-fake-device-for-media-stream",
       "--use-fake-ui-for-media-stream",
@@ -219,6 +221,10 @@ try {
           .fill(new URL(pages[0].url()).searchParams.get("phong")!);
       }
       if (!i) {
+        await p.getByRole("button", { name: "Xếp hạng", exact: true }).click();
+        await p.getByText("Tỉ lệ thắng").waitFor();
+        await p.getByLabel("Đóng bảng xếp hạng").click();
+        await p.getByLabel("Thời gian ván").selectOption("30");
         await p.getByRole("button", { name: "Hội An Đèn Lồng" }).click();
         await p.locator('[data-sky="hoian"] video').waitFor();
         assert.equal(
@@ -406,6 +412,17 @@ try {
         exact: true,
       });
       assert.ok(await startButton.isDisabled());
+      if (i === 0) {
+        await p.locator(".open-closet").click();
+        for (const name of ["Nữ", "Thiên sứ", "Hắc kim", "Đảo Rồng"])
+          await p
+            .locator(".closet")
+            .getByRole("button", { name, exact: true })
+            .click();
+        await p.screenshot({ path: "test-results/wardrobe.png" });
+        await p.locator(".closet footer button").last().click();
+      }
+      await p.locator('.seats .figurine[style*="female-2-"]').first().waitFor();
       await p.getByRole("button", { name: "Sẵn sàng", exact: true }).click();
       await lobby.locator('.seats [data-ready="true"]').nth(i).waitFor();
       assert.equal(await startButton.isEnabled(), i >= 1);
@@ -435,6 +452,25 @@ try {
     for (const [i, p] of pages.entries()) {
       assert.equal(await p.locator(".world-picker").count(), 0);
       await p.locator('[data-theme="hoian"]').waitFor();
+      assert.equal(await p.locator(".arena-bar").count(), 0);
+      await p.getByRole("button", { name: "Mở menu ván chơi" }).click();
+      await p.locator(".arena-menu [role=timer]").waitFor();
+      if (i === 0)
+        await p
+          .locator(".arena-menu")
+          .screenshot({ path: "test-results/game-menu.png" });
+      if (i === 2) await p.keyboard.press("Escape");
+      if (i === 3) await p.getByRole("button", { name: "Đóng menu" }).click();
+      if (i < 2) {
+        await p.locator(".arena-menu .club-button").click();
+        if (!i) {
+          await p.getByLabel("Tin nhắn", { exact: true }).fill("Chào cả nhà");
+          await p.getByLabel("Gửi", { exact: true }).click();
+        }
+        await p.locator(".club-lines").getByText("Chào cả nhà").waitFor();
+        await p.getByLabel("Đóng trò chuyện").click();
+      }
+      assert.equal(await p.locator(".arena-menu[open]").count(), 0);
       assert.equal(await p.locator(".land-rush").count(), 0);
       await p.locator(i ? ".bp-board" : "[data-loaded=hoian]").waitFor();
       assert.equal(
@@ -453,32 +489,83 @@ try {
             .map((a) => a.finished.catch(() => {})),
         ),
       );
-      if (i) assert.equal(await p.locator(".tokens .figurine").count(), 4);
+      await p.waitForFunction(() => {
+        const film = document.querySelector<HTMLVideoElement>("video.map-film");
+        return film && film.currentTime > 0 && film.muted && film.loop;
+      });
       assert.equal(
-        await p
-          .locator(".bp-player .figurine")
-          .evaluateAll(
-            (els) =>
-              els.filter((el) => el.getBoundingClientRect().width > 20).length,
-          ),
-        4,
+        await p.locator(".corner-cast .figurine").count(),
+        i ? 4 : 0,
       );
-      if (i) assert.equal(await p.locator(".bp-tile").count(), 40);
-      assert.equal(await p.locator(".bp-player .pawn-face").count(), 1);
-      const alpha = await p
-        .locator(".bp-player .pawn-face")
-        .evaluate(async (img) => {
-          const image = img as HTMLImageElement;
-          await image.decode();
-          const c = document.createElement("canvas").getContext("2d")!;
-          c.drawImage(image, 0, 0);
-          return [
-            [0, 0],
-            [48, 48],
-            [8, 72],
-          ].map(([x, y]) => c.getImageData(x, y, 1, 1).data[3]);
-        });
-      assert.deepEqual(alpha, [0, 255, 0]);
+      assert.equal(await p.locator(".match-rail").count(), 0);
+      assert.equal(await p.locator(".arena-floor").count(), 1);
+      const seats = await p
+        .locator(".corner-cast .bp-player")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const area = node.parentElement!.getBoundingClientRect(),
+              avatar = node.getBoundingClientRect();
+            return [
+              avatar.x + avatar.width / 2 > area.x + area.width / 2
+                ? "right"
+                : "left",
+              avatar.y + avatar.height / 2 > area.y + area.height / 2
+                ? "bottom"
+                : "top",
+            ].join("-");
+          }),
+        );
+      assert.equal(new Set(seats).size, 4);
+      if (i) {
+        const chips = p.locator(".tokens .figurine");
+        assert.equal(await chips.count(), 4);
+        assert.ok(
+          await chips.evaluateAll((elements) =>
+            elements.every((el) => {
+              const b = el.getBoundingClientRect(),
+                track = el.closest(".hex-flat")!.getBoundingClientRect();
+              return (
+                b.width > 6 &&
+                Math.hypot(
+                  b.x + b.width / 2 - track.x - track.width / 2,
+                  b.y + b.height / 2 - track.y - track.height / 2,
+                ) <
+                  track.width * 0.41
+              );
+            }),
+          ),
+        );
+      }
+      if (i) {
+        assert.equal(
+          await p
+            .locator(".bp-player .figurine")
+            .evaluateAll(
+              (els) =>
+                els.filter((el) => el.getBoundingClientRect().width > 20)
+                  .length,
+            ),
+          4,
+        );
+        assert.equal(await p.locator(".bp-tile").count(), 40);
+        assert.equal(await p.locator(".bp-player .pawn-face").count(), 1);
+        const alpha = await p
+          .locator(".bp-player .pawn-face")
+          .evaluate(async (img) => {
+            const image = img as HTMLImageElement;
+            await image.decode();
+            const c = document.createElement("canvas").getContext("2d")!;
+            c.drawImage(image, 0, 0);
+            return [
+              [0, 0],
+              [48, 48],
+              [8, 72],
+            ].map(([x, y]) => c.getImageData(x, y, 1, 1).data[3]);
+          });
+        assert.deepEqual(alpha, [0, 255, 0]);
+      } else {
+        await p.locator(".table-stage[data-loaded=hoian] canvas").waitFor();
+      }
       if (i) assert.equal(await p.locator(".tokens .pawn-face").count(), 1);
       assert.notEqual(
         await p
@@ -514,6 +601,7 @@ try {
       "0",
     );
     await host.screenshot({ path: "test-results/board-rotated.png" });
+    await host.locator(".menu-toggle").click();
     await host.getByRole("button", { name: "Cài đặt", exact: true }).click();
     const options = host.getByRole("dialog", { name: "Cài đặt ván chơi" });
     await options.getByRole("button", { name: "Góc mặc định" }).click();
@@ -563,8 +651,8 @@ try {
     await pages[1]
       .locator(".bp-sheet")
       .screenshot({ path: "test-results/auction.png" });
-    await firstTurn.getByLabel("Giá trả (xu)").fill("53");
-    await firstTurn.getByRole("button", { name: "Trả 53 xu" }).click();
+    await firstTurn.getByLabel("Giá trả (VNĐ)").fill("53.000");
+    await firstTurn.getByRole("button", { name: "Trả 53.000 ₫" }).click();
     for (const p of pages.filter((p) => p !== firstTurn)) {
       await p.getByText("đang dẫn với", { exact: false }).waitFor();
       await p.getByRole("button", { name: "Bỏ đấu giá" }).click();
@@ -590,7 +678,7 @@ try {
       .getByLabel("Đối tác")
       .selectOption((await option.getAttribute("value")) as string);
     await buyer.getByLabel("Đất bạn nhận").selectOption("3");
-    await buyer.getByLabel("Số xu").fill("90");
+    await buyer.getByLabel("Số tiền (VNĐ)").fill("90000");
     await buyer
       .locator(".bp-sheet")
       .screenshot({ path: "test-results/trade.png" });
@@ -672,12 +760,14 @@ try {
       name: "Đầu hàng",
       exact: true,
     });
+    await host.locator(".menu-toggle").click();
     await surrender.click();
     await host.screenshot({
       path: "test-results/surrender.png",
       animations: "disabled",
     });
     await host.getByRole("button", { name: "Chơi tiếp", exact: true }).click();
+    await host.locator(".menu-toggle").click();
     await surrender.click();
     await host.getByRole("button", { name: "Xác nhận đầu hàng" }).click();
     await host.locator(".bp-results").waitFor();

@@ -8,7 +8,16 @@ import { chmodSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { Server, type Socket } from "socket.io";
 import { start, act, expire, forfeit } from "./engine.ts";
 import { botMove } from "./bot.ts";
-import { boardShapes, worlds, faceEncodedLength } from "./shared.ts";
+import {
+  boardShapes,
+  worlds,
+  faceEncodedLength,
+  stakes,
+  limits,
+  type ChatLine,
+  type Look,
+  type Score,
+} from "./shared.ts";
 import type { Game, Player, Command, Reply, State } from "./shared.ts";
 
 type Room = {
@@ -78,6 +87,8 @@ function command(room: Room, p: Player, c: Command, now: number) {
       ...lobby(g.code, g.host, g.version),
       world: g.world,
       shape: g.shape,
+      capital: g.capital,
+      minutes: g.minutes,
       players: g.players.map((x) => ({
         ...x,
         ready: !!x.bot,
@@ -179,6 +190,25 @@ function command(room: Room, p: Player, c: Command, now: number) {
       check(p.piece >= 0, "Hãy chọn nhân vật trước khi sẵn sàng.");
       p.ready = !p.ready;
       break;
+    case "dress": {
+      check(p.piece >= 0, "Hãy chọn nhân vật trước khi thay đồ.");
+      const look = c.look;
+      check(
+        look &&
+          ["default", "male", "female"].includes(look.gender) &&
+          Number.isInteger(look.house) &&
+          look.house >= 0 &&
+          look.house <= 4 &&
+          [look.outfit, look.dice].every(
+            (n) => Number.isInteger(n) && n >= 0 && n < 4,
+          ),
+        "Bộ đồ không hợp lệ.",
+      );
+      const { gender, outfit, dice, house } = look;
+      p.look = { gender, outfit, dice, house };
+      p.ready = false;
+      break;
+    }
     case "color":
     case "piece":
       check(
@@ -272,6 +302,32 @@ export function createGameServer(
     for (const socket of live.values())
       if (sessionDigest(socket.request) === digest) revoke(socket);
   });
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS match_scores(account INTEGER PRIMARY KEY REFERENCES accounts(id), played INTEGER NOT NULL, wins INTEGER NOT NULL)",
+  );
+  const score = db.prepare(
+    "INSERT INTO match_scores VALUES (?,1,?) ON CONFLICT(account) DO UPDATE SET played=played+1,wins=wins+excluded.wins",
+  );
+  const ranking = db.prepare(
+    "SELECT a.name,s.played,s.wins FROM match_scores s JOIN accounts a ON a.id=s.account ORDER BY s.wins DESC,s.played ASC,a.id LIMIT 20",
+  );
+  const personal = db.prepare(
+    "SELECT played,wins FROM match_scores WHERE account=?",
+  );
+  const chats = new Map<string, ChatLine[]>();
+  db.exec(`CREATE TABLE IF NOT EXISTS wardrobe (
+    account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    piece INTEGER NOT NULL, look TEXT NOT NULL, PRIMARY KEY(account,piece))`);
+  const saveLook = db.prepare(
+    "INSERT INTO wardrobe VALUES (?,?,?) ON CONFLICT(account,piece) DO UPDATE SET look=excluded.look",
+  );
+  const readLook = db.prepare(
+    "SELECT look FROM wardrobe WHERE account=? AND piece=?",
+  );
+  function outfitFor(account: number, piece: number): Look | undefined {
+    const row = readLook.get(account, piece);
+    return row ? JSON.parse(String(row.look)) : undefined;
+  }
   // Handlers are synchronous. Publish a new snapshot only after its receipt commits.
   // Keep the last verified snapshot outside the HTTP root, including WAL changes.
   function backup() {
@@ -308,13 +364,31 @@ export function createGameServer(
   let nextBackup = clock() + 86_400_000;
   let timer: ReturnType<typeof setInterval> | undefined;
   const botDue = new Map<string, number>();
-  function commit(room: Room, player?: string, id?: string) {
+  function commit(room: Room, player?: string, id?: string, dressed?: Player) {
     const g = room.game;
     g.version++;
     db.exec("BEGIN IMMEDIATE");
     try {
       if (!g.players.length) drop.run(g.code);
       else {
+        const before = rooms.get(g.code)?.game.phase;
+        if (
+          before &&
+          before !== "lobby" &&
+          before !== "finished" &&
+          g.phase === "finished" &&
+          g.players.length >= 2 &&
+          g.players.every((p) => !p.bot && room.owners[p.id])
+        ) {
+          for (const p of g.players)
+            score.run(room.owners[p.id], Number(p.rank === 1));
+        }
+        if (dressed?.look)
+          saveLook.run(
+            room.owners[dressed.id],
+            dressed.piece,
+            JSON.stringify(dressed.look),
+          );
         save.run(g.code, JSON.stringify(room));
         if (player && id) record.run(g.code, player, id, g.version);
       }
@@ -326,8 +400,10 @@ export function createGameServer(
     for (const old of rooms.get(g.code)?.game.players ?? []) {
       if (!g.players.some((p) => p.id === old.id)) faces.delete(old.id);
     }
-    if (!g.players.length) rooms.delete(g.code);
-    else rooms.set(g.code, room);
+    if (!g.players.length) {
+      rooms.delete(g.code);
+      chats.delete(g.code);
+    } else rooms.set(g.code, room);
     if (!rooms.size && timer) {
       clearInterval(timer);
       timer = undefined;
@@ -351,7 +427,9 @@ export function createGameServer(
     const overdue = (p: Player) =>
       p.offlineAt !== null && now - p.offlineAt >= GRACE;
     const due = (g: Game) =>
-      g.phase !== "lobby" && g.phase !== "finished" && now >= g.deadline;
+      g.phase !== "lobby" &&
+      g.phase !== "finished" &&
+      now >= Math.min(g.deadline, g.endsAt ?? Infinity);
     const gone = room.game.players.filter(overdue);
     const { phase, players, host } = room.game;
     const humans = players.filter((p) => !p.bot);
@@ -432,7 +510,7 @@ export function createGameServer(
     let until = 0,
       count = 0;
     function handle(
-      event: "enter" | "command" | "face",
+      event: "enter" | "command" | "face" | "chat" | "standings",
       run: (data: any, user: { id: number; name: string }) => Reply,
     ) {
       socket.on(event, (data, ack) => {
@@ -470,7 +548,17 @@ export function createGameServer(
     handle(
       "enter",
       (
-        { piece, face, code: input, token, expectedName, world, shape },
+        {
+          piece,
+          face,
+          code: input,
+          token,
+          expectedName,
+          world,
+          shape,
+          capital,
+          minutes,
+        },
         user,
       ) => {
         if (expectedName !== undefined && expectedName !== user.name)
@@ -507,6 +595,14 @@ export function createGameServer(
             key = newCode();
           } while (rooms.has(key));
           room = { game: lobby(key), keys: {}, owners: {} };
+          if (capital !== undefined) {
+            check(stakes.includes(capital), "Vốn không hợp lệ.");
+            room.game.capital = capital;
+          }
+          if (minutes !== undefined) {
+            check(limits.includes(minutes), "Thời lượng không hợp lệ.");
+            room.game.minutes = minutes;
+          }
           if (shape !== undefined) {
             check(
               typeof shape === "string" && Object.hasOwn(boardShapes, shape),
@@ -572,6 +668,7 @@ export function createGameServer(
             id: randomUUID(),
             name: user.name,
             piece: piece ?? -1,
+            look: piece === undefined ? undefined : outfitFor(user.id, piece),
             color,
             online: true,
             ready: false,
@@ -598,10 +695,52 @@ export function createGameServer(
         }
         if (face) faces.set(me, face);
         shareFaces(g);
+        socket.emit("chatHistory", chats.get(code) ?? []);
         return { state: snapshot(g), token, me, now: clock() };
       },
     );
 
+    handle("standings", (_, user) => {
+      const mine = personal.get(user.id);
+      return {
+        standings: {
+          mine: {
+            name: user.name,
+            played: Number(mine?.played ?? 0),
+            wins: Number(mine?.wins ?? 0),
+          },
+          top: ranking.all() as Score[],
+        },
+      };
+    });
+    let nextMessage = 0;
+    handle("chat", ({ text }, user) => {
+      const room = rooms.get(code);
+      check(
+        room && live.get(me) === socket && room.owners[me] === user.id,
+        "Bạn đã rời phòng.",
+      );
+      const lines = chats.get(code) ?? [];
+      if (text === undefined) return { chat: lines };
+      check(
+        typeof text === "string" && text.length <= 180 && text.trim(),
+        "Tin nhắn cần từ 1 đến 180 ký tự.",
+      );
+      check(clock() >= nextMessage, "Chờ một chút rồi gửi nhé.");
+      nextMessage = clock() + 800;
+      const line = {
+        sender: me,
+        name: user.name,
+        text: text.trim().replace(/\s+/g, " "),
+        id: randomUUID(),
+      };
+      lines.push(line);
+      if (lines.length > 40) lines.shift();
+      chats.set(code, lines);
+      for (const p of room.game.players)
+        live.get(p.id)?.emit("chatLine", code, line);
+      return {};
+    });
     let nextPhoto = 0;
     handle("face", ({ face }, user) => {
       const room = rooms.get(code);
@@ -659,7 +798,8 @@ export function createGameServer(
         "Ván vừa thay đổi, vui lòng thử lại.",
       );
       command(room, p, c, clock());
-      commit(room, me, c.id);
+      if (c.action === "piece") p.look = outfitFor(user.id, p.piece);
+      commit(room, me, c.id, c.action === "dress" ? p : undefined);
       if (c.action === "leave") {
         live.delete(me);
         code = me = "";

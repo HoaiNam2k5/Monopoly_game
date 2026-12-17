@@ -1,62 +1,23 @@
 .figurine:has(.pawn-face) {
   position: relative;
+  background-image: url("/art/pawns-face.png");
 }
 .figurine .pawn-face {
   position: absolute;
   left: 50%;
   top: 41%;
-  width: 42%;
-  height: 36%;
+  width: 46%;
+  height: 40%;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.figurine[data-piece="2"] .pawn-face {
-  top: 42%;
-}
-.figurine[data-piece="3"] .pawn-face {
-  top: 40%;
+.figurine.chaos:has(.pawn-face) {
+  background-image: url("/art/chaos-face.png");
 }
 .figurine.chaos .pawn-face {
-  width: 57%;
-  height: 45%;
-  top: 44%;
-}
-.figurine[data-piece="5"] .pawn-face {
-  top: 44%;
-}
-.figurine[data-piece="6"] .pawn-face {
-  width: 62%;
-  height: 43%;
-  top: 45%;
-}
-.figurine[data-piece="7"] .pawn-face {
-  width: 58%;
-  top: 41%;
-}
-/* Cover the frog sprite's protruding eyes behind the cutout. */
-.figurine[data-piece="6"]:has(.pawn-face)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      ellipse 36% 18% at 50% 43%,
-      #e9cb86 65%,
-      #9bc033 97%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 14% 14% at 29% 33%,
-      #d3ea75 22%,
-      #89b627 96%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 13% 13% at 74% 34%,
-      #d3ea75 22%,
-      #89b627 96%,
-      transparent 100%
-    );
+  width: 54%;
+  height: 44%;
+  top: 43%;
 }
 .face-tools {
   display: flex;

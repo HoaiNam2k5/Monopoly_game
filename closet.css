@@ -1,0 +1,220 @@
+.open-closet,
+.closet button {
+  border: 2px solid #382054;
+  border-radius: 13px;
+  box-shadow: 0 3px #382054;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+  background: #fffaf3;
+  color: #35244b;
+  padding: 8px;
+}
+.lobby button.open-closet {
+  width: 100%;
+  margin: 7px 0;
+  background: linear-gradient(115deg, #692ec0, #ce368e);
+  color: white;
+  font-size: 14px;
+}
+dialog.closet {
+  margin: auto;
+  width: min(690px, 96vw);
+  max-height: 94dvh;
+  border: 4px solid #281843;
+  border-radius: 24px;
+  padding: 0;
+  background: #fff4d9;
+  color: #32204f;
+  box-shadow:
+    0 8px #281843,
+    0 18px 70px #13032b82;
+}
+.closet::backdrop {
+  background: #160831bc;
+  backdrop-filter: blur(5px);
+}
+.closet header,
+.closet footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  gap: 10px;
+}
+.closet header {
+  background: linear-gradient(110deg, #512698, #a035af);
+  color: white;
+  font-size: 24px;
+}
+.closet header button {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.closet-body {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: 16px;
+  padding: 14px 16px 0;
+}
+.fitting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  gap: 12px;
+  background:
+    radial-gradient(
+      ellipse 42% 5% at 50% 63%,
+      #fff5ba,
+      #fd8fff 85%,
+      transparent
+    ),
+    radial-gradient(circle, #ffc8f4, #9157e2 44%, #3b2184);
+  border-radius: 18px;
+  text-shadow: 0 2px #331044;
+}
+.fitting .figurine {
+  width: 98%;
+  filter: drop-shadow(0 6px 4px #310e6166);
+}
+.rack > div + div {
+  margin-top: 10px;
+}
+.rack > div > div {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+.rack button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  padding: 6px 1px;
+  line-height: 1.15;
+  border-color: #dbc8df;
+  box-shadow: 0 2px #dbc8df;
+}
+.rack button[aria-pressed="true"],
+.closet footer button:last-child {
+  background: #ffda5b;
+  border-color: #552369;
+  box-shadow: 0 3px #552369;
+}
+.closet button:hover {
+  filter: brightness(1.06);
+  border-color: #ed448a;
+}
+.rack .figurine {
+  width: 44px;
+}
+.rack i,
+.rack span {
+  font: normal 25px/30px sans-serif;
+  margin-bottom: 5px;
+  width: 30px;
+  border-radius: 7px;
+}
+.closet footer {
+  padding-block: 18px;
+  font-size: 14px;
+}
+@media (max-width: 580px) {
+  .closet-body {
+    display: block;
+    padding: 9px;
+  }
+  .fitting {
+    height: 92px;
+    flex-direction: row;
+  }
+  .fitting .figurine {
+    width: 90px;
+  }
+  .rack button {
+    font-size: 11px;
+  }
+  .closet footer {
+    font-size: 12px;
+  }
+  .closet header {
+    padding: 6px 12px;
+  }
+}
+@keyframes cast-hop {
+  50% {
+    transform: translateY(-6%) rotate(3deg);
+  }
+}
+.bp-dice.custom .bp-die {
+  background: linear-gradient(145deg, #ffffff46, transparent 48%), var(--shell);
+  box-shadow: 0 0.75cqw color-mix(in srgb, var(--shell), black 28%);
+}
+.bp-dice.custom .bp-die i {
+  background: var(--pip);
+  box-shadow: none;
+}
+.inner-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.playing .hex-flat .tokens.lane-chips {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  pointer-events: none;
+  z-index: 5;
+  width: auto;
+}
+.playing .hex-flat .tokens.lane-chips i {
+  width: 3.1cqw;
+  height: 1cqw;
+  background: var(--player);
+}
+.playing .hex-flat .tokens.lane-chips .figurine {
+  position: absolute;
+  width: 4.2cqw;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+.playing .hex-flat .tokens.lane-chips:has(i:nth-child(2)) i {
+  width: 2.25cqw;
+}
+.playing .hex-flat .tokens.lane-chips:has(i:nth-child(2)) .figurine {
+  width: 3cqw;
+}
+
+.house-sample {
+  display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  background-image: url("/art/looks/houses.webp");
+  background-size: 200% 200%;
+  vertical-align: middle;
+}
+.rack span.house-sample {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+.playing .bp-game .hex-flat .tokens.lane-chips {
+  margin: 0;
+  gap: 0;
+  transform: none;
+}
+.playing .bp-game .hex-flat .bp-middle:not(:has(.bp-popup)) {
+  scale: 0.79;
+}
+.playing .bp-game .hex-flat .bp-middle .bp-badge {
+  display: none;
+}

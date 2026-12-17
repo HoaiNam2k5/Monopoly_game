@@ -1,3 +1,4 @@
+import { vnd } from "./currency.ts";
 import type { Card, Effect, Tile } from "./shared";
 
 export const config = {
@@ -249,9 +250,9 @@ export const cards: Card[] = [
 export function effectText(e: Effect) {
   switch (e.kind) {
     case "money":
-      return e.amount > 0 ? "NHẬN " + e.amount : "TRẢ " + -e.amount;
+      return e.amount > 0 ? "NHẬN " + vnd(e.amount) : "TRẢ " + vnd(-e.amount);
     case "start":
-      return "VỀ XUẤT PHÁT +" + config.salary;
+      return "VỀ XUẤT PHÁT +" + vnd(config.salary);
     case "advance":
       return "TIẾN " + config.advanceSteps + " Ô";
     case "free":

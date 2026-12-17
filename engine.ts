@@ -1,3 +1,4 @@
+import { vnd } from "./currency.ts";
 import { canStart } from "./shared.ts";
 import { cards, releaseCard, config, effectText, tiles } from "./data.ts";
 import type {
@@ -79,7 +80,7 @@ export function start(g: Game, now: number) {
   shuffled(g.players);
   for (const p of g.players)
     Object.assign(p, {
-      cash: config.startingCash,
+      cash: g.capital ?? config.startingCash,
       pos: 0,
       jail: null,
       freeCards: 0,
@@ -87,6 +88,7 @@ export function start(g: Game, now: number) {
       surrendered: false,
     });
   Object.assign(g, {
+    endsAt: g.minutes ? now + g.minutes * 60000 : undefined,
     phase: "roll",
     properties: {},
     log: [],
@@ -101,7 +103,11 @@ export function start(g: Game, now: number) {
   });
   log(
     g,
-    "Mỗi ví +" + config.startingCash + ". " + player(g).name + " đi trước!",
+    "Mỗi ví +" +
+      vnd(g.capital ?? config.startingCash) +
+      ". " +
+      player(g).name +
+      " đi trước!",
   );
 }
 
@@ -187,7 +193,7 @@ function openAuction(g: Game, now: number) {
   g.auction = { index, bid: 0, leader: null, passed: [] };
   g.phase = "auction";
   g.deadline = now + config.auctionDuration;
-  log(g, "Mở đấu giá " + tiles[index].name + " từ 1 xu.");
+  log(g, "Mở đấu giá " + tiles[index].name + " từ 1.000 ₫.");
   checkAuction(g, now);
 }
 function checkAuction(g: Game, now: number, force = false) {
@@ -203,8 +209,8 @@ function checkAuction(g: Game, now: number, force = false) {
         " thắng đấu giá " +
         tiles[a.index].name +
         " với " +
-        a.bid +
-        " xu.",
+        vnd(a.bid) +
+        ".",
     );
   } else log(g, "Không ai trả giá, ô vẫn thuộc ngân hàng.");
   delete g.auction;
@@ -258,8 +264,8 @@ function exchange(g: Game) {
         ? " · " +
           (o.cash > 0 ? a : b).name +
           " trả " +
-          Math.abs(o.cash) +
-          " xu."
+          vnd(Math.abs(o.cash)) +
+          "."
         : ""),
   );
   delete g.trade;
@@ -382,7 +388,7 @@ function manage(g: Game, t: Tile, action: Action) {
       t.name +
       " " +
       (amount > 0 ? "+" : "") +
-      amount,
+      vnd(amount),
   );
 }
 
@@ -415,12 +421,12 @@ function settle(g: Game, now: number, force = false) {
     g,
     p.name +
       " −" +
-      amount +
+      vnd(amount) +
       (creditor
         ? " tiền thuê. " +
           creditor.name +
           " +" +
-          amount +
+          vnd(amount) +
           ". Giấc mơ làm giàu đã có nhà tài trợ!"
         : " trả ngân hàng."),
   );
@@ -431,7 +437,7 @@ function charge(g: Game, amount: number, to: string | null, now: number) {
   g.debt = { amount, to };
   g.phase = "debt";
   if (player(g).cash < amount)
-    log(g, player(g).name + " nợ " + amount + ". Ví cần cấp cứu!");
+    log(g, player(g).name + " nợ " + vnd(amount) + ". Ví cần cấp cứu!");
   settle(g, now);
 }
 
@@ -450,7 +456,7 @@ function advance(g: Game, n: number) {
     g.move!.path.push(p.pos);
     if (!p.pos) {
       p.cash += config.salary;
-      log(g, p.name + " qua Xuất phát +" + config.salary);
+      log(g, p.name + " qua Xuất phát +" + vnd(config.salary));
     }
   }
 }
@@ -562,7 +568,11 @@ function roll(g: Game, now: number) {
   land(g, now);
 }
 export function act(g: Game, id: string, c: Command, now: number) {
-  if (now >= g.deadline || !legal(g, id, c.action, c.index))
+  if (
+    (g.endsAt && now >= g.endsAt) ||
+    now >= g.deadline ||
+    !legal(g, id, c.action, c.index)
+  )
     throw Error("Thao tác không hợp lệ hoặc đã hết lượt");
   const p = player(g);
   switch (c.action) {
@@ -588,7 +598,10 @@ export function act(g: Game, id: string, c: Command, now: number) {
           throw Error("Giá thầu không hợp lệ");
         a.bid = bid;
         a.leader = id;
-        log(g, bidder.name + " trả " + bid + " xu cho " + tiles[a.index].name);
+        log(
+          g,
+          bidder.name + " trả " + vnd(bid) + " cho " + tiles[a.index].name,
+        );
       }
       checkAuction(g, now);
       break;
@@ -628,7 +641,7 @@ export function act(g: Game, id: string, c: Command, now: number) {
         g,
         p.name +
           (c.action === "bail"
-            ? " nộp " + config.bail + " xu ra tù."
+            ? " nộp " + vnd(config.bail) + " ra tù."
             : " dùng thẻ ra tù."),
       );
       break;
@@ -647,7 +660,7 @@ export function act(g: Game, id: string, c: Command, now: number) {
           " mua " +
           tiles[p.pos].name +
           " −" +
-          tiles[p.pos].price +
+          vnd(tiles[p.pos].price!) +
           ". Ví nhẹ đi, cái tôi nặng thêm.",
       );
       g.phase = "end";
@@ -663,7 +676,30 @@ export function act(g: Game, id: string, c: Command, now: number) {
   }
 }
 export function expire(g: Game, now: number) {
-  if (g.phase === "lobby" || g.phase === "finished" || now < g.deadline) return;
+  if (g.phase === "lobby" || g.phase === "finished") return;
+  if (g.endsAt && now >= g.endsAt) {
+    g.timedOut = true;
+    delete g.trade;
+    delete g.auction;
+    if (g.debt) settle(g, now, true);
+    const active = g.players.filter((p) => p.rank === null);
+    if (!active.length) return;
+    active.sort((a, b) => worth(g, b.id) - worth(g, a.id) || b.cash - a.cash);
+    active.forEach((p, index) => (p.rank = index + 1));
+    g.turn = active[0].id;
+    g.phase = "finished";
+    g.deadline = 0;
+    log(
+      g,
+      "Hết giờ thi đấu. " +
+        active[0].name +
+        " dẫn đầu với " +
+        vnd(worth(g, g.turn)) +
+        " tài sản.",
+    );
+    return;
+  }
+  if (now < g.deadline) return;
   if (g.phase === "auction") return checkAuction(g, now, true);
   delete g.trade;
   log(g, player(g).name + " hết giờ!");

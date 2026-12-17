@@ -354,15 +354,30 @@
   isolation: isolate;
   position: relative;
 }
+.playing .map-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 24% center;
+  pointer-events: none;
+  z-index: -2;
+}
+@media (max-width: 920px) {
+  .playing .map-film {
+    height: min(110vw, 100%);
+    object-position: 7% center;
+    mask-image: linear-gradient(black 84%, transparent);
+  }
+}
 .playing:has(.bp-game)::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  background:
-    linear-gradient(180deg, #17102a20, #21153938 55%, #130b3077),
-    var(--landscape) center top / cover no-repeat;
+  background: linear-gradient(180deg, #17102a12, #21153925 55%, #130b3055);
 }
 .stage-hud .turn-label {
   top: 29%;

@@ -552,11 +552,6 @@
     max-height: 160px;
   }
 }
-:where(html[data-motion="reduce"]) .bp-game *,
-:where(html[data-motion="reduce"]) .bp-results * {
-  animation: none !important;
-  transition: none !important;
-}
 
 .bp-tile span:has(i) {
   animation: bp-pop 0.2s ease-out;

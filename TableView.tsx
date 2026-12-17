@@ -1,4 +1,3 @@
-import { useReducedMotion, setReducedMotion } from "./motion";
 import { useBoardSpin } from "./useBoardSpin";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
@@ -57,7 +56,6 @@ export function useDisplay(demo = false) {
   const spin = useBoardSpin();
   const [tilt, angle] = useState(cameraTilt);
   const [environment, fx] = useState(localStorage.environment !== "off");
-  const reduced = useReducedMotion();
 
   function switchMode() {
     if (!demo) localStorage.viewMode = mode ? "2d" : "3d";
@@ -133,14 +131,6 @@ export function useDisplay(demo = false) {
           </label>
         </section>
       )}
-      <label>
-        Giảm chuyển động
-        <input
-          type="checkbox"
-          checked={reduced}
-          onChange={(e) => setReducedMotion(e.currentTarget.checked)}
-        />
-      </label>
     </div>
   );
   return {
@@ -152,7 +142,7 @@ export function useDisplay(demo = false) {
     tilt,
     quality,
     environment,
-    reduced,
+    reduced: false,
   };
 }
 type Props = {

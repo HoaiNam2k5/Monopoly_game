@@ -403,37 +403,37 @@
     padding: 0 4px;
   }
 }
-:where(html[data-motion="normal"]) .scenery img {
+.scenery img {
   animation: reveal 0.55s ease-out;
 }
-:where(html[data-motion="normal"]) .scenery i {
+.scenery i {
   animation: drift infinite ease-in-out;
 }
-:where(html[data-motion="normal"]) .hoian i {
+.hoian i {
   animation-direction: reverse;
 }
-:where(html[data-motion="normal"]) .bp-board,
-:where(html[data-motion="normal"]) .lobby,
-:where(html[data-motion="normal"]) .worlds[open],
-:where(html[data-motion="normal"]) .bp-results {
+.bp-board,
+.lobby,
+.worlds[open],
+.bp-results {
   animation: arrive 0.48s cubic-bezier(0.2, 0.75, 0.24, 1.18);
 }
-:where(html[data-motion="normal"]) .bp-player {
+.bp-player {
   animation: arrive 0.4s ease-out backwards;
 }
-:where(html[data-motion="normal"]) .bp-player:nth-child(2) {
+.bp-player:nth-child(2) {
   animation-delay: 0.075s;
 }
-:where(html[data-motion="normal"]) .bp-player:nth-child(3) {
+.bp-player:nth-child(3) {
   animation-delay: 0.15s;
 }
-:where(html[data-motion="normal"]) .bp-player:nth-child(4) {
+.bp-player:nth-child(4) {
   animation-delay: 0.225s;
 }
-:where(html[data-motion="normal"]) .bp-deck {
+.bp-deck {
   animation: deal 0.58s ease-out backwards;
 }
-:where(html[data-motion="normal"]) .tokens .current-token .figurine {
+.tokens .current-token .figurine {
   animation: bounce 1.6s infinite ease-in-out;
 }
 @keyframes reveal {

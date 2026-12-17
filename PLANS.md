@@ -148,3 +148,6 @@ Chỉ ghi và Git trong D:/Monopoly_game. Không kho liên quan. Dựng bằng T
 ## Trailer phố đèn lồng
 Chỉ sửa và chạy Git trong D:/Monopoly_game, không repo liên quan. Sao lưu, dựng phố ven sông và bốn nhân vật anime bằng Blender, thử các góc cận và toàn, xuất MP4 và xác minh ngoài sảnh.
 Đã xuất Festival.blend và 5 GLB, video 16 giây 720p và ảnh bìa. Build, 4 phiên trình duyệt, phát lặp và 6 kích thước đạt. Điện thoại nhỏ có cuộn dọc. Chưa phát hành.
+## Trailer Full HD và chuyển động mặc định
+Chỉ ghi và chạy Git tại D:/Monopoly_game. Không kho liên quan. Render lại, bỏ lựa chọn giảm chuyển động, thử trên trình duyệt và 3D.
+Đã xuất 1080p 30 fps từ khung hình 1440p. Bỏ thiết lập giảm chuyển động. Build, test:3d và test:browser 4 phiên đạt. Đã xem so sánh ảnh cận. Bản cục bộ.

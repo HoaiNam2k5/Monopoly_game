@@ -288,10 +288,8 @@ try {
   }
   await button("Góc mặc định").click();
   assert.equal(await slider.inputValue(), "47");
-  await page.getByLabel("Giảm chuyển động").check();
   await page.getByLabel("Hiệu ứng môi trường").uncheck();
   await page.getByLabel("Hiệu ứng môi trường").check();
-  await page.getByLabel("Giảm chuyển động").uncheck();
   await button("Đóng cài đặt").click();
   for (const [label, id] of [
     ["Mừng mua đất", "cheer"],
@@ -342,21 +340,24 @@ try {
   await page.screenshot({ path: "test-results/arrest.png" });
   await arrest.waitFor({ state: "detached" });
   await button("Cài đặt").click();
-  await page.getByLabel("Giảm chuyển động").check();
-  await button("Đóng cài đặt").click();
-  await button("Bị bắt").click();
-  await arrest.waitFor();
-  assert.equal(
-    await arrest.evaluate((el) => el.getAnimations({ subtree: true }).length),
-    0,
-  );
-  await button("Cài đặt").click();
-  await page.getByLabel("Giảm chuyển động").uncheck();
+  await page.evaluate(() => {
+    localStorage.motion = "reduce";
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await page.locator("[data-loaded=dalat]").waitFor();
   await button("Cài đặt").click();
-  assert.equal(await page.getByLabel("Giảm chuyển động").isChecked(), false);
+  assert.equal(await page.getByLabel("Giảm chuyển động").count(), 0);
+  await button("Đóng cài đặt").click();
+  await button("Bị bắt").click();
+  await arrest.waitFor();
+  assert.ok(
+    await arrest.evaluate(
+      (el) => el.getAnimations({ subtree: true }).length > 0,
+    ),
+  );
+  await arrest.waitFor({ state: "detached" });
+  await button("Cài đặt").click();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   assert.equal(
     await page.getByLabel("Nhạc nền", { exact: true }).inputValue(),

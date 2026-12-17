@@ -11,7 +11,7 @@ const render = new T.WebGLRenderer({
   antialias: true,
   preserveDrawingBuffer: true,
 });
-render.setSize(1536, 864);
+render.setSize(2560, 1440);
 render.shadowMap.enabled = true;
 render.shadowMap.type = T.PCFShadowMap;
 const sky = document.createElement("canvas");
@@ -375,6 +375,6 @@ function frame(t) {
   cam.lookAt(target);
   cam.setViewOffset(1536, 864, 1536 * 0.193, -864 * 0.133, 1536, 864);
   render.render(stage, cam);
-  return render.domElement.toDataURL("image/jpeg", 0.96).split(",")[1];
+  return render.domElement.toDataURL("image/jpeg", 0.99).split(",")[1];
 }
 window.frameReady = frame;

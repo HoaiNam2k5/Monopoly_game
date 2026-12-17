@@ -24,7 +24,7 @@ Khi tạo phòng, chủ phòng chọn bản đồ và kiểu bàn (hình thoi m�
 
 Camera phối cảnh mặc định nghiêng 47° tính từ phương thẳng đứng. Kéo **Góc nhìn** từ 34° đến 52° trong **Cài đặt 3D**. Nhấn **Góc mặc định** để trở về 47°.
 
-**Cài đặt 3D** cho phép chỉnh độ nghiêng, đặt lại camera, chất lượng, hiệu ứng môi trường và giảm chuyển động. Chuyển về **Bàn 2D** khi máy yếu. Ảnh trong [bộ chọn cảnh](public/preview) là ảnh chụp trên web. Bàn 3D tải mô hình GLB khi cần.
+**Cài đặt 3D** cho phép chỉnh độ nghiêng, đặt lại camera, chất lượng và hiệu ứng môi trường. Chuyển về **Bàn 2D** khi máy yếu. Ảnh trong [bộ chọn cảnh](public/preview) là ảnh chụp trên web. Bàn 3D tải mô hình GLB khi cần.
 
 Trong Blender chọn **File → Open** và mở [Dalat.blend](blender/Dalat.blend). Nhấn NumPad 0 để xem qua camera và chọn Material Preview để xem màu. Đây là cảnh bố trí mẫu. Nhãn tương tác, chuyển động theo lượt, hiệu ứng môi trường và bảng điều khiển chạy trên web.
 
@@ -49,7 +49,7 @@ Chạy `npm run assets:check` để kiểm tra GLB và tạo lại manifest cùn
 
 ### Chuyển động chibi
 
-Chạy `npm run test:3d` để kiểm tra chuyển động trong cảnh thử cục bộ. Khi chơi, có thể tắt **Giảm chuyển động** trong **Cài đặt** để xem đầy đủ.
+Chạy `npm run test:3d` để kiểm tra chuyển động trong cảnh thử cục bộ. Game mặc định bật chuyển động trên mọi thiết bị.
 
 [figures.py](blender/figures.py) xuất khớp tay, chân, mắt, miệng, điểm phát nước mắt và hoạt ảnh Idle. [pawnPose.ts](pawnPose.ts) điều khiển chuyển động trên web. [pawnReaction.ts](pawnReaction.ts) nhận diện giao dịch mua đất trước khi xét khoản chi và tách tiền lương khi qua Xuất phát. Phản ứng diễn ra sau khi đến ô đích.
 
@@ -142,7 +142,7 @@ docker run --rm -p 127.0.0.1:38271:3000 -e COOKIE_SECURE=0 -v ty-phu-local:/data
 
 ## Video nền sảnh
 
-Cảnh tranh đất dài 16 giây, lặp ở màn hình đăng nhập, tạo phòng và phòng chờ. Nút tạm dừng điều khiển riêng video. Chế độ 2D, chất lượng thấp hoặc giảm chuyển động dùng ảnh tĩnh.
+Cảnh tranh đất dài 16 giây, lặp ở màn hình đăng nhập, tạo phòng và phòng chờ. Nút tạm dừng điều khiển riêng video. Video Full HD tự phát cả khi chọn bàn 2D hoặc chất lượng thấp.
 
 Bốn nhân vật và phố đèn lồng nằm trong `film/Festival.blend`. Để tạo lại tệp này và các GLB trong `film/assets` từ mã nguồn, chạy `blender -b --factory-startup --python-exit-code 1 -P film/festival.py` bằng Blender 5.3.1. Sao lưu trước nếu đã chỉnh tay. Máy quay, chuyển động, ánh sáng và hiệu ứng mặt nước được dựng trong Three.js ở bước xuất phim.
 

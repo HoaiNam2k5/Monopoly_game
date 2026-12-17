@@ -395,10 +395,3 @@ button.secondary {
     font-size: 23px;
   }
 }
-:where(html[data-motion="reduce"]) *,
-:where(html[data-motion="reduce"]) *:before,
-:where(html[data-motion="reduce"]) *:after {
-  animation-duration: 0.001ms !important;
-  animation-iteration-count: 1 !important;
-  transition: none !important;
-}

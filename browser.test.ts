@@ -33,7 +33,12 @@ try {
     const errors: string[] = [];
     for (const [i, p] of pages.entries()) {
       p.setDefaultTimeout(18000);
-      if (i !== 0) await p.addInitScript(() => (localStorage.viewMode = "2d"));
+      if (i !== 0)
+        await p.addInitScript(() => {
+          localStorage.viewMode = "2d";
+          localStorage.motion = "reduce";
+          localStorage.quality = "low";
+        });
       p.on("pageerror", (e) => errors.push(e.message));
       await p.goto(i === 1 || i === 2 ? pages[0].url() : url);
       const user = ["Mít", "Bơ", "Cam", "Ổi vui"][i];
@@ -175,19 +180,19 @@ try {
         await p.getByRole("button", { name: "Vào game" }).click();
       }
       await p.locator(".selection").waitFor();
-      assert.equal(await p.locator(".sky-cover video").count(), i ? 0 : 1);
-      if (!i)
-        await p.waitForFunction(() => {
-          const v = document.querySelector("video.land-rush");
-          return (
-            v instanceof HTMLVideoElement &&
-            v.muted &&
-            v.loop &&
-            !v.paused &&
-            v.currentTime > 0.1
-          );
-        });
-      else await p.locator("img.land-rush").waitFor();
+      assert.equal(await p.locator(".sky-cover video").count(), 1);
+      await p.waitForFunction(() => {
+        const v = document.querySelector("video.land-rush");
+        return (
+          v instanceof HTMLVideoElement &&
+          v.videoWidth === 1920 &&
+          v.videoHeight === 1080 &&
+          v.muted &&
+          v.loop &&
+          !v.paused &&
+          v.currentTime > 0.1
+        );
+      });
       if (!i) {
         await p.getByRole("button", { name: "Tạm dừng video nền" }).click();
         await p.waitForFunction(

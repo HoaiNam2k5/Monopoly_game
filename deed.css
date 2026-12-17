@@ -163,10 +163,10 @@
   border: 4px double;
   font-size: 15px;
 }
-:where(html[data-motion="normal"]) .deed-toast[data-still="false"] {
+.deed-toast[data-still="false"] {
   animation: deed-pop 2.4s both;
 }
-:where(html[data-motion="normal"]) .deed-toast[data-still="false"] .deed-stamp {
+.deed-toast[data-still="false"] .deed-stamp {
   animation: deed-mark 0.24s 0.22s both;
 }
 @keyframes deed-pop {

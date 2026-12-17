@@ -480,7 +480,7 @@
     font-size: 8px;
   }
 }
-:where(html[data-motion="normal"]) .match-feed p:first-child {
+.match-feed p:first-child {
   animation: match-arrive 0.2s ease-out;
 }
 @keyframes match-arrive {

@@ -246,6 +246,3 @@
 .bp-results > p {
   margin: 18px auto 0;
 }
-:where(html[data-motion="reduce"]) .playing .bp-results > i {
-  display: none;
-}

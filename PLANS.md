@@ -122,3 +122,17 @@ Hoàn thành 40 ô trên 6 cạnh, kéo ngang và đặt lại trong 2D/3D. Đã
 Phạm vi mã và Git duy nhất D:/Monopoly_game. Không có repo liên quan. Rà soát tệp, cập nhật tài nguyên gh-pages, đẩy main, xác minh bản chạy trên Railway.
 Đã kiểm tra 13 tệp ảnh và GLB phục vụ từ gh-pages 5ba79d6. Bản dựng production dùng cùng URL GitHub Pages. Theo dõi /api/me, mã giao diện và Socket.IO sau khi đẩy main.
 Bản Docker a88cc3c khởi động trên cổng thử cục bộ, SQLite backup verified, API 200, có hex-stage và hex-flat, kết nối Socket.IO thành công. Railway vẫn trả bản cũ sau hơn 3 phút. Thử kích hoạt lại triển khai bằng cập nhật hướng dẫn phát hành.
+## Xác minh kết nối Railway
+Chỉ sửa và chạy Git ở D:/Monopoly_game, không repo liên quan. Kiểm tra kết nối, xem trạng thái dịch vụ đã có, triển khai bản main và kiểm chứng web. Giữ nguyên ổ dữ liệu và giới hạn miễn phí.
+Railway CLI xác nhận không có deployment trigger cho production. Đã triển khai trực tiếp e38dc53, deployment f901f5cc-e643-42e2-8b1f-095528dcc056 SUCCESS. Giữ /data, SQLite backup verified. Edge mở trang đăng nhập không lỗi, mã hex-stage và hex-flat, API 200, Socket.IO kết nối, kiểm tra 13 tệp Pages. Không bật tự động triển khai cho những lần đẩy sau.
+## Chọn nhân vật trong phòng chờ
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Vào phòng với ghế chưa chọn, giữ độc quyền khi chọn, xác minh ảnh, bot, sẵn sàng và kết nối lại.
+Đã chuyển chọn quân và ảnh vào phòng chờ. 41/41, thử tranh cùng quân, 4 trình duyệt chơi lại, build đạt. Chưa đẩy main.
+## Sàn hình thoi và các kiểu bàn
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Đặt hình thoi mặc định, cho chủ phòng chọn hình, đồng bộ 2D/3D, kiểm tra góc xoay, bố cục, bot và lưu phòng.
+Đã xong 4 kiểu bàn × 4 cảnh, 16 ảnh xem trước, Blender Đà Lạt hình thoi. Đạt 41/41, 38 GLB, build, WebGL và 4 trình duyệt. Bản cục bộ, chưa đẩy main.
+## Nền sảnh và album nhạc
+Chỉ sửa và chạy Git trong D:/Monopoly_game, không repo liên quan. Dựng cảnh 3D theo map, kiểm tra âm thanh, máy yếu và giao diện thật.
+Đã dựng đảo 3D theo cảnh và dùng Apple Music Tam Thái Tử theo lựa chọn từng máy. Đã xác minh phát thử khi thu gọn, chuyển về nhạc map, build, 41/41, WebGL và 4 trình duyệt. Chưa triển khai.
+## Phát hành giao diện và nhạc J97
+Chỉ Git và sửa tại D:/Monopoly_game, không kho liên quan. Cập nhật 16 ảnh trên gh-pages, đẩy main, kiểm tra Railway tự triển khai.

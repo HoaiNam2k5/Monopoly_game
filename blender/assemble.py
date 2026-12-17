@@ -19,7 +19,7 @@ def load(name,location=(0,0,0),scale=1):
     parent.location=location
     parent.scale=(scale,)*3
     return objects
-# Match the extruded WebGL board, including the six corner streets.
+# Match the extruded WebGL board, including the four corner streets.
 def slab(name, outline, z, depth, color, bevel):
     n=len(outline)
     points=[(x,y,h) for h in (z,z+depth) for x,y in outline]
@@ -44,10 +44,13 @@ def point(i,k=1):
     return (a['x']*k,-a['z']*k)
 for k,z,d,c in [(1.097,-.56,.24,'733c45'),(1.106,-.32,.13,'ffa938'),
                (1.095,-.19,.114,'864432'),(1.096,-.076,.044,'ffd074'),(.91,-.032,.01,'72b983')]:
-    slab('Base', [point(i,k) for i in (0,8,14,20,28,34)],z,d,c,.016)
-load('dalat')[0].parent.scale=(.866,1.05,1)
-for side in [-1,1]:
-    load('dalat-garden',(side*4.58,0,-.018))[0].parent.rotation_euler.z=0 if side>0 else math.pi
+    slab('Base', [point(i,k) for i in (0,10,20,30)],z,d,c,.016)
+base=bpy.data.objects.new('Diamond depth',None)
+scene.collection.objects.link(base)
+base.scale.y=6.55/7
+land=load('dalat')[0].parent
+land.parent=base
+land.rotation_euler.z=math.pi/4
 for i,a in enumerate(data):
     def seam(j,k):
         return tuple(.52*u+.48*v for u,v in zip(point(i,k),point(i+j,k)))
@@ -58,7 +61,7 @@ for i,n in enumerate([0,12,23,34,3,16,27]):
     t=data[n]['solo']
     load('pawn'+str(i) if i<4 else 'dalat-house'+str(i-3),(t['x'],-t['z'],.012),t['scale'] if i<4 else .72)
 for side in [-1,1]:
-    load('chance' if side<0 else 'luck',(side*2.14,0,.105))
+    load('chance' if side<0 else 'luck',(side*2.14/math.sqrt(2),side*2.14/math.sqrt(2),.105))[0].parent.rotation_euler.z=math.pi/4
     load('die',(side*.58,0,.56))
 cfg=json.loads((ROOT/'config.json').read_text())
 r=math.radians(cfg['cameraTilt'])

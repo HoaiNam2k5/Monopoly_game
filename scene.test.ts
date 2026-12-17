@@ -207,7 +207,19 @@ try {
   };
   await page.locator("[data-loaded=dalat]").waitFor({ timeout: 45000 });
   assert.equal(await page.locator(".square3").count(), 40);
-  await snap("dalat");
+  const snapBoards = async (id: string) => {
+    await snap(id);
+    const picker = page.getByLabel("Kiểu bàn", { exact: true });
+    for (const shape of ["square", "circle", "octagon"]) {
+      await picker.selectOption(shape);
+      await page.locator('[data-shape="' + shape + '"]').waitFor();
+      await page.waitForTimeout(450);
+      await snap(id + "-" + shape);
+    }
+    await picker.selectOption("diamond");
+    await page.locator('[data-shape="diamond"]').waitFor();
+  };
+  await snapBoards("dalat");
   async function spin(stage: string, cell: string) {
     const street = page.locator(cell).nth(5);
     const before = await street.boundingBox();
@@ -264,9 +276,9 @@ try {
   await page.getByLabel("Hiệu ứng", { exact: true }).fill("62");
   await button("Đóng cài đặt").click();
   await button("Cài đặt").click();
-  await page.getByRole("combobox").selectOption("high");
-  await page.getByRole("combobox").selectOption("low");
-  await page.getByRole("combobox").selectOption("medium");
+  await page.getByLabel("Chất lượng").selectOption("high");
+  await page.getByLabel("Chất lượng").selectOption("low");
+  await page.getByLabel("Chất lượng").selectOption("medium");
   const slider = page.getByLabel(/Góc nhìn/);
   for (const tilt of ["34", "52"]) {
     await slider.fill(tilt);
@@ -361,7 +373,7 @@ try {
       .click();
     await page.locator("[data-loaded=" + id + "]").waitFor();
     await page.locator('body[data-loops="' + (i + 2) + '"]').waitFor();
-    await snap(id);
+    await snapBoards(id);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await snap("mobile3d");
@@ -395,6 +407,11 @@ try {
     fullPage: true,
   });
   await arrest.waitFor({ state: "detached" });
+  for (const shape of ["circle", "square", "octagon", "diamond"]) {
+    await page.getByLabel("Kiểu bàn", { exact: true }).selectOption(shape);
+    await page.locator('[data-shape="' + shape + '"]').waitFor();
+    await checkLandArt();
+  }
   await spin(".bp-board", ".bp-tile");
   assert.equal(await page.locator(".bp-tile > .tile-art").count(), 40);
   await page.screenshot({

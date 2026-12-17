@@ -8,7 +8,7 @@ import { chmodSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { Server, type Socket } from "socket.io";
 import { start, act, expire, forfeit } from "./engine.ts";
 import { botMove } from "./bot.ts";
-import { worlds, faceEncodedLength } from "./shared.ts";
+import { boardShapes, worlds, faceEncodedLength } from "./shared.ts";
 import type { Game, Player, Command, Reply, State } from "./shared.ts";
 
 type Room = {
@@ -32,6 +32,7 @@ function lobby(code: string, host = "", version = 0): Game {
   return {
     code,
     world: worlds[0].id,
+    shape: "diamond",
     host,
     version,
     players: [],
@@ -76,6 +77,7 @@ function command(room: Room, p: Player, c: Command, now: number) {
     room.game = {
       ...lobby(g.code, g.host, g.version),
       world: g.world,
+      shape: g.shape,
       players: g.players.map((x) => ({
         ...x,
         ready: !!x.bot,
@@ -172,6 +174,7 @@ function command(room: Room, p: Player, c: Command, now: number) {
       break;
     }
     case "ready":
+      check(p.piece >= 0, "Hãy chọn nhân vật trước khi sẵn sàng.");
       p.ready = !p.ready;
       break;
     case "color":
@@ -398,6 +401,7 @@ export function createGameServer(
   for (const row of db.prepare("SELECT body FROM rooms").all()) {
     const room: Room = JSON.parse(String(row.body));
     room.owners ??= {};
+    room.game.shape ??= "diamond";
     room.game.world ??= worlds[0].id;
     for (const p of room.game.players) {
       if (p.bot) continue;
@@ -463,14 +467,18 @@ export function createGameServer(
     }
     handle(
       "enter",
-      ({ piece, face, code: input, token, expectedName, world }, user) => {
+      (
+        { piece, face, code: input, token, expectedName, world, shape },
+        user,
+      ) => {
         if (expectedName !== undefined && expectedName !== user.name)
           return {
             authRequired: true,
             error: "Tài khoản đã thay đổi. Hãy đăng nhập lại.",
           };
         check(
-          face === undefined || (!token && validFace(face)),
+          face === undefined ||
+            (!token && piece !== undefined && validFace(face)),
           "Ảnh khuôn mặt không hợp lệ.",
         );
         check(!me, "Bạn đã ở trong phòng.");
@@ -497,6 +505,13 @@ export function createGameServer(
             key = newCode();
           } while (rooms.has(key));
           room = { game: lobby(key), keys: {}, owners: {} };
+          if (shape !== undefined) {
+            check(
+              typeof shape === "string" && Object.hasOwn(boardShapes, shape),
+              "Kiểu bàn không hợp lệ.",
+            );
+            room.game.shape = shape as keyof typeof boardShapes;
+          }
           if (world !== undefined) {
             check(
               worlds.some((w) => w.id === world),
@@ -540,10 +555,12 @@ export function createGameServer(
             "Bạn đã có ghế trong phòng này. Dùng thiết bị đã tham gia để quay lại.",
           );
           check(
-            Number.isInteger(piece) && piece >= 0 && piece < 8,
+            piece === undefined ||
+              (Number.isInteger(piece) && piece >= 0 && piece < 8),
             "Hãy chọn nhân vật.",
           );
-          const occupied = g.players.map((p) => p.piece);
+          // Older clients still send their selection on entry. New seats start unclaimed.
+          const occupied = g.players.map((p) => p.piece).filter((i) => i >= 0);
           if (occupied.includes(piece))
             return { error: "Nhân vật này đã có người chọn.", occupied };
           const color = [0, 1, 2, 3].find(
@@ -552,7 +569,7 @@ export function createGameServer(
           player = {
             id: randomUUID(),
             name: user.name,
-            piece,
+            piece: piece ?? -1,
             color,
             online: true,
             ready: false,
@@ -593,6 +610,10 @@ export function createGameServer(
           room.game.phase === "lobby",
         "Chỉ đổi ảnh trong phòng chờ.",
       );
+      check(
+        room.game.players.some((p) => p.id === me && p.piece >= 0),
+        "Hãy chọn nhân vật trước khi gắn ảnh.",
+      );
       check(face === null || validFace(face), "Ảnh khuôn mặt không hợp lệ.");
       if (face === null) faces.delete(me);
       else {
@@ -620,6 +641,17 @@ export function createGameServer(
       check(room && p && room.owners[me] === user.id, "Bạn đã rời phòng.");
       if (receipt.get(code, me, c.id))
         return { state: snapshot(room.game), now: clock() };
+      if (
+        room.game.phase === "lobby" &&
+        c.action === "piece" &&
+        room.game.players.some(
+          (other) => other.id !== me && other.piece === c.index,
+        )
+      ) {
+        throw new Error(
+          "Nhân vật này đã có người chọn. Bạn chọn nhân vật khác nhé!",
+        );
+      }
       check(
         c.version === room.game.version,
         "Ván vừa thay đổi, vui lòng thử lại.",

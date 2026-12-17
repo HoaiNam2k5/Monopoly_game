@@ -1,3 +1,10 @@
+export const boardShapes = {
+  diamond: "Hình thoi",
+  square: "Hình vuông",
+  circle: "Hình tròn",
+  octagon: "Bát giác",
+} as const;
+export type BoardShape = keyof typeof boardShapes;
 export const worlds = [
   { id: "dalat", name: "Đà Lạt Mộng Mơ", tone: "#d2b0ff" },
   { id: "hoian", name: "Hội An Đèn Lồng", tone: "#ffad52" },
@@ -13,7 +20,7 @@ export type Player = {
   id: string;
   name: string;
   color: number;
-  piece: number;
+  piece: number; // -1 while choosing in the lobby
   ready: boolean;
   online: boolean;
   offlineAt: number | null;
@@ -60,6 +67,7 @@ export type Tile = {
 };
 export type State = {
   world?: string;
+  shape?: BoardShape;
   code: string;
   version: number;
   host: string;
@@ -87,7 +95,7 @@ export function canStart(g: Pick<State, "phase" | "players">) {
     g.phase === "lobby" &&
     g.players.length >= 2 &&
     g.players.length <= 4 &&
-    g.players.every((p) => p.online && p.ready)
+    g.players.every((p) => p.online && p.ready && p.piece >= 0)
   );
 }
 

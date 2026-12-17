@@ -1,32 +1,82 @@
+import type { BoardShape } from "./shared";
 import config from "./blender/config.json";
 export const { pitch, cameraTilt, cameraDistance } = config;
-// Flat-top track, with the long sides divided into eight streets each.
-export const corners = [
-  [3.96, 5.35],
-  [-3.96, 5.35],
-  [-6.98, 0],
-  [-3.96, -5.35],
-  [3.96, -5.35],
-  [6.98, 0],
-];
-const stops = [0, 8, 14, 20, 28, 34, 40];
+function radial(n: number, r: number, offset = 0) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = ((i + offset) * 2 * Math.PI) / n;
+    return [-r * Math.sin(a), r * Math.cos(a)];
+  });
+}
+function track(
+  corners: number[][],
+  sceneryScale = 1,
+  sceneryYaw = 0,
+  depth = 1,
+  gardens = false,
+) {
+  const span = 40 / corners.length;
+  const anchors = Array.from({ length: 40 }, (_, i) => {
+    const edge = Math.floor(i / span),
+      t = (i % span) / span;
+    const [x, z] = corners[edge],
+      [u, v] = corners[(edge + 1) % corners.length];
+    return { x: x + (u - x) * t, z: z + (v - z) * t };
+  });
+  const clipPath =
+    "polygon(" +
+    corners
+      .map(([x, z]) => 50 + x * 7.13 + "% " + (50 + z * 7.13) + "%")
+      .join(",") +
+    ")";
+  return {
+    corners,
+    anchors,
+    clipPath,
+    sceneryScale,
+    sceneryYaw,
+    depth,
+    gardens,
+  };
+}
+export const tracks = {
+  diamond: track(
+    [
+      [0, 6.55],
+      [-7, 0],
+      [0, -6.55],
+      [7, 0],
+    ],
+    1,
+    Math.PI / 4,
+    6.55 / 7,
+  ),
+  square: track([
+    [5, 5],
+    [-5, 5],
+    [-5, -5],
+    [5, -5],
+  ]),
+  circle: track(radial(40, 6.35), 0.91, 0, 1, true),
+  octagon: track(radial(8, 6.5, 0.5), 0.865, 0, 1, true),
+} satisfies Record<BoardShape, ReturnType<typeof track>>;
+export const { anchors } = tracks.diamond;
 export function anchor(i: number) {
   if (!Number.isInteger(i) || i < 0 || i >= 40)
     throw RangeError("Chỉ số ô ngoài bàn");
-  const edge = stops.findIndex((n) => n > i) - 1;
-  const t = (i - stops[edge]) / (stops[edge + 1] - stops[edge]);
-  const [x, z] = corners[edge],
-    [u, v] = corners[(edge + 1) % 6];
-  return { x: x + (u - x) * t, z: z + (v - z) * t };
+  return anchors[i];
 }
-export const anchors = Array.from({ length: 40 }, (_, i) => anchor(i));
 export function rotate({ x, z }: { x: number; z: number }, yaw: number) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
   return { x: x * c + z * s, z: z * c - x * s };
 }
 // Keep the nearest tip clear of the action bar at every pitch and heading.
-export function boardScale(tilt: number, yaw: number) {
+export function boardScale(
+  tilt: number,
+  yaw: number,
+  shape: BoardShape = "diamond",
+) {
+  const { corners } = tracks[shape];
   const a = (tilt * Math.PI) / 180;
   const near =
     Math.max(...corners.map(([x, z]) => rotate({ x, z }, yaw).z)) * 1.104;
@@ -46,7 +96,12 @@ export function worldPoint(
   const { x, z } = rotate(point, yaw);
   return { x: x * scale, z: z * scale + boardOffset };
 }
-export function flatPoint(i: number, yaw: number) {
+export function flatPoint(
+  i: number,
+  yaw: number,
+  shape: BoardShape = "diamond",
+) {
+  const { anchors } = tracks[shape];
   const { x, z } = rotate(anchors[i], yaw);
   const adjacent = [-1, 1].map((d) => rotate(anchors[(i + d + 40) % 40], yaw));
   const size = Math.min(
@@ -70,8 +125,10 @@ export function slot(
   total: number,
   building: boolean,
   yaw = 0,
+  shape: BoardShape = "diamond",
 ) {
-  const a = anchor(index),
+  const { anchors } = tracks[shape];
+  const a = anchors[index],
     count = total + Number(building);
   const k = order + Number(building);
   const scale = [0, 1.16, 0.68, 0.47, 0.36, 0.28][count] ?? 0.28;

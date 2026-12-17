@@ -1,3 +1,5 @@
+import { AlbumProvider } from "./Album";
+import { SkyCover } from "./SkyCover";
 import { canStart } from "./shared";
 import { assetBase } from "./assetBase";
 import { createRoot } from "react-dom/client";
@@ -22,7 +24,8 @@ import "./site.css";
 import "./comic.css";
 import "./world.css";
 import Board from "./Board";
-import { worlds } from "./shared";
+import { tracks } from "./layout";
+import { boardShapes, type BoardShape, worlds } from "./shared";
 import rules from "./RULES.md?raw";
 import { FacePicker, faceUrl } from "./FacePicker";
 import { colors, avatar, names } from "./ui";
@@ -37,14 +40,10 @@ const room = () =>
 import { Mixer } from "./Mixer";
 import { sound } from "./audio";
 function App() {
-  const [draft, setDraft] = useState<string>();
-  const preview = useMemo(() => (draft ? faceUrl(draft) : undefined), [draft]);
   const [faces, setFaces] = useState<Record<string, string>>({});
   const [state, set] = useState<State>(),
     [me, identify] = useState(""),
     [nick, name] = useState<string | null | undefined>(undefined),
-    [piece, pick] = useState(-1),
-    [occupied, block] = useState<number[]>([]),
     [code, change] = useState(room),
     [joining, join] = useState(!!room()),
     [message, tell] = useState(""),
@@ -89,10 +88,7 @@ function App() {
     set(undefined);
     identify("");
     name(null);
-    setDraft(undefined);
     setFaces({});
-    pick(-1);
-    block([]);
     lock(false);
     replace(false);
   }
@@ -117,9 +113,8 @@ function App() {
         code,
         token,
         expectedName: nick,
+        shape: code ? undefined : shape,
         world: code ? undefined : preferred.id,
-        piece: token ? undefined : piece,
-        face: token ? undefined : draft,
       },
       (err: Error, r: Reply) => {
         lock(false);
@@ -129,10 +124,6 @@ function App() {
           return tell(r.error!);
         }
         if (!r.state || !r.me) {
-          if (r.occupied) {
-            block(r.occupied);
-            pick(-1);
-          }
           if (token) {
             set(undefined);
             identify("");
@@ -149,7 +140,6 @@ function App() {
         localStorage.setItem(seat(key), r.token || token!);
         localStorage.removeItem("seat-" + key);
         history.replaceState(null, "", "?phong=" + key);
-        setDraft(undefined);
         identify(r.me);
         sync(r.state, r.now!);
         tell("");
@@ -182,7 +172,6 @@ function App() {
         }
         if (r.error) return tell(r.error);
         if (action === "leave") {
-          pick(g.players.find((p) => p.id === me)?.piece ?? -1);
           localStorage.removeItem(seat(g.code));
           home();
           setFaces({});
@@ -197,7 +186,6 @@ function App() {
   function home() {
     history.replaceState(null, "", location.pathname);
     change("");
-    block([]);
     join(false);
   }
   useEffect(() => {
@@ -272,9 +260,12 @@ function App() {
   }, [g?.turn, g?.deadline, me]);
   const player = g?.players.find((p) => p.id === me);
   const waiting = !g || g.phase === "lobby";
+  const [shape, setShape] = useState<BoardShape>("diamond");
   const [preferred, setWorld] = useState(
     () => worlds.find((w) => w.id === localStorage.world) ?? worlds[0],
   );
+  const currentShape = g ? (g.shape ?? "diamond") : shape;
+  const previewSuffix = currentShape === "diamond" ? "" : "-" + currentShape;
   const world = g
     ? (worlds.find((w) => w.id === g.world) ?? worlds[0])
     : preferred;
@@ -292,14 +283,16 @@ function App() {
       style={
         {
           "--tone": world.tone,
-          "--landscape": 'url("' + assetBase + "/vistas/" + world.id + '.webp")',
+          "--landscape":
+            'url("' + assetBase + "/vistas/" + world.id + '.webp")',
         } as React.CSSProperties
       }
       onClick={(e) => {
         if ((e.target as Element).closest("button")) sound();
       }}
     >
-      {(waiting || g?.phase === "finished") && (
+      {!g && <SkyCover theme={world.id} />}
+      {g && (waiting || g.phase === "finished") && (
         <div className="scene comic-scene" aria-hidden>
           <div className="hills" />
           <i />
@@ -340,7 +333,7 @@ function App() {
             <GameLogo />
             <p>
               {nick
-                ? "Chọn mặt gửi… tiền thuê!"
+                ? "Vào phòng, chọn mặt, thu tiền thuê!"
                 : "Tiền thì ảo, tình bạn mất là thật."}
             </p>
           </section>
@@ -354,7 +347,6 @@ function App() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (joining && !code) return tell("Hãy nhập mã phòng.");
-                if (piece < 0) return tell("Chọn một nhân vật nhé!");
                 enter(
                   joining ? code : undefined,
                   localStorage.getItem(seat(code!)) || undefined,
@@ -367,43 +359,61 @@ function App() {
                   <LogOut size={16} /> Đăng xuất
                 </button>
               </div>
-              <div className="pick-title">Chọn nhân vật</div>
-              <Characters
-                selected={piece}
-                choose={pick}
-                taken={occupied}
-                face={preview}
-              />
-              {piece >= 0 && (
-                <FacePicker
-                  piece={piece}
-                  face={preview}
-                  save={setDraft}
-                  disabled={busy}
-                />
-              )}
+              <div className="pick-title">
+                {joining ? "Tham gia bằng mã" : "Mở phòng mới"}
+              </div>
+              <small className="room-hint">
+                Bạn sẽ chọn nhân vật trong phòng chờ.
+              </small>
               {!joining && (
-                <fieldset className="map-choice">
-                  <legend>Chọn bản đồ</legend>
-                  {worlds.map((w) => (
-                    <button
-                      type="button"
-                      key={w.id}
-                      aria-pressed={preferred.id === w.id}
-                      onClick={() => {
-                        setWorld(w);
-                        localStorage.world = w.id;
-                      }}
-                    >
-                      <img
-                        src={assetBase + "/preview/" + w.id + ".jpg"}
-                        alt=""
-                      />
-                      <span>{w.name}</span>
-                      {preferred.id === w.id && <Check size={16} aria-hidden />}
-                    </button>
-                  ))}
-                </fieldset>
+                <>
+                  <fieldset className="map-choice">
+                    <legend>Chọn bản đồ</legend>
+                    {worlds.map((w) => (
+                      <button
+                        type="button"
+                        key={w.id}
+                        aria-pressed={preferred.id === w.id}
+                        onClick={() => {
+                          setWorld(w);
+                          localStorage.world = w.id;
+                        }}
+                      >
+                        <img
+                          src={
+                            assetBase +
+                            "/preview/" +
+                            w.id +
+                            previewSuffix +
+                            ".jpg"
+                          }
+                          alt=""
+                        />
+                        <span>{w.name}</span>
+                        {preferred.id === w.id && (
+                          <Check size={16} aria-hidden />
+                        )}
+                      </button>
+                    ))}
+                  </fieldset>
+                  <fieldset className="shape-choice">
+                    <legend>Kiểu bàn</legend>
+                    {(Object.keys(boardShapes) as BoardShape[]).map((id) => (
+                      <button
+                        type="button"
+                        key={id}
+                        aria-pressed={id === shape}
+                        onClick={() => setShape(id)}
+                      >
+                        <i
+                          aria-hidden
+                          style={{ clipPath: tracks[id].clipPath }}
+                        />
+                        {boardShapes[id]}
+                      </button>
+                    ))}
+                  </fieldset>
+                </>
               )}
               {joining && (
                 <label>
@@ -417,14 +427,13 @@ function App() {
                       maxLength={10}
                       value={code}
                       onChange={(e) => {
-                        block([]);
                         change(e.target.value.trim().toUpperCase());
                       }}
                     />
                   </div>
                 </label>
               )}
-              <button disabled={piece < 0 || busy || !online}>
+              <button disabled={busy || !online}>
                 {joining ? (
                   <>
                     <LogIn /> Vào phòng
@@ -469,8 +478,13 @@ function App() {
             </div>
             <h2>Phòng chờ · {g.players.length}/4</h2>
             <div className="room-map">
-              <img src={assetBase + "/preview/" + world.id + ".jpg"} alt="" />
-              {world.name}
+              <img
+                src={
+                  assetBase + "/preview/" + world.id + previewSuffix + ".jpg"
+                }
+                alt=""
+              />
+              {world.name} · {boardShapes[currentShape]}
             </div>
             <div className="seats">
               {[0, 1, 2, 3].map((i) => {
@@ -483,7 +497,9 @@ function App() {
                       background: colors[p.color] + "14",
                     }}
                   >
-                    <b style={{ background: colors[p.color] }}>{avatar(p)}</b>
+                    <b style={{ background: colors[p.color] }}>
+                      {p.piece < 0 ? "?" : avatar(p)}
+                    </b>
                     <strong>
                       {p.id === g.host && <Crown size={15} />} {p.name}
                       {p.id === me ? " (bạn)" : ""}
@@ -500,9 +516,11 @@ function App() {
                       <small data-ready={p.ready && p.online}>
                         {!p.online
                           ? "Mất kết nối"
-                          : p.ready
-                            ? "✓ Sẵn sàng"
-                            : "Đang chuẩn bị"}
+                          : p.piece < 0
+                            ? "Đang chọn nhân vật"
+                            : p.ready
+                              ? "✓ Sẵn sàng"
+                              : "Đang chuẩn bị"}
                       </small>
                     )}
                   </div>
@@ -548,21 +566,27 @@ function App() {
                 </section>
               </div>
               <div>
-                Nhân vật · {names[player.piece]}
+                {player.piece < 0
+                  ? "Chọn nhân vật để sẵn sàng"
+                  : "Nhân vật · " + names[player.piece]}
                 <Characters
                   face={player.face}
                   selected={player.piece}
-                  choose={(i) => send("piece", i)}
+                  choose={(i) => {
+                    if (i !== player.piece) send("piece", i);
+                  }}
                   taken={g.players
                     .filter((p) => p.id !== me)
                     .map((p) => p.piece)}
                 />
-                <FacePicker
-                  piece={player.piece}
-                  face={player.face}
-                  save={updateFace}
-                  disabled={busy || !online || replaced}
-                />
+                {player.piece >= 0 && (
+                  <FacePicker
+                    piece={player.piece}
+                    face={player.face}
+                    save={updateFace}
+                    disabled={busy || !online || replaced}
+                  />
+                )}
               </div>
             </div>
             <div className="lobbyActions">
@@ -571,6 +595,7 @@ function App() {
               </button>
               <button
                 className={player.ready ? "secondary" : ""}
+                disabled={player.piece < 0 || busy || !online || replaced}
                 onClick={() => send("ready")}
               >
                 {player.ready ? "Hủy sẵn sàng" : "Sẵn sàng"}
@@ -609,10 +634,10 @@ function App() {
         </button>
         <h2>Cách chơi</h2>
         <p>
-          Đăng ký hoặc đăng nhập, chọn nhân vật rồi tạo phòng. Gửi mã hoặc link
-          cho bạn bè hoặc bấm Thêm bot để chơi một mình. Bot luôn sẵn sàng. Khi
-          có 2–4 người kể cả bot, tất cả người chơi bấm Sẵn sàng rồi chủ phòng
-          bấm Bắt đầu. Chủ phòng chọn bản đồ khi tạo phòng.
+          Sau khi đăng nhập, tạo phòng hoặc vào phòng bằng mã hay liên kết mời.
+          Chủ phòng chọn bản đồ lúc tạo phòng và có thể thêm bot để chơi một
+          mình. Trong phòng chờ, chọn một nhân vật còn trống rồi bấm Sẵn sàng.
+          Khi có 2–4 người và tất cả đều sẵn sàng, chủ phòng bấm Bắt đầu.
         </p>
         <p>
           Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay
@@ -637,7 +662,11 @@ function App() {
 import "./gameComic.css";
 import "./match.css";
 import "./hex.css";
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <AlbumProvider>
+    <App />
+  </AlbumProvider>,
+);
 
 function GameLogo() {
   return (

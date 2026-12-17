@@ -9,10 +9,11 @@ function game() {
   const g = {
     phase: "lobby",
     version: 0,
-    players: ["a", "b", "c", "d"].map((id) => ({
+    players: ["a", "b", "c", "d"].map((id, i) => ({
       id,
       name: id,
       ready: true,
+      piece: i,
       online: true,
     })),
   } as Game;

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { config } from "./data";
-import { anchors, project, boardScale, worldPoint, flatPoint } from "./layout";
+import { tracks, project, boardScale, worldPoint, flatPoint } from "./layout";
 import { arrestSound, stopSiren } from "./audio";
 import type { State } from "./shared";
 import "./arrest.css";
@@ -56,11 +56,12 @@ export function useArrest(
   }, [move?.seq]);
   if (!caught) return null;
   const yaw = display.spin.yaw;
-  const scale = boardScale(display.tilt, yaw);
+  const { anchors } = tracks[g.shape ?? "diamond"];
+  const scale = boardScale(display.tilt, yaw, g.shape);
   const a = worldPoint(anchors[config.jail], yaw, scale);
   const point = display.mode
     ? project(a.x, a.z, display.tilt, 0.32 * scale)
-    : flatPoint(config.jail, yaw);
+    : flatPoint(config.jail, yaw, g.shape);
   return (
     <div
       role="status"

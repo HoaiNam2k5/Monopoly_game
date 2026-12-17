@@ -66,3 +66,79 @@ dialog.mix-panel {
 .top dialog.mix-panel .audio {
   background: white;
 }
+.j97-player {
+  width: min(420px, 95vw);
+  padding: 0;
+  border: 3px solid #271739;
+  box-shadow: 5px 6px #271739;
+  border-radius: 24px;
+  background: #fff9e9;
+  color: #271739;
+}
+.j97-player::backdrop {
+  background: #19082fb0;
+}
+.j97-player section {
+  padding: 15px;
+  display: grid;
+  gap: 10px;
+}
+.j97-player header,
+.j97-player footer,
+.album-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 950;
+}
+.j97-player header button {
+  margin-left: auto;
+  padding: 5px;
+}
+.j97-player iframe {
+  border: 0;
+  width: 100%;
+  height: min(54dvh, 460px);
+  border-radius: 12px;
+  background: #eee5da;
+}
+.j97-player a {
+  color: #9a104d;
+  font-weight: 900;
+}
+.j97-player button,
+.mix-panel .album-buttons button {
+  font-size: 13px;
+  padding: 9px 6px;
+  background: #ffdc54;
+  color: #271739;
+  border: 2px solid;
+  border-radius: 12px;
+  font-weight: 900;
+  box-shadow: 0 2px;
+}
+.j97-player footer button,
+.album-buttons button {
+  flex: 1;
+}
+.welcome .top button.album-launch {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  background: #ffdf4a;
+  font-weight: 1000;
+  padding: 7px 10px;
+}
+@media (max-width: 530px) {
+  .welcome .top button.album-launch {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .welcome .top button.album-launch svg {
+    display: none;
+  }
+  .welcome .top .brand {
+    min-width: 0;
+    line-height: 1.1;
+  }
+}

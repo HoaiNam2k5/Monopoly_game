@@ -20,7 +20,7 @@ import { gameCues } from "./gameCues";
 import { useArrest } from "./Arrest";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
-import { flatPoint } from "./layout";
+import { tracks, flatPoint } from "./layout";
 import { TableView, useDisplay } from "./TableView";
 import { themedTiles, localLog } from "./themeNames";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -444,6 +444,7 @@ export default function Board(props: Props) {
     <main
       className={"bp-game" + (display.mode ? " three-game" : "")}
       data-theme={theme}
+      data-shape={g.shape ?? "diamond"}
     >
       <section>
         {display.mode ? (
@@ -482,7 +483,10 @@ export default function Board(props: Props) {
             >
               <div
                 className="hex-base"
-                style={{ rotate: -display.spin.yaw + "rad" }}
+                style={{
+                  clipPath: tracks[g.shape ?? "diamond"].clipPath,
+                  rotate: -display.spin.yaw + "rad",
+                }}
               />
               {tiles.map((t) => {
                 const item = g.properties[t.id];
@@ -498,7 +502,7 @@ export default function Board(props: Props) {
                       "bp-tile bp-" + t.kind + (owner ? " owned-plot" : "")
                     }
                     style={{
-                      ...flatPoint(t.id, display.spin.yaw),
+                      ...flatPoint(t.id, display.spin.yaw, g.shape),
                       ...(owner ? { "--owner": colors[owner.color] } : {}),
                       ...Object.fromEntries(
                         here.map((p, i) => ["--occupant" + i, colors[p.color]]),

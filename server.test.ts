@@ -54,8 +54,9 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     name: string,
     code?: string,
     token?: string,
-    piece = 0,
+    piece: number | null = 0,
     world?: string,
+    shape?: string,
   ) {
     const addr = server.http.address();
     assert.ok(addr && typeof addr === "object");
@@ -75,9 +76,14 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       timeout: 2000,
     });
     connections.push(s);
-    const r: Reply = await s
-      .timeout(3000)
-      .emitWithAck("enter", { name: "Tên giả", code, token, piece, world });
+    const r: Reply = await s.timeout(3000).emitWithAck("enter", {
+      name: "Tên giả",
+      code,
+      token,
+      piece: piece ?? undefined,
+      world,
+      shape,
+    });
     const client = {
       name,
       s,
@@ -109,8 +115,59 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     assert.equal(reply.error, undefined);
     return reply.state!;
   };
+  await t.test(
+    "Chọn trong phòng, hai người tranh cùng một nhân vật",
+    async () => {
+      const a = await enter("Na", undefined, undefined, null);
+      const b = await enter("Nhi", a.state.code, undefined, null);
+      assert.equal(b.state.shape, "diamond");
+      const v = b.state.version;
+      assert.deepEqual(
+        b.state.players.map((p) => p.piece),
+        [-1, -1],
+      );
+      assert.match(
+        (await request(a, "ready", undefined, v)).error!,
+        /chọn nhân vật/,
+      );
+      const result = await Promise.all(
+        [a, b].map((c) => request(c, "piece", undefined, v, 3)),
+      );
+      assert.equal(result.filter((r) => r.state).length, 1);
+      const state = result.find((r) => r.state)!.state!;
+      assert.equal(state.players.filter((p) => p.piece === 3).length, 1);
+      assert.match(
+        result.find((r) => r.error)!.error!,
+        /Nhân vật này đã có người chọn/,
+      );
+      const loser = result[0].error ? a : b;
+      assert.ok(
+        (await request(loser, "piece", undefined, state.version, 3)).error,
+      );
+      const chosen = await request(loser, "piece", undefined, state.version, 2);
+      assert.deepEqual(
+        chosen.state!.players.map((p) => p.piece).sort(),
+        [2, 3],
+      );
+      await run(b, "leave", chosen.state!.version);
+      await until(() => a.state.players.length === 1);
+      await run(a, "leave", a.state.version);
+    },
+  );
   await t.test("Bot, quyền chủ phòng, đồng bộ cảnh và khôi phục", async () => {
-    const host = await enter("Solo", undefined, undefined, 0, "space");
+    assert.match(
+      (await enter("Solo", undefined, undefined, 0, "space", "constructor"))
+        .error!,
+      /Kiểu bàn/,
+    );
+    const host = await enter(
+      "Solo",
+      undefined,
+      undefined,
+      0,
+      "space",
+      "octagon",
+    );
     const code = host.state.code;
     const change = async (c: Client, action: Action, index?: number) => {
       const r = await request(c, action, undefined, c.state.version, index);
@@ -119,7 +176,15 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     };
     assert.equal(host.state.world, "space");
     await change(host, "addBot");
-    const guest = await enter("Khách bot", code, undefined, 1, "dragon");
+    const guest = await enter(
+      "Khách bot",
+      code,
+      undefined,
+      1,
+      "dragon",
+      "circle",
+    );
+    assert.equal(guest.state.shape, "octagon");
     assert.equal(guest.state.world, "space");
     await until(() => host.state.version === guest.state.version);
     for (const action of ["world", "addBot", "removeBot"] as const)
@@ -156,6 +221,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     server = createGameServer(file, () => now);
     await listen();
     const back = await enter(guest.name, code, guest.token);
+    assert.equal(back.state.shape, "octagon");
     assert.equal(back.state.world, "space");
     assert.ok(back.state.players.find((p) => p.bot)?.online);
     assert.ok(

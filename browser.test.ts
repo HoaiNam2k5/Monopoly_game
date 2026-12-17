@@ -46,6 +46,20 @@ try {
       if (!i || i === 3)
         await p.screenshot({ path: "test-results/auth" + i + ".png" });
       if (!i) {
+        await p.route("https://embed.music.apple.com/**", (route) =>
+          route.fulfill({ contentType: "text/html", body: "<p>Album</p>" }),
+        );
+        await p.getByRole("button", { name: "Nghe album J97" }).click();
+        const player = p.locator(".j97-player iframe");
+        assert.match((await player.getAttribute("src"))!, /6808542758$/);
+        await p.getByRole("button", { name: "Thu gọn", exact: true }).click();
+        assert.equal(await player.count(), 1);
+        await p.getByRole("button", { name: "Nghe album J97" }).click();
+        await p
+          .getByRole("button", { name: "Nhạc theo map", exact: true })
+          .click();
+        assert.equal(await player.count(), 0);
+        assert.equal(await p.evaluate(() => localStorage.soundtrack), "maps");
         const password = p.locator('input[name="password"]');
         await password.focus();
         const arm = p.locator(".portrait-arm").first();
@@ -92,12 +106,62 @@ try {
         await fill();
         await p.getByRole("button", { name: "Vào game" }).click();
       }
+      await p.locator(".selection").waitFor();
+      assert.equal(await p.locator(".sky-cover canvas").count(), i ? 0 : 1);
+      assert.equal(await p.locator(".roster").count(), 0);
+      if (!i || i === 3)
+        await p.screenshot({
+          path: "test-results/home" + i + ".png",
+          animations: "disabled",
+        });
+      if (i === 3) {
+        await p.getByRole("button", { name: "Vào phòng", exact: true }).click();
+        await p
+          .getByPlaceholder("Nhập mã phòng")
+          .fill(new URL(pages[0].url()).searchParams.get("phong")!);
+      }
+      if (!i) {
+        await p.getByRole("button", { name: "Hội An Đèn Lồng" }).click();
+        await p.locator('[data-sky="hoian"] canvas').waitFor();
+        assert.equal(
+          await p.locator(".shape-choice [aria-pressed=true]").textContent(),
+          "Hình thoi",
+        );
+        await p.getByRole("button", { name: "Bát giác" }).click();
+        await p
+          .locator(".map-choice img")
+          .evaluateAll((imgs) =>
+            Promise.all(imgs.map((img) => (img as HTMLImageElement).decode())),
+          );
+        assert.equal(
+          await p.locator('.map-choice img[src$="-octagon.jpg"]').count(),
+          4,
+        );
+      } else
+        assert.equal(await p.locator(".map-choice,.shape-choice").count(), 0);
+      await p.getByText(i ? "Vào phòng" : "Tạo phòng", { exact: true }).click();
+      await p.locator(".lobby").waitFor();
+      assert(
+        await p
+          .getByRole("button", { name: "Sẵn sàng", exact: true })
+          .isDisabled(),
+      );
+      assert.equal(await p.locator(".roster [aria-pressed=true]").count(), 0);
+      assert.equal(await p.getByText("Chụp hoặc tải ảnh mặt").count(), 0);
+      if (i) assert(await p.locator(".roster button").nth(4).isDisabled());
+      if (!i)
+        await p.screenshot({
+          path: "test-results/choose-in-lobby.png",
+          animations: "disabled",
+          fullPage: true,
+        });
       await p.locator(".roster").waitFor();
       assert.equal(await p.locator(".roster button").count(), 8);
       await p
         .locator(".roster button")
         .nth(4 + i)
         .click();
+      await p.locator(".roster [aria-pressed=true]").waitFor();
       if (i === 0 || i === 3) {
         await p.getByText("Chụp hoặc tải ảnh mặt").click();
         if (i === 0) {
@@ -212,27 +276,6 @@ try {
           await p.locator("#faceGrid").evaluate((el) => el.remove());
         }
       }
-      if (!i || i === 3)
-        await p.screenshot({
-          path: "test-results/home" + i + ".png",
-          animations: "disabled",
-        });
-      if (i === 3) {
-        await p.getByText("Vào phòng").click();
-        await p
-          .getByPlaceholder("Nhập mã phòng")
-          .fill(new URL(pages[0].url()).searchParams.get("phong")!);
-      }
-      if (i === 1) {
-        await p.locator(".roster button").nth(4).click();
-        await p.getByText("Vào phòng", { exact: true }).click();
-        await p.locator(".roster button:disabled").first().waitFor();
-        await p.locator(".roster button").nth(5).click();
-      }
-      if (!i) await p.getByRole("button", { name: "Hội An Đèn Lồng" }).click();
-      else assert.equal(await p.locator(".map-choice").count(), 0);
-      await p.getByText(i ? "Vào phòng" : "Tạo phòng", { exact: true }).click();
-      await p.locator(".lobby").waitFor();
       assert.equal(
         await p
           .locator(".roster button")
@@ -255,7 +298,10 @@ try {
           0,
         );
       }
-      await p.locator(".room-map").filter({ hasText: "Hội An" }).waitFor();
+      await p
+        .locator(".room-map")
+        .filter({ hasText: /Hội An.*Bát giác/i })
+        .waitFor();
       await lobby.getByText("Phòng chờ · " + (i + 1) + "/4").waitFor();
       const startButton = lobby.getByRole("button", {
         name: "Bắt đầu",
@@ -292,6 +338,10 @@ try {
       assert.equal(await p.locator(".world-picker").count(), 0);
       await p.locator('[data-theme="hoian"]').waitFor();
       await p.locator(i ? ".bp-board" : "[data-loaded=hoian]").waitFor();
+      assert.equal(
+        await p.locator("[data-shape]").getAttribute("data-shape"),
+        "octagon",
+      );
       if (!i) {
         await p.locator("canvas").waitFor();
         assert.equal(await p.locator(".square3").count(), 40);
@@ -498,6 +548,7 @@ try {
     now += 121000;
     await host.getByText("Về phòng chờ để chơi lại").click();
     await host.getByText("Phòng chờ · 1/4").waitFor();
+    await host.locator(".room-map").filter({ hasText: "Bát giác" }).waitFor();
     await host.setViewportSize({ width: 375, height: 812 });
     await host.getByRole("button", { name: "Thêm bot" }).click();
     await host.getByRole("button", { name: "Gỡ Bot Báo" }).waitFor();

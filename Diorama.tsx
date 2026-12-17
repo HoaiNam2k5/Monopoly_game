@@ -1,3 +1,4 @@
+import type { BoardShape } from "./shared";
 import { assetBase } from "./assetBase";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useAnimations } from "@react-three/drei";
@@ -15,9 +16,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   boardOffset,
   boardScale,
-  corners,
+  tracks,
   dieRotation,
-  anchors,
   slot,
   frameWidth,
   frameHeight,
@@ -129,7 +129,14 @@ function slab(points: number[][], depth: number, bevel: number) {
     bevelThickness: bevel,
   }).rotateX(-Math.PI / 2);
 }
-const Plinth = memo(function Plinth({ theme }: { theme: string }) {
+const Plinth = memo(function Plinth({
+  theme,
+  shape,
+}: {
+  theme: string;
+  shape: BoardShape;
+}) {
+  const { corners } = tracks[shape];
   const floor: Record<string, string> = {
     dalat: "#72b983",
     hoian: "#23678c",
@@ -171,7 +178,8 @@ const Plinth = memo(function Plinth({ theme }: { theme: string }) {
     </>
   );
 });
-function streetGeometry() {
+function streetGeometry(shape: BoardShape) {
+  const { anchors } = tracks[shape];
   const ranges: number[] = [];
   const pieces = anchors.map((a, i) => {
     const point = (j: number, k: number) => {
@@ -205,7 +213,10 @@ function streetGeometry() {
   return { geometry, ranges };
 }
 function Rim({ g, focus }: { g: State; focus: number | null }) {
-  const { geometry, ranges } = useMemo(streetGeometry, []);
+  const { geometry, ranges } = useMemo(
+    () => streetGeometry(g.shape ?? "diamond"),
+    [g.shape],
+  );
   const active = g.players.find((p) => p.id === g.turn)?.pos;
   useLayoutEffect(() => {
     let offset = 0;
@@ -320,12 +331,14 @@ function Pawn({
   const { actions, names } = useAnimations(animations, model);
   const group = useRef<T.Group>(null!);
   const at = residents(g, p.pos);
+  const { anchors } = tracks[g.shape ?? "diamond"];
   const dest = slot(
     p.pos,
     at.indexOf(p),
     at.length,
     !!g.properties[p.pos]?.level,
     yaw,
+    g.shape,
   );
   const travel = useRef({
     seq: g.move?.seq,
@@ -496,6 +509,8 @@ function Scene({
   focus,
   onReady,
 }: SceneProps) {
+  const shape = g.shape ?? "diamond";
+  const { anchors, sceneryScale, sceneryYaw, depth, gardens } = tracks[shape];
   return (
     <>
       <Camera tilt={tilt} />
@@ -522,15 +537,17 @@ function Scene({
       <group
         position-z={boardOffset}
         rotation-y={yaw}
-        scale={boardScale(tilt, yaw)}
+        scale={boardScale(tilt, yaw, shape)}
       >
-        <Plinth theme={theme} />
+        <Plinth shape={shape} theme={theme} />
         <Rim g={g} focus={focus} />
-        <group position-y={0.105} position-x={-2.14}>
-          <Model name="chance" />
-        </group>
-        <group position-y={0.105} position-x={2.14}>
-          <Model name="luck" />
+        <group rotation-y={sceneryYaw}>
+          <group position-y={0.105} position-x={-2.14}>
+            <Model name="chance" />
+          </group>
+          <group position-y={0.105} position-x={2.14}>
+            <Model name="luck" />
+          </group>
         </group>
         {[0, 1].map((i) => (
           <Die key={i} index={i} g={g} reduced={reduced} />
@@ -548,15 +565,18 @@ function Scene({
             />
           ))}
         <Suspense fallback={null}>
-          {[0, Math.PI].map((angle) => (
-            <group key={angle} rotation-y={angle}>
-              <group position-x={4.58} position-y={-0.018}>
-                <Model name={theme + "-garden"} />
+          {gardens &&
+            [0, Math.PI].map((angle) => (
+              <group key={angle} rotation-y={angle}>
+                <group scale={0.72} position-x={4.45} position-y={-0.018}>
+                  <Model name={theme + "-garden"} />
+                </group>
               </group>
+            ))}
+          <group scale={[sceneryScale, 1, depth * sceneryScale]}>
+            <group rotation-y={sceneryYaw}>
+              <Model name={theme} />
             </group>
-          ))}
-          <group scale={[0.866, 1, 1.05]}>
-            <Model name={theme} />
           </group>
           {tiles.map(({ id }) => {
             const item = g.properties[id];
@@ -565,7 +585,7 @@ function Scene({
             if (!owner) return null;
             const occupants = residents(g, id).length;
             const point = occupants
-              ? slot(id, 0, occupants + 1, false, yaw)
+              ? slot(id, 0, occupants + 1, false, yaw, shape)
               : { ...anchors[id], scale: 1 };
             return (
               <group

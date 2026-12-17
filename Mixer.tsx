@@ -1,3 +1,4 @@
+import { useAlbum } from "./Album";
 import { useEffect, useRef, useState } from "react";
 import { Music2, Volume2, VolumeX, X } from "lucide-react";
 import {
@@ -24,6 +25,8 @@ export function Mixer({
   track: string;
   inline?: boolean;
 }) {
+  const album = useAlbum();
+  const selected = album?.selected;
   const dialog = useRef<HTMLDialogElement>(null);
   const [volume, set] = useState({ ...levels });
   useEffect(() => {
@@ -39,8 +42,9 @@ export function Mixer({
       changeTrack("");
     };
   }, []);
-  useEffect(() => changeTrack(track), [track]);
+  useEffect(() => changeTrack(selected ? "" : track), [track, selected]);
   function update(patch: Partial<typeof levels>) {
+    if (patch.muted) album?.stop();
     adjust(patch);
     set({ ...levels });
   }
@@ -48,9 +52,30 @@ export function Mixer({
     <>
       <p>
         <Music2 size={18} />
-        {titles[track] ?? "Kết quả ván chơi"}
+        {selected
+          ? "Tam Thái Tử · Jack – J97"
+          : (titles[track] ?? "Kết quả ván chơi")}
       </p>
+      {album && (
+        <div className="album-buttons">
+          <button
+            onClick={() => {
+              album.open();
+              set({ ...levels });
+            }}
+          >
+            Mở album J97
+          </button>
+          {selected && <button onClick={album.maps}>Nhạc theo map</button>}
+        </div>
+      )}
       {(["music", "effects"] as const).map((k) => {
+        if (selected && k === "music")
+          return (
+            <small key={k}>
+              Chỉnh âm lượng nhạc trong Apple Music hoặc trên thiết bị.
+            </small>
+          );
         const label = k === "music" ? "Nhạc nền" : "Hiệu ứng";
         return (
           <label key={k}>
@@ -85,6 +110,19 @@ export function Mixer({
     );
   return (
     <>
+      {album && (
+        <button
+          className="album-launch"
+          aria-label="Nghe album J97"
+          onClick={() => {
+            album.open();
+            set({ ...levels });
+          }}
+        >
+          <Music2 size={17} />
+          J97
+        </button>
+      )}
       <button
         className="secondary audio"
         aria-label="Âm thanh"

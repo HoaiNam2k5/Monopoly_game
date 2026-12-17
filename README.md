@@ -20,7 +20,7 @@ Chạy `blender -b --factory-startup --python-exit-code 1 --python blender/tile_
 
 Chọn một bản đồ trong màn hình tạo phòng rồi thêm bot nếu muốn thử bàn một mình.
 
-Bàn lục giác có 40 ô ở cả hai chế độ. Kéo ngang trên sân để xoay, nhấp một ô để xem chi tiết. Hướng xoay chỉ áp dụng cho máy của bạn. Trong **Cài đặt**, chọn **Góc mặc định** để đặt lại hướng.
+Khi tạo phòng, chủ phòng chọn bản đồ và kiểu bàn (hình thoi mặc định, hình vuông, hình tròn hoặc bát giác). Cả phòng dùng chung bố cục 40 ô trong cả 2D và 3D. Kéo ngang trên sân để xoay, nhấp một ô để xem chi tiết. Hướng xoay chỉ áp dụng cho máy của bạn. Trong **Cài đặt**, chọn **Góc mặc định** để đặt lại hướng.
 
 Camera phối cảnh mặc định nghiêng 47° tính từ phương thẳng đứng. Kéo **Góc nhìn** từ 34° đến 52° trong **Cài đặt 3D**. Nhấn **Góc mặc định** để trở về 47°.
 
@@ -79,7 +79,8 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 - Một máy dùng 2–4 hồ sơ trình duyệt độc lập. Nhiều cửa sổ ẩn danh có thể dùng chung dữ liệu. Tab kết nối sau với cùng mã phiên sẽ lấy quyền điều khiển từ tab cũ.
 - Bốn thiết bị cùng mạng tin cậy dùng bản build và npm start. Xem IPv4 của máy chủ bằng ipconfig. Ví dụ nếu địa chỉ là 192.168.1.20 thì cả chủ phòng cũng mở http://192.168.1.20:3000 để liên kết mời dùng đúng địa chỉ. Cổng TCP 3000 phải truy cập được trong LAN. Không chuyển tiếp cổng ra Internet.
-- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn một trong tám nhân vật rồi tạo phòng, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Bản đồ do chủ phòng chọn lúc tạo phòng và giữ nguyên khi chơi lại. Cảnh và nhạc nền đồng bộ cho cả phòng.
+- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Tạo phòng rồi chọn một trong tám nhân vật còn trống trong phòng chờ, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Bản đồ do chủ phòng chọn lúc tạo phòng và giữ nguyên khi chơi lại. Cả phòng dùng chung cảnh. Mỗi người tự chọn nhạc trên thiết bị của mình.
+- Bấm **J97** ở sảnh hoặc **Cài đặt → Mở album J97** trong ván, chọn Play trong Apple Music rồi **Thu gọn**. Album Tam Thái Tử có thể chỉ phát bản nghe thử. Chọn **Nhạc theo map** để trở về nhạc gốc và thanh âm lượng trong game.
 - Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn. Sau kết quả, chủ phòng mở lại phòng chờ, cả nhóm sẵn sàng lại.
 
 ## Luật và dữ liệu
@@ -89,7 +90,7 @@ Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Mỗi ngườ
 [Thông số](data.ts) bao gồm 40 ô, bảng thuê, giá xây và thẻ. Hai mức thuế là 200 và 100 xu. Không giới hạn vòng. Đừng đổi dữ liệu hoặc luật giữa ván.
 
 ## Tài khoản
-Mỗi người dùng một tài khoản riêng. Vào trang chọn nhân vật để đăng xuất. Khi đang ở phòng chờ, hãy rời phòng trước. Tên tài khoản không phân biệt hoa thường. Máy chủ lưu mật khẩu dưới dạng băm scrypt với salt riêng và cấp cookie HttpOnly có hạn 30 ngày. Cookie đăng nhập và mã nhận ghế có chức năng riêng. Xóa phòng không xóa tài khoản.
+Mỗi người dùng một tài khoản riêng. Vào màn hình tạo hoặc tham gia phòng để đăng xuất. Khi đang ở phòng chờ, hãy rời phòng trước. Tên tài khoản không phân biệt hoa thường. Máy chủ lưu mật khẩu dưới dạng băm scrypt với salt riêng và cấp cookie HttpOnly có hạn 30 ngày. Cookie đăng nhập và mã nhận ghế có chức năng riêng. Xóa phòng không xóa tài khoản.
 
 Dùng HTTP trên LAN chỉ để thử nghiệm với mật khẩu riêng cho game vì kết nối này không mã hóa dữ liệu truyền đi. Khi sử dụng HTTPS hãy đặt COOKIE_SECURE=1. Ưu tiên cùng nguồn cho trang và máy chủ, nếu tách cổng hãy dùng cùng tên máy và cấu hình CORS_ORIGIN. Giữ tệp SQLite và các bản sao lưu ở nơi riêng tư.
 

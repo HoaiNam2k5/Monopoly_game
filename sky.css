@@ -1,0 +1,69 @@
+.scene.sky-cover {
+  --zenith: #587ce3;
+  --mid: #ff9ab1;
+  --base: #ffdc89;
+  background:
+    radial-gradient(
+      ellipse at 31% 49%,
+      #fffacd 0%,
+      #ffe38b8c 23%,
+      transparent 56%
+    ),
+    linear-gradient(165deg, var(--zenith), var(--mid) 60%, var(--base) 85%);
+  pointer-events: none;
+}
+.sky-cover[data-sky="hoian"] {
+  --zenith: #994f99;
+  --mid: #ff8064;
+  --base: #ffc445;
+}
+.sky-cover[data-sky="dragon"] {
+  --zenith: #129fcf;
+  --mid: #60dfd6;
+  --base: #fff2a4;
+}
+.sky-cover[data-sky="space"] {
+  --zenith: #29245f;
+  --mid: #7052ba;
+  --base: #f385bd;
+}
+.sky-horizon,
+.sky-stars {
+  position: absolute;
+  inset: 0;
+}
+.sky-horizon {
+  background:
+    linear-gradient(to bottom, transparent 20%, var(--mid) 90%),
+    var(--landscape) center bottom/cover;
+  mask-image: linear-gradient(transparent 28%, #000 78%);
+  opacity: 0.54;
+}
+.sky-stars {
+  background:
+    radial-gradient(circle, #fff 1px, transparent 2px) 15px 12px/85px 113px,
+    radial-gradient(circle, #fffa 1.5px, transparent 2px) 34px 22px/128px 159px;
+  mask-image: linear-gradient(black, transparent 72%);
+}
+.scene.sky-cover:after {
+  opacity: 0.045;
+}
+.welcome:has(.sky-cover) .top .brand {
+  background: #fff8e6ee;
+  color: #271739;
+  border: 2px solid;
+  border-radius: 30px;
+  padding: 5px 13px;
+  box-shadow: 0 3px #271739;
+}
+@media (min-width: 841px) and (min-height: 650px) {
+  .welcome:has(.sky-cover) .comic-title {
+    transform: translateY(-6vh);
+  }
+}
+@media (max-width: 620px) {
+  .welcome:has(.sky-cover) .top .brand {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+}

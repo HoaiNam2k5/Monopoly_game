@@ -1,3 +1,4 @@
+import { boardShapes, type BoardShape } from "./shared";
 import { assetBase } from "./assetBase";
 import { sound, effect } from "./audio";
 import { config } from "./data";
@@ -44,6 +45,7 @@ for (const [key, prop] of Object.entries(initial.properties)) {
     initial.properties[tile.id] ??= { ...prop, level: 0 };
 }
 export default function Demo() {
+  const [shape, setShape] = useState<BoardShape>("diamond");
   const [preview, show] = useState<PreviewReaction>();
   const [g, set] = useState(initial),
     [world, change] = useState(worlds[0]);
@@ -111,7 +113,8 @@ export default function Demo() {
       className="playing playground"
       style={
         {
-          "--landscape": 'url("' + assetBase + "/vistas/" + world.id + '.webp")',
+          "--landscape":
+            'url("' + assetBase + "/vistas/" + world.id + '.webp")',
         } as React.CSSProperties
       }
       onClick={(e) => {
@@ -122,11 +125,22 @@ export default function Demo() {
         <a href="/" className="brand">
           ← Tỷ Phú Gay
         </a>
+        <select
+          aria-label="Kiểu bàn"
+          value={shape}
+          onChange={(e) => setShape(e.target.value as BoardShape)}
+        >
+          {Object.entries(boardShapes).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
         <WorldPicker playing world={world} onChange={change} />
       </header>
       <Board
         preview={preview}
-        g={g}
+        g={{ ...g, shape }}
         theme={world.id}
         me={g.turn}
         send={perform}

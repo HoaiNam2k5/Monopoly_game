@@ -17,7 +17,7 @@ import {
   worldPoint,
   cameraTilt,
   magnification,
-  anchors,
+  tracks,
   frameWidth,
   frameHeight,
   project,
@@ -190,7 +190,8 @@ export function TableView({
   const { tilt, quality, environment, reduced } = display;
   const active = g.players.find((p) => p.id === g.turn)!;
   const { yaw, handlers } = display.spin;
-  const fit = boardScale(tilt, yaw);
+  const { anchors, sceneryYaw } = tracks[g.shape ?? "diamond"];
+  const fit = boardScale(tilt, yaw, g.shape);
   const points = anchors.map((a) => worldPoint(a, yaw, fit));
   const h = (Math.cos((tilt * Math.PI) / 180) * 100) / frameHeight(tilt);
   // Divide the projected space between neighbours along their dominant axis.
@@ -377,8 +378,8 @@ export function TableView({
             className={"deck3 " + (i ? "violet" : "")}
             key={x}
             style={project(
-              x * Math.cos(yaw) * fit,
-              -x * Math.sin(yaw) * fit + boardOffset,
+              x * Math.cos(yaw + sceneryYaw) * fit,
+              -x * Math.sin(yaw + sceneryYaw) * fit + boardOffset,
               tilt,
               0.45 * fit,
             )}

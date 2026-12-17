@@ -1,0 +1,304 @@
+.match-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  font-weight: 1000;
+  text-align: center;
+  background: linear-gradient(#120a38a8, transparent 28% 65%, #160e35bd);
+  touch-action: manipulation;
+}
+.opening-lineup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 7dvh;
+  background:
+    linear-gradient(#1a114bd9, #22114275 45%, #100828eb),
+    var(--landscape) center/cover,
+    #281847;
+  animation: opening-curtain var(--opening-ms) both;
+}
+.opening-lineup:before {
+  content: "";
+  position: absolute;
+  width: 185vmax;
+  aspect-ratio: 1;
+  z-index: -1;
+  top: 55%;
+  left: 50%;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(
+    #ffdc811b 0 5deg,
+    transparent 6deg 15deg
+  );
+  mask-image: radial-gradient(closest-side, #000, transparent 72%);
+  animation: opening-rays 14s linear infinite;
+}
+.opening-map,
+.opening-first {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  padding: 0.42em 1.3em;
+  color: #fff7d3;
+  font-size: clamp(14px, 3vmin, 26px);
+  border: 2px solid #ffe6a8;
+  border-radius: 4em;
+  background: linear-gradient(180deg, #372052, #1c102f);
+  box-shadow:
+    0 4px #120a26,
+    0 8px 32px #1807257a;
+}
+.opening-map svg {
+  color: var(--tone);
+  width: 1.35em;
+  height: 1.35em;
+}
+.playing .opening-lineup h1 {
+  margin: 0.2em 0 0.5em;
+  line-height: 1.22;
+  color: #fff9e3;
+  font-size: clamp(28px, min(8.4vw, 10dvh), 104px);
+  letter-spacing: -0.045em;
+  font-weight: 1000;
+  -webkit-text-stroke: 0.105em #36142e;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.07em #aa4024,
+    0 0.115em #321226,
+    0 0.17em 0.32em #130224ba;
+  animation: opening-title 0.52s cubic-bezier(0.2, 0.9, 0.29, 1.26) both;
+}
+.opening-lineup h1 em {
+  color: #ffd54c;
+  font-style: normal;
+}
+.opening-lineup ol {
+  display: flex;
+  justify-content: center;
+  gap: min(2.3vw, 3.5dvh);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 97%;
+}
+.opening-lineup li {
+  position: relative;
+  min-width: 0;
+  flex: 0 1 min(24vw, 29dvh, 235px);
+  animation: opening-pop 0.48s var(--delay) cubic-bezier(0.2, 0.86, 0.3, 1.28)
+    both;
+}
+.opening-lineup li div {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--player) 60%, transparent),
+    transparent
+  );
+}
+.opening-lineup li div:before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 90%;
+  height: 24%;
+  background: radial-gradient(ellipse, #fff8d9 22%, var(--player) 67%);
+  border: 2px solid #fff7c6;
+  border-radius: 50%;
+  box-shadow:
+    0 0.6vmin var(--player),
+    0 1vmin #371438,
+    0 1vmin 4vmin #180a31;
+}
+.opening-lineup .figurine {
+  position: relative;
+  width: 96%;
+  margin-bottom: 6%;
+  filter: drop-shadow(0 0.65vmin 0.3vmin #25052c66);
+}
+.opening-lineup li b {
+  display: block;
+  margin-top: 2.4vmin;
+  padding: 0.4em 0.35em;
+  background: #20122fed;
+  border-radius: 1em;
+  border: 2px solid var(--player);
+  font-weight: 1000;
+  font-size: clamp(12px, min(2.65vw, 3.4dvh), 25px);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.opening-lineup small {
+  display: inline-block;
+  background: #ffe686;
+  color: #451733;
+  padding: 0.12em 0.9em;
+  border-radius: 0 0 1em 1em;
+  font-size: clamp(11px, 2vmin, 17px);
+}
+.opening-first {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: clamp(17px, 4vmin, 36px);
+  white-space: nowrap;
+  max-width: 94%;
+  padding: 0.35em 0.8em;
+  animation: opening-first var(--opening-ms) both;
+}
+.opening-first strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffdf73;
+  font-weight: 1000;
+}
+.opening-first svg {
+  fill: var(--player);
+  color: #ffdb6e;
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+}
+.playing .match-opening .opening-skip {
+  position: absolute;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  right: 4%;
+  min-height: 44px;
+  padding: 0.6em 1.15em;
+  border: 1px solid #ffffff95;
+  border-radius: 2em;
+  background: #1e102edd;
+  font-size: clamp(14px, 2.1vmin, 20px);
+  color: white;
+  box-shadow: 0 3px #1108277a;
+}
+.playing .match-opening .opening-skip:focus-visible {
+  outline: 3px solid #ffdc60;
+  outline-offset: 3px;
+}
+.match-opening:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, var(--tone), #ffe490);
+  transform-origin: left;
+  animation: opening-time var(--opening-ms) linear both;
+}
+.bp-game[data-opening] .hex-flat {
+  animation: opening-pan var(--opening-ms) both;
+}
+.bp-game[data-opening]
+  :is(.stage-hud, .corner-cast, .menu-toggle, .bp-controls, .bp-middle) {
+  animation: opening-reveal var(--opening-ms) both;
+}
+.bp-game[data-opening] .table-stage {
+  animation: opening-frame var(--opening-ms) both;
+}
+@keyframes opening-frame {
+  0%,
+  43% {
+    transform: scale(1.56);
+    clip-path: inset(0);
+  }
+  56% {
+    clip-path: inset(0);
+  }
+  69%,
+  100% {
+    transform: none;
+    clip-path: inset(0 -80vw);
+  }
+}
+.bp-game[data-opening] .table-stage[data-loaded=""] :is(.plot-label, .deck3) {
+  visibility: hidden;
+}
+@keyframes opening-time {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes opening-rays {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes opening-curtain {
+  0%,
+  34% {
+    opacity: 1;
+    visibility: visible;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(1.1);
+  }
+}
+@keyframes opening-title {
+  from {
+    opacity: 0;
+    transform: scale(1.4) rotate(-4deg);
+  }
+}
+@keyframes opening-pop {
+  from {
+    opacity: 0;
+    transform: translateY(42%) scale(0.68);
+  }
+}
+@keyframes opening-pan {
+  0%,
+  31% {
+    transform: translate(var(--start-x), var(--start-y)) scale(1.85);
+  }
+  74%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes opening-reveal {
+  0%,
+  72% {
+    opacity: 0;
+  }
+  79%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes opening-first {
+  0%,
+  71% {
+    opacity: 0;
+    transform: translateY(-80%) scale(0.8);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(5%) scale(1.07);
+  }
+  82%,
+  95% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-25%);
+  }
+}

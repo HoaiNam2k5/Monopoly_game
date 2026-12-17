@@ -75,6 +75,7 @@ export type Tile = {
 };
 export const stakes = [1000, 1500, 2000, 3000, 5000];
 export const limits = [0, 20, 30, 60];
+export const openingMs = 5200;
 export type ChatLine = {
   id: string;
   name: string;
@@ -83,6 +84,7 @@ export type ChatLine = {
 };
 export type Score = { name: string; played: number; wins: number };
 export type State = {
+  openingEndsAt?: number;
   capital?: number;
   minutes?: number;
   endsAt?: number;

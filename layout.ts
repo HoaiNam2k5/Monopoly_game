@@ -185,4 +185,24 @@ export function dieRotation(n: number) {
   return faceRotations[n - 1];
 }
 
-export const laneRadius = 0.77;
+export const laneRadius = 0.798;
+
+// Clockwise from the upper left. Never change the shared turn order or ownership colours.
+export function viewerSeats(
+  players: readonly { id: string }[],
+  viewer: string,
+) {
+  const origin = Math.max(
+    0,
+    players.findIndex((p) => p.id === viewer),
+  );
+  const order = players.length === 2 ? [3, 1] : [3, 0, 1, 2];
+  return players.map(
+    (_, i) => order[(i - origin + players.length) % players.length],
+  );
+}
+
+export function cornerTuck(yaw: number) {
+  const t = Math.min(1, Math.abs(Math.sin(yaw * 2)) / 0.65);
+  return t * t * (3 - 2 * t);
+}

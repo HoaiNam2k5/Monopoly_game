@@ -1,4 +1,5 @@
 import "./arena.css";
+import { MatchOpening, useOpening, openingStyle } from "./MatchOpening";
 import { vnd as money } from "./currency";
 import { assetBase } from "./assetBase";
 import { Auction, Trade, type Send } from "./Market";
@@ -25,10 +26,19 @@ import { gameCues } from "./gameCues";
 import { useArrest } from "./Arrest";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
-import { tracks, flatPoint, laneRadius } from "./layout";
+import { tracks, rotate, laneRadius, viewerSeats } from "./layout";
+import { boardSpan, groups, paintBoard } from "./boardPaint";
+import { flatScale, plotLayout } from "./plotLayout";
+import "./plots.css";
 import { TableView, useDisplay } from "./TableView";
 import { themedTiles, localLog } from "./themeNames";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useMemo,
+  type CSSProperties,
+} from "react";
 import type { Action, Player, State, Tile } from "./shared";
 import { colors, avatar, names, diceStyles, diceSkin } from "./ui";
 import { tiles, config } from "./data";
@@ -44,6 +54,7 @@ import {
 } from "lucide-react";
 
 type Props = {
+  fromLobby?: boolean;
   chat?: React.ReactNode;
   help?: () => void;
   preview?: PreviewReaction;
@@ -54,16 +65,33 @@ type Props = {
   send: Send;
   now: number;
 };
-const groups = [
-  "#ba7148",
-  "#47bfe8",
-  "#eb79bc",
-  "#ff9842",
-  "#fa5151",
-  "#ffce26",
-  "#23bd81",
-  "#5a6af6",
-];
+function FlatSurface({
+  theme,
+  shape,
+  yaw,
+}: {
+  theme: string;
+  shape: State["shape"];
+  yaw: number;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const surface = paintBoard(theme, shape ?? "diamond", 1024);
+    const ctx = ref.current!.getContext("2d")!;
+    ctx.clearRect(0, 0, surface.width, surface.height);
+    ctx.drawImage(surface, 0, 0);
+  }, [theme, shape]);
+  return (
+    <canvas
+      aria-hidden="true"
+      ref={ref}
+      className="flat-surface"
+      width={1024}
+      height={1024}
+      style={{ width: boardSpan * flatScale + "%", rotate: -yaw + "rad" }}
+    />
+  );
+}
 const tint = (player: Player) =>
   ({ "--player": colors[player.color] }) as CSSProperties;
 const ownersTiles = (g: State, id: string) =>
@@ -74,11 +102,13 @@ function PlayerPanel({
   g,
   me,
   flat,
+  seat,
 }: {
   p: Player;
   g: State;
   me: string;
   flat: boolean;
+  seat: number;
 }) {
   const previous = useRef(p.cash);
   const [delta, setDelta] = useState(0);
@@ -91,7 +121,8 @@ function PlayerPanel({
   return (
     <article
       className={"bp-player " + (p.id === g.turn ? "bp-active" : "")}
-      data-seat={p.color}
+      data-seat={seat}
+      data-self={p.id === me}
       data-out={!!p.rank}
       style={tint(p)}
     >
@@ -370,7 +401,12 @@ function MapFilm({
 
 export default function Board(props: Props) {
   const { g, me, send, now, theme = "dalat" } = props;
-  const left = Math.max(0, Math.ceil(((g.endsAt ?? now) - now) / 1000));
+  const opening = useOpening(g, now, !!props.fromLobby);
+  const clockNow = Math.max(now, g.openingEndsAt ?? 0);
+  const left = Math.max(
+    0,
+    Math.ceil(((g.endsAt ?? clockNow) - clockNow) / 1000),
+  );
   const display = useDisplay(!!props.demo);
   const arrest = useArrest(g, display);
   const prior = useRef(g);
@@ -404,14 +440,19 @@ export default function Board(props: Props) {
   const [dismissed, setDismissed] = useState<number>();
   const move = g.move;
   const skin = diceSkin(g);
-  const lane = !display.mode
-    ? tiles.map((t) => {
-        const point = flatPoint(t.id, display.spin.yaw, g.shape);
-        return [point.left, point.top].map(
-          (n) => 50 + (parseFloat(n) - 50) * laneRadius,
-        );
-      })
-    : [];
+  const plots = useMemo(
+    () => (display.mode ? [] : plotLayout(g.shape, display.spin.yaw)),
+    [g.shape, display.mode, display.spin.yaw],
+  );
+  const lane = display.mode
+    ? []
+    : tracks[g.shape ?? "diamond"].anchors.map((a) => {
+        const p = rotate(a, display.spin.yaw);
+        return [
+          50 + p.x * flatScale * laneRadius,
+          50 + p.z * flatScale * laneRadius,
+        ];
+      });
   const card = g.card;
   const lastMove = useRef(move?.seq);
   useEffect(() => {
@@ -454,7 +495,10 @@ export default function Board(props: Props) {
   const active = g.players.find((p) => p.id === g.turn)!;
   const mine = g.turn === me;
   const canSurrender = !props.demo && legal(g, me, "surrender");
-  const secs = Math.max(0, Math.ceil((g.deadline - now) / 1000));
+  const secs = Math.max(
+    0,
+    Math.ceil((g.deadline - (g.move || g.dice.length ? now : clockNow)) / 1000),
+  );
   const tile = tiles[active.pos];
   const phaseText = {
     roll: active.jail !== null ? "Lắc đôi để ra tù" : "Chờ đổ xúc xắc",
@@ -563,6 +607,7 @@ export default function Board(props: Props) {
       <strong>{effectText(card.value.effect)}</strong>
     </button>
   );
+  const seats = viewerSeats(g.players, props.demo ? g.players[0].id : me);
   const arena = (
     <>
       <svg
@@ -605,8 +650,15 @@ export default function Board(props: Props) {
         </g>
       </svg>
       <div className="corner-cast">
-        {g.players.map((p) => (
-          <PlayerPanel flat={!display.mode} key={p.id} p={p} g={g} me={me} />
+        {g.players.map((p, i) => (
+          <PlayerPanel
+            seat={seats[i]}
+            flat={!display.mode}
+            key={p.id}
+            p={p}
+            g={g}
+            me={me}
+          />
         ))}
       </div>
     </>
@@ -614,6 +666,8 @@ export default function Board(props: Props) {
   return (
     <main
       className={"bp-game" + (display.mode ? " three-game" : "")}
+      data-opening={opening.start !== null || undefined}
+      style={opening.start !== null ? openingStyle(g) : undefined}
       data-theme={theme}
       data-shape={g.shape ?? "diamond"}
     >
@@ -702,7 +756,16 @@ export default function Board(props: Props) {
           </div>
         </div>
       </dialog>
-      <section className="arena-play">
+      {opening.start !== null && (
+        <MatchOpening
+          g={g}
+          me={me}
+          theme={theme}
+          start={opening.start}
+          skip={opening.skip}
+        />
+      )}
+      <section className="arena-play" inert={opening.start !== null}>
         <button
           type="button"
           className="menu-toggle"
@@ -715,11 +778,13 @@ export default function Board(props: Props) {
         </button>
         {display.mode ? (
           <TableView
+            openingStart={opening.start}
+            seats={seats}
             arena={arena}
             preview={props.preview}
             g={g}
             tiles={tiles}
-            groups={groups}
+
             theme={theme}
             display={display}
             view={typeof view === "number" ? view : null}
@@ -748,34 +813,12 @@ export default function Board(props: Props) {
               data-yaw={display.spin.yaw}
               className={"bp-board hex-flat" + (zoom ? " bp-zoom" : "")}
             >
-              <div
-                className="hex-base"
-                style={{
-                  clipPath: tracks[g.shape ?? "diamond"].clipPath,
-                  rotate: -display.spin.yaw + "rad",
-                }}
+              <FlatSurface
+                theme={theme}
+                shape={g.shape}
+                yaw={display.spin.yaw}
               />
               {arena}
-              <svg
-                className="inner-ring"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                fill="none"
-              >
-                <polygon
-                  points={lane.join(" ")}
-                  stroke="#ffc964"
-                  strokeWidth="5.5"
-                />
-                <polygon
-                  points={lane.join(" ")}
-                  stroke="#ffefce"
-                  strokeWidth="5"
-                />
-                {lane.map(([x, y], i) => (
-                  <circle key={i} cx={x} cy={y} r=".52" fill="#b5794b" />
-                ))}
-              </svg>
               {lane.map(([x, y], id) => (
                 <div
                   className="tokens lane-chips"
@@ -811,15 +854,22 @@ export default function Board(props: Props) {
                   <button
                     key={t.id}
                     className={
-                      "bp-tile bp-" + t.kind + (owner ? " owned-plot" : "")
+                      "bp-tile plot-label bp-" +
+                      t.kind +
+                      (owner ? " owned-plot" : "") +
+                      (active.pos === t.id ? " turn3" : "")
                     }
                     style={{
-                      ...flatPoint(t.id, display.spin.yaw, g.shape),
+                      ...plots[t.id],
                       ...(owner ? { "--owner": colors[owner.color] } : {}),
                       ...Object.fromEntries(
                         here.map((p, i) => ["--occupant" + i, colors[p.color]]),
                       ),
                     }}
+                    data-kind={t.kind}
+                    data-occupied={!!here.length || undefined}
+                    data-long={t.name.split(" ").length > 2 || undefined}
+                    data-filled={!!here.length || !!owner}
                     onClick={() => setView(t.id)}
                     aria-label={t.name}
                     title={
@@ -830,15 +880,7 @@ export default function Board(props: Props) {
                         : "")
                     }
                   >
-                    <span
-                      key={item?.level}
-                      style={{
-                        background:
-                          t.group === undefined
-                            ? "transparent"
-                            : groups[t.group],
-                      }}
-                    >
+                    <span key={item?.level}>
                       {owner && (
                         <i title={"Chủ · " + owner.name} style={tint(owner)}>
                           {avatar(owner)}
@@ -865,7 +907,7 @@ export default function Board(props: Props) {
                         ""
                       )}
                     </span>
-                    <TileArt theme={theme} tile={t} />
+                    <TileArt theme={theme} tile={t} compact />
                     <b>{t.name}</b>
                     <small>
                       {t.price

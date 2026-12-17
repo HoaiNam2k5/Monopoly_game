@@ -67,6 +67,7 @@ export function bindPawn(model: T.Object3D) {
     kind: Reaction | null,
     t: number,
     reduced = false,
+    jumpHeight = 0.48,
   ) {
     const running = stride !== null && !reduced;
     if (running || reduced || (kind && t >= duration[kind])) kind = null;
@@ -93,7 +94,7 @@ export function bindPawn(model: T.Object3D) {
     actor.position.y =
       0.076 +
       hop * 0.32 +
-      bounce * 0.48 +
+      bounce * jumpHeight +
       (kind === "gain" ? 0.22 * Math.sin(u * Math.PI) : 0);
     actor.rotation.set(
       running ? 0.12 * hop : 0.085 * cry,

@@ -52,8 +52,7 @@
   line-height: 1.2;
   border: 0;
   border-radius: 1cqw;
-  color: #2a1327;
-  background: #fff5edcf;
+
   box-shadow: 0 0.28cqw #57174740;
   outline: none;
   text-align: left;
@@ -111,10 +110,6 @@
   translate: 0 -4%;
   transform: none;
 }
-.playing .corner-cast .bp-player.bp-active {
-  background: #ffec99;
-  outline: 0.25cqw solid var(--player);
-}
 .corner-cast .bp-active .figurine {
   animation: cast-hop 1.6s ease-in-out infinite;
   filter: drop-shadow(0 0 0.5cqw #ffe431);
@@ -154,8 +149,8 @@
 }
 .playing .corner-cast .bp-player > small {
   position: absolute;
-  top: 102%;
-  left: 4%;
+  top: 0;
+  left: 0;
 }
 .playing .corner-cast .bp-player > small[title="Trực tuyến"] {
   display: none;
@@ -197,18 +192,39 @@
   transform: scaleX(-1);
 }
 .playing .bp-game .corner-cast article.bp-player {
-  border: 0;
-  box-shadow: 0 0.25cqw 0.5cqw #4a163144;
+  border: 1px solid #ffffff69;
+  box-shadow:
+    0 0.22cqw 0.6cqw #2210334f,
+    inset 0 -0.26cqw var(--player);
+  text-align: center;
+  padding: 0.26cqw 0.52cqw 0.52cqw;
 }
-.playing .bp-game .corner-cast article.bp-active {
+.playing .bp-game .corner-cast article.bp-player b {
+  justify-content: center;
+  color: inherit;
+}
+.playing .bp-game .corner-cast article.bp-player:not(.bp-active) {
+  background: linear-gradient(105deg, #ffffff11, transparent), #20182feb;
+  color: #fffaf4;
+}
+.playing .bp-game .corner-cast article:not(.bp-active) strong {
+  color: #ffdf82;
+}
+.playing .bp-game .corner-cast article:not(.bp-active) small {
+  color: #eee7fc;
+}
+.playing .bp-game .corner-cast article.bp-player.bp-active {
+  background: #ffec99;
+  outline: 0.25cqw solid var(--player);
+  color: #321334;
   box-shadow: 0 0 1.2cqw #ffe86b;
 }
 .playing .bp-game .corner-cast article.bp-player i {
-  top: 92%;
+  top: 105%;
 }
 .playing .bp-game .corner-cast article:is([data-seat="2"], [data-seat="3"]) i {
   top: auto;
-  bottom: 96%;
+  bottom: 110%;
 }
 .bp-game[data-shape="octagon"] .corner-cast {
   --in: 7cqw;
@@ -286,9 +302,31 @@
 .playing .table-stage .corner-cast {
   --v: 1%;
 }
-.playing .table-stage:not(.enlarged) .corner-cast {
-  --edge: clamp(-7cqw, calc(50cqw - 50vw + 14px), 0.7cqw);
+
+.playing .table-stage .corner-cast {
+  --edge: 7.5cqw;
 }
+.playing
+  .bp-game:is([data-shape="octagon"], [data-shape="circle"])
+  .table-stage
+  .corner-cast {
+  --edge: 2.25cqw;
+}
+.playing .bp-game[data-shape="square"] .table-stage .corner-cast {
+  --edge: 0.6cqw;
+}
+.playing .bp-game[data-shape="diamond"] .table-stage .corner-cast {
+  --edge: max(0.6cqw, calc(8.8cqw - var(--tuck) * 10cqw));
+}
+@container (max-width:600px) {
+  .playing .bp-game .table-stage .corner-cast {
+    --edge: 0.6cqw;
+  }
+  .playing .bp-game[data-shape="diamond"] .table-stage .corner-cast {
+    --edge: max(0.6cqw, calc(3.5cqw - var(--tuck) * 4cqw));
+  }
+}
+
 .playing .table-stage .corner-cast :is([data-seat="0"], [data-seat="3"]) {
   left: var(--edge, 0.7cqw);
 }

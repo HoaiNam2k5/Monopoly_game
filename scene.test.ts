@@ -96,11 +96,7 @@ try {
         if (!Number.isInteger(model) || model < 0 || model >= 36)
           return ["missing model"];
         const box = node.getBoundingClientRect();
-        if (
-          !box.width &&
-          node.closest('[data-filled="true"],[data-above-pawn="true"]')
-        )
-          return [];
+        if (!box.width && node.closest('[data-filled="true"]')) return [];
         const size = parseFloat(getComputedStyle(node, "::before").width);
         if (
           !(
@@ -165,7 +161,7 @@ try {
     await checkLandArt();
     assert.equal(await page.locator(".square3 > .tile-art").count(), 40);
     const small = await page
-      .locator('.square3[data-filled="false"][data-above-pawn="false"]')
+      .locator('.square3[data-filled="false"]')
       .evaluateAll((cells) =>
         cells
           .filter(
@@ -235,10 +231,10 @@ try {
       const ctx = canvas.getContext("2d")!;
       ctx.drawImage(source, 0, 0, 300, 200);
       return [
-        [47, 42],
-        [253, 42],
-        [47, 147],
-        [253, 147],
+        [49, 40],
+        [251, 40],
+        [49, 153],
+        [251, 153],
       ].every(([x, y]) => {
         const pixels = ctx.getImageData(x - 11, y - 9, 22, 18).data;
         let opaque = 0;
@@ -476,6 +472,18 @@ try {
     await page.getByLabel("Kiểu bàn", { exact: true }).selectOption(shape);
     await page.locator('[data-shape="' + shape + '"]').waitFor();
     await checkLandArt();
+    // Changing shape must clear the previous frame outside the new outline.
+    if (shape === "diamond") {
+      const corner = await page
+        .locator(".flat-surface")
+        .evaluate(
+          (el) =>
+            (el as HTMLCanvasElement)
+              .getContext("2d")!
+              .getImageData(240, 240, 1, 1).data[3],
+        );
+      assert.equal(corner, 0);
+    }
   }
   await spin(".bp-board", ".bp-tile");
   assert.equal(await page.locator(".bp-tile > .tile-art").count(), 40);

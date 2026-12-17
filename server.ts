@@ -14,6 +14,7 @@ import {
   faceEncodedLength,
   stakes,
   limits,
+  openingMs,
   type ChatLine,
   type Look,
   type Score,
@@ -222,7 +223,10 @@ function command(room: Room, p: Player, c: Command, now: number) {
       break;
     case "start":
       check(g.host === p.id, "Chỉ chủ phòng được bắt đầu ván.");
-      start(g, now);
+      // Start both clocks after the presentation. Skipping is local and
+      // never requires waiting for acknowledgements from other clients.
+      start(g, now + openingMs);
+      g.openingEndsAt = now + openingMs;
       break;
     case "leave":
       removeGuest(room, p.id);
@@ -414,7 +418,7 @@ export function createGameServer(
     }
     botDue.delete(g.code);
     if (g.players.some((p) => !p.bot && p.online) && botMove(g)) {
-      botDue.set(g.code, clock() + 1200);
+      botDue.set(g.code, Math.max(clock(), g.openingEndsAt ?? 0) + 1200);
     }
     const state = snapshot(g);
     for (const p of g.players) live.get(p.id)?.emit("state", state, clock());

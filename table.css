@@ -550,64 +550,6 @@
 .tile-caption small:empty {
   display: none;
 }
-.square3[data-filled="true"] .tile-caption {
-  position: absolute;
-  width: 98%;
-  padding: 0.08cqw 0.04cqw;
-  line-height: 1;
-  color: #3e1b11;
-  background: linear-gradient(#fffef4, #ffe7b7);
-  outline: 0.09cqw solid #ab6023;
-  border-radius: 0.58cqw;
-  box-shadow: 0 0.16cqw 0.34cqw #27082c55;
-  font-size: 0.99cqw;
-}
-.square3[data-filled="true"][data-edge="left"] .tile-caption {
-  left: 108%;
-}
-.square3[data-filled="true"][data-edge="right"] .tile-caption {
-  right: 108%;
-}
-.square3[data-filled="true"][data-edge="top"] .tile-caption {
-  top: 108%;
-}
-.square3[data-filled="true"][data-edge="bottom"] .tile-caption {
-  bottom: calc(50% + 6.6cqw);
-}
-
-.square3[data-filled="true"][data-edge="bottom"][data-outer="false"]
-  .tile-caption {
-  width: 84%;
-  translate: var(--shift) 0;
-}
-/* At the ends, keep the inside lane free for captions on the side streets. */
-.square3[data-filled="true"][data-edge="bottom"][data-outer="true"]
-  .tile-caption {
-  bottom: auto;
-  top: 99%;
-}
-.square3[data-filled="true"][data-edge="top"][data-outer="true"] .tile-caption {
-  top: auto;
-  bottom: calc(50% + 6.8cqw);
-}
-.table-stage .square3[data-above-pawn="true"]:not([data-filled="true"]) {
-  justify-content: flex-start;
-  padding-top: 0.34cqw;
-  font-size: 0.96cqw;
-}
-.square3[data-above-pawn="true"]:not([data-filled="true"]) .tile-caption {
-  background: #fff4df;
-  border-radius: 0.4cqw;
-  width: fit-content;
-  padding-inline: 0.16cqw;
-}
-.square3[data-edge="top"]:not([data-filled="true"]) .tile-caption {
-  background: #fff5e5e8;
-  border-radius: 0.34cqw;
-  width: fit-content;
-  padding-inline: 0.08cqw;
-}
-
 .bp-game:not(.three-game) .preview-pose {
   display: none;
 }
@@ -636,10 +578,7 @@
   width: 1.26cqw;
   height: 1.26cqw;
 }
-.square3[data-above-pawn="true"][data-filled="false"] .owner-flag {
-  top: auto;
-  bottom: 0;
-}
+
 .square3[data-hotel]::after {
   content: "★★★★★";
   position: absolute;

@@ -273,6 +273,11 @@ function App() {
   }, [g?.turn, g?.deadline, me]);
   const player = g?.players.find((p) => p.id === me);
   const waiting = !g || g.phase === "lobby";
+  // A restored session should open directly on the current board.
+  const [lobbyCode, rememberLobby] = useState<string>();
+  useEffect(() => {
+    if (waiting) rememberLobby(g?.code);
+  }, [waiting, g?.code]);
   const [shape, setShape] = useState<BoardShape>("diamond");
   const [preferred, setWorld] = useState(
     () => worlds.find((w) => w.id === localStorage.world) ?? worlds[0],
@@ -670,6 +675,7 @@ function App() {
         </main>
       ) : player ? (
         <Board
+          fromLobby={lobbyCode === g.code}
           {...{ g, me, send, now }}
           chat={<Chat socket={socket} me={me} lines={lines} />}
           theme={world.id}

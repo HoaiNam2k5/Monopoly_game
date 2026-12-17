@@ -1,8 +1,38 @@
 import type { BoardShape } from "./shared";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { tracks, anchors, anchor, slot } from "./layout";
+import { tracks, anchors, anchor, slot, viewerSeats } from "./layout";
 import { tiles } from "./data";
+import { plotLayout } from "./plotLayout";
+
+test("40 nhãn đất không chồng nhau khi xoay cả bốn kiểu bàn 2D và 3D", () => {
+  for (const shape of Object.keys(tracks) as BoardShape[]) {
+    for (const tilt of [undefined, 34, 47, 52]) {
+      const aspect = tilt === undefined ? 1 : frameHeight(tilt) / frameWidth;
+      for (let deg = 0; deg < 360; deg += 5) {
+        const labels = plotLayout(shape, (deg * Math.PI) / 180, tilt).map(
+          (p) => ({
+            x: parseFloat(p.left),
+            y: parseFloat(p.top) * aspect,
+            w: parseFloat(p.width),
+            h: parseFloat(p.height),
+          }),
+        );
+        assert.equal(labels.length, 40);
+        labels.forEach((a, i) => {
+          assert(a.x >= a.w / 2 && a.x + a.w / 2 <= 100);
+          assert(a.y >= a.h / 2 && a.y + a.h / 2 <= aspect * 100);
+          for (const b of labels.slice(i + 1)) {
+            assert(
+              Math.abs(a.x - b.x) * 2 >= a.w + b.w ||
+                Math.abs(a.y - b.y) * 2 >= a.h + b.h,
+            );
+          }
+        });
+      }
+    }
+  }
+});
 test("40 ô trên viền, thứ tự và đường đi khép kín", () => {
   for (const { anchors, corners } of Object.values(tracks)) {
     const anchor = (i: number) => anchors[i];
@@ -148,5 +178,23 @@ test("Xoay đủ vòng vẫn thấy 40 tâm ô và các quân cùng ô đứng c
         });
       }
     }
+  }
+});
+
+test("Góc nhìn riêng giữ mình dưới trái và đặt đối thủ chéo sân khi đấu đôi", () => {
+  for (const n of [2, 3, 4]) {
+    const players = Array.from({ length: n }, (_, i) => ({
+      id: String(i),
+      color: (i + 2) % 4,
+    }));
+    const before = structuredClone(players);
+    players.forEach((p, i) => {
+      const seats = viewerSeats(players, p.id);
+      assert.equal(new Set(seats).size, n);
+      assert.equal(seats[i], 3);
+      if (n === 2) assert.equal(seats[1 - i], 1);
+      if (n === 3) assert.deepEqual([...seats].sort(), [0, 1, 3]);
+    });
+    assert.deepEqual(players, before);
   }
 });

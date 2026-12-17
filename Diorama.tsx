@@ -1,4 +1,4 @@
-import type { BoardShape } from "./shared";
+import { openingMs, type BoardShape } from "./shared";
 import { assetBase } from "./assetBase";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, useAnimations } from "@react-three/drei";
@@ -12,9 +12,10 @@ import {
   Suspense,
 } from "react";
 import * as T from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { paintBoard, boardSpan } from "./boardPaint";
 import {
   boardOffset,
+  cornerTuck,
   boardScale,
   tracks,
   dieRotation,
@@ -38,6 +39,8 @@ import { cel } from "./pawnStyle";
 import { bindPawn, duration } from "./pawnPose";
 export type Quality = "low" | "medium" | "high";
 type SceneProps = {
+  openingStart: number | null;
+  seats: number[];
   yaw: number;
   preview?: PreviewReaction;
   g: State;
@@ -46,21 +49,83 @@ type SceneProps = {
   quality: Quality;
   environment: boolean;
   reduced: boolean;
-  focus: number | null;
+
   onReady: () => void;
 };
 const path = (name: string) => assetBase + "/models/" + name + ".glb";
-function Camera({ tilt }: { tilt: number }) {
+function Camera({
+  tilt,
+  openingStart,
+  shape,
+}: Pick<SceneProps, "tilt" | "openingStart"> & { shape: BoardShape }) {
   const cam = useThree((s) => s.camera) as T.PerspectiveCamera;
   const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const canvas = useThree((s) => s.gl.domElement);
+  const labels = useRef<
+    { el: HTMLElement; point: T.Vector3; x: number; y: number }[]
+  >([]);
+  const screen = useMemo(() => new T.Vector3(), []);
   useLayoutEffect(() => {
     const angle = (tilt * Math.PI) / 180;
     const d = cfg.cameraDistance;
+    cam.zoom = 1;
     cam.fov = T.MathUtils.radToDeg(2 * Math.atan(frameHeight(tilt) / (2 * d)));
     cam.position.set(0, d * Math.cos(angle), d * Math.sin(angle));
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
-  }, [cam, tilt, width]);
+    if (openingStart === null) return;
+    // Resolve the normal screen anchors back onto the tabletop once.
+    // Project them through the moving camera without triggering React renders.
+    cam.updateMatrixWorld();
+    const ray = new T.Raycaster();
+    const stage = canvas.closest(".table-stage")!;
+    labels.current = Array.from(
+      stage.querySelectorAll<HTMLElement>(".plot-label, .deck3"),
+      (el) => {
+        const x = parseFloat(el.style.left) / 100;
+        const y = parseFloat(el.style.top) / 100;
+        ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam);
+        const level = el.classList.contains("deck3")
+          ? 0.45 * boardScale(tilt, 0, shape)
+          : 0;
+        const plane = new T.Plane(new T.Vector3(0, 1, 0), -level);
+        const point = ray.ray.intersectPlane(plane, new T.Vector3())!;
+        return { el, point, x: x * width, y: y * height };
+      },
+    );
+    return () => {
+      labels.current.forEach(({ el }) => el.style.removeProperty("transform"));
+      labels.current = [];
+    };
+  }, [cam, tilt, width, height, canvas, openingStart, shape]);
+  useFrame(() => {
+    if (openingStart === null) return;
+    const progress = (performance.now() - openingStart) / openingMs;
+    const close = 1 - T.MathUtils.smoothstep(progress, 0.31, 0.735);
+    const a = tracks[shape].anchors[0];
+    const focus = close * boardScale(tilt, 0, shape) * 0.66;
+    const x = a.x * focus;
+    const z = a.z * focus + boardOffset * close;
+    const pitch = T.MathUtils.degToRad(tilt + close * 8);
+    const orbit = -0.24 * close;
+    const radius = cfg.cameraDistance * Math.sin(pitch);
+    cam.zoom = 1 + close * 0.52;
+    cam.position.set(
+      x + radius * Math.sin(orbit),
+      cfg.cameraDistance * Math.cos(pitch),
+      z + radius * Math.cos(orbit),
+    );
+    cam.lookAt(x, 0, z);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    for (const label of labels.current) {
+      screen.copy(label.point).project(cam);
+      const dx = ((1 + screen.x) * width) / 2 - label.x;
+      const dy = ((1 - screen.y) * height) / 2 - label.y;
+      label.el.style.transform = `translate(${dx}px,${dy}px) scale(${1 + close * 0.34})`;
+    }
+  });
   return null;
 }
 
@@ -116,28 +181,6 @@ function Building({
     </>
   );
 }
-const palette: Record<string, string> = {
-  chance: "#ffe19a",
-  luck: "#e0cbff",
-  tax: "#ffc7ac",
-  start: "#9af0bd",
-  park: "#b9e5ff",
-  visit: "#ffdec2",
-  jail: "#ffa995",
-  rail: "#e8efff",
-  utility: "#c2eeed",
-};
-// Each cell shares its two radial seams with its neighbours, including
-// the six bends. Extrude once and pack all forty solids into one draw.
-function slab(points: number[][], depth: number, bevel: number) {
-  const shape = new T.Shape(points.map(([x, z]) => new T.Vector2(x, -z)));
-  return new T.ExtrudeGeometry(shape, {
-    depth,
-    bevelSegments: 2,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-  }).rotateX(-Math.PI / 2);
-}
 const Plinth = memo(function Plinth({
   theme,
   shape,
@@ -146,21 +189,20 @@ const Plinth = memo(function Plinth({
   shape: BoardShape;
 }) {
   const { corners } = tracks[shape];
-  const floor: Record<string, string> = {
-    dalat: "#72b983",
-    hoian: "#23678c",
-    dragon: "#398e81",
-    space: "#34296c",
-  };
+  const texture = useMemo(() => {
+    const map = new T.CanvasTexture(paintBoard(theme, shape, 2048));
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    return map;
+  }, [theme, shape]);
+  useEffect(() => () => texture.dispose(), [texture]);
   return (
     <>
       {(
         [
-          [-0.56, 0.24, 1.097, "#733c45"],
-          [-0.31, 0.105, 1.106, "#ffa938"],
-          [-0.19, 0.11, 1.095, "#864432"],
-          [-0.076, 0.04, 1.096, "#ffd074"],
-          [-0.032, 0.009, 0.91, floor[theme]],
+          [-0.47, 0.25, 1.089, "#163650"],
+          [-0.205, 0.065, 1.093, "#ecc077"],
+          [-0.13, 0.1, 1.099, "#295572"],
         ] as const
       ).map(([y, d, k, color]) => (
         <mesh
@@ -184,122 +226,13 @@ const Plinth = memo(function Plinth({
           <meshStandardMaterial color={color} roughness={0.63} />
         </mesh>
       ))}
+      <mesh rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[boardSpan, boardSpan]} />
+        <meshBasicMaterial map={texture} alphaTest={0.5} toneMapped={false} />
+      </mesh>
     </>
   );
 });
-
-const Lane = memo(function Lane({ shape }: { shape: BoardShape }) {
-  const geometry = useMemo(() => {
-    const { anchors } = tracks[shape];
-    const vertices: number[] = [],
-      colors: number[] = [];
-    anchors.forEach((a, i) => {
-      const next = anchors[(i + 1) % anchors.length];
-      function strip(
-        inner: number,
-        outer: number,
-        start: number,
-        end: number,
-        paint: string,
-      ) {
-        const color = new T.Color(paint);
-        for (const [t, r] of [
-          [start, inner],
-          [start, outer],
-          [end, outer],
-          [start, inner],
-          [end, outer],
-          [end, inner],
-        ]) {
-          vertices.push(
-            (a.x + (next.x - a.x) * t) * r,
-            0.012,
-            (a.z + (next.z - a.z) * t) * r,
-          );
-          colors.push(color.r, color.g, color.b);
-        }
-      }
-      const low = laneRadius - 0.083,
-        high = laneRadius + 0.083;
-      strip(low - 0.012, low, 0, 1, "#ffe398");
-      strip(high, high + 0.012, 0, 1, "#ffca67");
-      strip(low, high, 0, 0.48, i % 2 ? "#fff2db" : "#ffdfba");
-      strip(low, high, 0.52, 1, i % 2 ? "#ffdfba" : "#fff2db");
-      strip(low, high, 0.48, 0.52, "#ddac74");
-    });
-    const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    return geo;
-  }, [shape]);
-  return (
-    <mesh geometry={geometry}>
-      <meshBasicMaterial vertexColors side={T.DoubleSide} />
-    </mesh>
-  );
-});
-function streetGeometry(shape: BoardShape) {
-  const { anchors } = tracks[shape];
-  const ranges: number[] = [];
-  const pieces = anchors.map((a, i) => {
-    const point = (j: number, k: number) => {
-      const b = anchors[(i + j + 40) % 40];
-      return [(a.x + (b.x - a.x) * 0.452) * k, (a.z + (b.z - a.z) * 0.452) * k];
-    };
-    const piece = slab(
-      [
-        point(-1, 1.082),
-        [a.x * 1.082, a.z * 1.082],
-        point(1, 1.082),
-        point(1, 0.912),
-        [a.x * 0.912, a.z * 0.912],
-        point(-1, 0.912),
-      ],
-      0.135,
-      0.034,
-    );
-    ranges.push(piece.attributes.position.count);
-    return piece;
-  });
-  const geometry = mergeGeometries(pieces);
-  pieces.forEach((p) => p.dispose());
-  geometry.setAttribute(
-    "color",
-    new T.BufferAttribute(
-      new Float32Array(geometry.attributes.position.count * 3),
-      3,
-    ),
-  );
-  return { geometry, ranges };
-}
-function Rim({ g, focus }: { g: State; focus: number | null }) {
-  const { geometry, ranges } = useMemo(
-    () => streetGeometry(g.shape ?? "diamond"),
-    [g.shape],
-  );
-  const active = g.players.find((p) => p.id === g.turn)?.pos;
-  useLayoutEffect(() => {
-    let offset = 0;
-    const attr = geometry.attributes.color;
-    ranges.forEach((count, i) => {
-      const color = new T.Color(
-        focus === i
-          ? "#fff15f"
-          : active === i
-            ? "#ffde78"
-            : (palette[tiles[i].kind] ?? "#fff8ea"),
-      );
-      for (let j = 0; j < count; j++)
-        attr.setXYZ(offset++, color.r, color.g, color.b);
-    });
-    attr.needsUpdate = true;
-  }, [active, focus, geometry, ranges]);
-  return (
-    <mesh receiveShadow geometry={geometry} position-y={-0.16}>
-      <meshStandardMaterial vertexColors roughness={0.56} />
-    </mesh>
-  );
-}
 
 function Foot({ color, size }: { color: string; size: number }) {
   return (
@@ -399,6 +332,7 @@ function usePawnModel(p: Player, reduced: boolean, onStage = false) {
 // A camera-relative layer keeps the large players facing inwards while the board turns.
 function Seat({
   p,
+  seat,
   g,
   preview,
   reduced,
@@ -406,27 +340,28 @@ function Seat({
   yaw,
 }: Pick<SceneProps, "g" | "preview" | "reduced" | "tilt" | "yaw"> & {
   p: Player;
+  seat: number;
 }) {
   const { actor, pose } = usePawnModel(p, reduced, true);
   const mobile = useThree((state) => state.size.width <= 600);
   const active = p.id === g.turn;
-  const right = p.color === 1 || p.color === 2;
-  const top = p.color < 2;
-  const turn = T.MathUtils.smoothstep(Math.abs(Math.sin(yaw * 2)), 0, 0.65);
+  const right = seat === 1 || seat === 2;
+  const top = seat < 2;
+  const turn = cornerTuck(yaw);
   const tuck = g.shape === "square" ? 1 : g.shape === "diamond" ? turn : 0;
   const wide = g.shape === "octagon" || g.shape === "circle";
   const inset = T.MathUtils.lerp(
-    wide ? 0.101 : mobile ? 0.135 : 0.158,
+    wide ? 0.097 : mobile ? 0.145 : 0.163,
     0.059,
     tuck,
   );
   const x = (right ? 1 : -1) * (0.5 - inset) * frameWidth;
   const y =
-    (top ? (mobile ? 0.196 : 0.205) : mobile ? -0.317 : -0.322) *
+    (top ? (mobile ? 0.19 : 0.216) : mobile ? -0.311 : -0.348) *
     frameHeight(tilt);
   const size =
     frameWidth *
-    T.MathUtils.lerp(wide ? 0.094 : mobile ? 0.098 : 0.105, 0.079, tuck);
+    T.MathUtils.lerp(wide ? 0.09 : mobile ? 0.094 : 0.102, 0.079, tuck);
   const reaction = useRef({
     previous: g,
     preview,
@@ -455,7 +390,8 @@ function Seat({
       r.t += dt;
       if (r.t >= duration[r.kind]) r.kind = null;
     }
-    pose(r.clock, null, 0, r.kind, r.t, reduced);
+    // Leave room for the nameplates above the two far pedestals.
+    pose(r.clock, null, 0, r.kind, r.t, reduced, top ? 0.14 : undefined);
   });
   // Bring the layer in front of airborne scenery, preserving its projected size.
   const z = 10,
@@ -467,7 +403,7 @@ function Seat({
         name={"Seat-" + p.color}
         position={[x * k, y * k, z]}
         scale={size * k}
-        rotation-x={top ? 0.52 : 0.33}
+        rotation-x={top ? 0.46 : 0.37}
       >
         <mesh rotation-x={-Math.PI / 2} position-y={-0.06}>
           <circleGeometry args={[0.49, 40]} />
@@ -493,7 +429,10 @@ function Seat({
             <meshBasicMaterial color="#fffa94" />
           </mesh>
         )}
-        <group rotation-y={(right ? -1 : 1) * 0.28} scale={p.rank ? 0.75 : 1}>
+        <group
+          rotation-y={(right ? -1 : 1) * (top ? 0.46 : 0.76)}
+          scale={p.rank ? 0.75 : 1}
+        >
           <primitive object={actor} dispose={null} />
         </group>
         {p.cash > 0 && tuck < 1 && (
@@ -561,14 +500,19 @@ function Pawn({
     [g.shape],
   );
   const point = anchors[p.pos];
+  // Raise the far-side pawn a little towards the camera so the face clears the caption.
+  const far = T.MathUtils.smoothstep(-rotate(point, yaw).z, 0, 2.6);
   const offset = rotate(
-    { x: ((at.indexOf(p) + 0.5) / at.length - 0.5) * 0.74, z: 0 },
+    {
+      x: ((at.indexOf(p) + 0.5) / at.length - 0.5) * 0.74,
+      z: 0.07 + far * 0.38,
+    },
     -yaw,
   );
   const dest = {
-    x: point.x + offset.x,
-    z: point.z + offset.z,
-    scale: [0, 0.73, 0.47, 0.35, 0.28][at.length],
+    x: point.x * 0.973 + offset.x,
+    z: point.z * 0.973 + offset.z,
+    scale: [0, 0.69 - 0.055 * far, 0.47, 0.35, 0.28][at.length],
   };
   const travel = useRef({
     seq: g.move?.seq,
@@ -721,7 +665,9 @@ function Loaded({ onReady }: { onReady: () => void }) {
   return null;
 }
 function Scene({
+  openingStart,
   yaw,
+  seats,
   preview,
   g,
   theme,
@@ -729,17 +675,28 @@ function Scene({
   quality,
   environment,
   reduced,
-  focus,
   onReady,
 }: SceneProps) {
   const shape = g.shape ?? "diamond";
+  const cast = useRef<T.Group>(null!);
+  useFrame(() => {
+    cast.current.visible =
+      openingStart === null ||
+      performance.now() - openingStart > openingMs * 0.71;
+  });
   const { anchors, sceneryScale, sceneryYaw, depth, gardens } = tracks[shape];
   return (
     <>
-      <Camera tilt={tilt} />
-      {g.players.map((p) => (
-        <Seat key={p.id} {...{ p, g, preview, reduced, tilt, yaw }} />
-      ))}
+      <Camera tilt={tilt} openingStart={openingStart} shape={shape} />
+      <group ref={cast}>
+        {g.players.map((p, i) => (
+          <Seat
+            seat={seats[i]}
+            key={p.id}
+            {...{ p, g, preview, reduced, tilt, yaw }}
+          />
+        ))}
+      </group>
       <hemisphereLight args={["#fffaff", "#c5acff", 1.31]} />
       <directionalLight
         castShadow
@@ -766,8 +723,7 @@ function Scene({
         scale={boardScale(tilt, yaw, shape)}
       >
         <Plinth shape={shape} theme={theme} />
-        <Lane shape={shape} />
-        <Rim g={g} focus={focus} />
+
         <group rotation-y={sceneryYaw}>
           <group position-y={0.105} position-x={-2.14}>
             <Model name="chance" />
@@ -812,13 +768,19 @@ function Scene({
             if (!item?.level) return null;
             const owner = g.players.find((p) => p.id === item.owner);
             if (!owner) return null;
-            const point = { ...anchors[id], scale: 1 };
+            const point = anchors[id];
+            const shift = rotate({ x: 0, z: 0.24 }, -yaw);
+            const radius = residents(g, id).length ? 0.86 : 0.79;
             return (
               <group
                 key={id}
                 rotation-y={-yaw}
-                position={[point.x, 0.015, point.z]}
-                scale={Math.min(0.72, point.scale * 0.9)}
+                position={[
+                  point.x * radius + shift.x,
+                  0.015,
+                  point.z * radius + shift.z,
+                ]}
+                scale={0.56}
               >
                 <Building
                   theme={houses[owner.look?.house ?? 0] || theme}
@@ -848,6 +810,7 @@ export default function Diorama(props: SceneProps) {
   }, []);
   return (
     <Canvas
+      resize={{ offsetSize: true }}
       shadows={props.quality !== "low"}
       camera={{ position: [0, 22, 10], near: 0.1, far: 80 }}
       flat

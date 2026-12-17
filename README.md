@@ -164,4 +164,16 @@ Trong phần Âm thanh, bật hoặc tắt **Đọc điểm xúc xắc**. Giọn
 
 Chọn nhân vật, mở **Tủ đồ**, chọn giới tính, trang phục, xúc xắc và nhà rồi bấm **Lưu**. Sau khi đổi đồ cần bấm **Sẵn sàng** lại. Máy chủ lưu lựa chọn vào bảng SQLite `wardrobe` theo tài khoản và nhân vật. Kiểu nhà **Theo map** tự đổi theo bản đồ. Bốn kiểu còn lại giữ nguyên kiến trúc đã chọn và dùng màu chủ đất.
 
-Bàn chơi dùng chung một khung WebGL cho các nhân vật 3D ở bốn góc và các quân đang di chuyển. Mỗi nhân vật ở góc dùng cùng trang phục, khuôn mặt và hoạt ảnh phản ứng với quân cờ của người chơi. Chế độ 2D dùng ảnh nền trong suốt. Bấm nút ☰ cạnh sân để xem mã phòng, thời gian còn lại, tin nhắn, tài sản, nhật ký, phóng to, cài đặt và đầu hàng. Trên màn hình hẹp, nút này nằm cạnh phần thao tác theo lượt. Bảng tên tại mỗi góc hiển thị số dư và số tài sản. Nền vàng đánh dấu lượt hiện tại. Quân nhỏ trên đường phía trong chỉ ô đang đứng ở cả hai chế độ 2D và 3D. Khi xoay bàn, nhân vật lớn vẫn giữ góc của mình. Các lựa chọn chỉ thay đổi hình ảnh.
+Bàn chơi dùng chung một khung WebGL cho các nhân vật 3D ở bốn góc và các quân đang di chuyển. Trên máy của mỗi người, nhân vật của mình đứng dưới trái. Khi đấu tay đôi, đối thủ đứng trên phải. Khi có ba người, hai đối thủ đứng ở hai góc trên. Ván bốn người dùng cả bốn góc. Vị trí hiển thị không ảnh hưởng đến màu sở hữu hay thứ tự lượt. Mỗi nhân vật ở góc dùng cùng trang phục, khuôn mặt và hoạt ảnh phản ứng với quân cờ của người chơi. Chế độ 2D dùng ảnh nền trong suốt. Bấm nút ☰ cạnh sân để xem mã phòng, thời gian còn lại, tin nhắn, tài sản, nhật ký, phóng to, cài đặt và đầu hàng. Trên màn hình hẹp, nút này nằm cạnh phần thao tác theo lượt. Bảng tên tại mỗi góc hiển thị số dư và số tài sản. Nền vàng đánh dấu lượt hiện tại. Quân nhỏ trên đường phía trong chỉ ô đang đứng ở cả hai chế độ 2D và 3D. Khi xoay bàn, nhân vật lớn vẫn giữ góc của mình. Các lựa chọn chỉ thay đổi hình ảnh.
+
+### Cách đọc bàn cờ
+
+Cả bốn kiểu bàn đều có 40 ô. Vạch màu ở mép ngoài cho biết nhóm đất. Khung màu quanh tên và giá cho biết ai sở hữu ô đó. Ô vàng đánh dấu vị trí người đang tới lượt. Giá 200K tương ứng 200.000 ₫. Chạm tên hoặc hình minh họa để xem chi tiết, hoặc chọn **☰ → Phóng to** trên màn hình nhỏ.
+
+Mặt bàn 2D và 3D dùng chung bản vẽ trong `boardPaint.ts`. Lớp chữ trong `plotLayout.ts` luôn hướng về người xem khi kéo xoay. Mỗi chủ đề Đà Lạt, Hội An, Vũ trụ và Đảo Rồng đều dùng được với cả bốn hình dạng.
+
+### Phân cảnh vào ván
+
+Khi chủ phòng bấm **Bắt đầu**, trò chơi giới thiệu bản đồ, các nhân vật và người đi trước. Bấm **Bỏ qua** hoặc phím **Esc** để vào bàn ngay trên máy của mình. Nếu người đi trước đã lắc xúc xắc, cả phòng sẽ chuyển sang theo dõi lượt đó. Khi tải lại trang giữa ván, trò chơi vào thẳng bàn.
+
+Máy chủ dành 5,2 giây cho phần mở màn trước khi đếm giờ ván và lượt đầu. Bot cũng chờ hết khoảng này. Máy chơi 3D dùng camera của bàn cờ, máy chơi 2D dùng chuyển động thu phóng.

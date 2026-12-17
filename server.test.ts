@@ -6,7 +6,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { io, type Socket } from "socket.io-client";
 import { createGameServer } from "./server.ts";
-import { faceEncodedLength } from "./shared.ts";
+import { faceEncodedLength, openingMs } from "./shared.ts";
+import { config } from "./data.ts";
 import type { State, Reply, Action, Game } from "./shared.ts";
 import { randomUUID } from "node:crypto";
 
@@ -261,6 +262,12 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     const start = await change(guest, "start");
     assert.equal(start.players.filter((p) => p.bot).length, 1);
     assert.equal(start.phase, "roll");
+    assert.equal(start.openingEndsAt, now + openingMs);
+    assert.equal(start.deadline, now + openingMs + config.duration);
+    now += openingMs - 1;
+    server.tick(code);
+    assert.equal(guest.state.version, start.version);
+    now++;
     assert.ok((await request(guest, "addBot")).error);
     await server.close();
     server = createGameServer(file, () => now);
@@ -322,7 +329,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       let state = await run(guest, "ready", guest.state.version);
       state = await run(host, "ready", state.version);
       state = await run(host, "start", state.version);
-      assert.equal(state.endsAt, now + 1200000);
+      assert.equal(state.endsAt, now + openingMs + 1200000);
       assert.ok(state.players.every((p) => p.cash === 2000));
       const chat = new Promise<[string, { name: string; text: string }]>(
         (resolve) =>
@@ -364,6 +371,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       state = await run(host, "reset", result.version);
       assert.equal(state.minutes, 20);
       assert.equal(state.endsAt, undefined);
+      assert.equal(state.openingEndsAt, undefined);
       assert.ok(state.players.every((p) => p.rank === null && !p.surrendered));
       state = await run(host, "ready", state.version);
       state = await run(guest, "ready", state.version);

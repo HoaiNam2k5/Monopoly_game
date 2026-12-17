@@ -449,6 +449,44 @@ try {
         ),
       );
     await host.getByText("Bắt đầu", { exact: true }).click();
+    const opening = ".match-opening";
+    await Promise.all(
+      pages.map(async (p) => {
+        await p.locator(opening).waitFor();
+        assert.equal(await p.locator(".opening-lineup li").count(), 4);
+        assert.equal(await p.locator(".arena-play[inert]").count(), 1);
+        assert.match(await p.locator(".opening-map").innerText(), /Hội An/i);
+      }),
+    );
+    await pages[1].getByRole("button", { name: "Bỏ qua", exact: true }).click();
+    await pages[1].locator(opening).waitFor({ state: "detached" });
+    assert.equal(await host.locator(opening).count(), 1);
+    await pages[2].keyboard.press("Escape");
+    await pages[2].locator(opening).waitFor({ state: "detached" });
+    await host.waitForTimeout(650);
+    await Promise.all(
+      [host, pages[3]].map((p, i) =>
+        p.screenshot({ path: "test-results/intro" + i + ".png" }),
+      ),
+    );
+    await host.waitForTimeout(1450);
+    await host.screenshot({ path: "test-results/intro-pan.png" });
+    await host.locator(opening).waitFor({ state: "detached" });
+    assert.equal(await host.locator(".arena-play[inert]").count(), 0);
+    await host.locator("[data-loaded=hoian] canvas").waitFor();
+    const aligned = () =>
+      host.locator(".table-stage canvas").evaluate((canvas) => {
+        const stage = canvas.closest(".table-stage")!;
+        return (
+          Math.abs(canvas.clientWidth - stage.clientWidth) <= 1 &&
+          Math.abs(canvas.clientHeight - stage.clientHeight) <= 1 &&
+          !stage.querySelector(".plot-label[style*='transform:']")
+        );
+      });
+    assert.ok(
+      await aligned(),
+      "Camera and labels must reset after the opening",
+    );
     for (const [i, p] of pages.entries()) {
       assert.equal(await p.locator(".world-picker").count(), 0);
       await p.locator('[data-theme="hoian"]').waitFor();
@@ -516,6 +554,12 @@ try {
           }),
         );
       assert.equal(new Set(seats).size, 4);
+      assert.equal(
+        await p
+          .locator('.bp-player[data-self="true"]')
+          .getAttribute("data-seat"),
+        "3",
+      );
       if (i) {
         const chips = p.locator(".tokens .figurine");
         assert.equal(await chips.count(), 4);
@@ -644,6 +688,7 @@ try {
     await roll(firstTurn, [1, 2]);
     await firstTurn.reload();
     await firstTurn.locator(".bp-board, [data-loaded=hoian]").waitFor();
+    assert.equal(await firstTurn.locator(opening).count(), 0);
     await firstTurn
       .getByRole("button", { name: "Bỏ qua", exact: true })
       .click();
@@ -731,7 +776,10 @@ try {
       await p.getByText("Hủy sẵn sàng").waitFor();
     }
     await host.getByText("Bắt đầu", { exact: true }).click();
+    await host.locator(opening).waitFor();
+    await host.locator(".opening-skip").click();
     await host.locator("[data-loaded=hoian]").waitFor();
+    assert.ok(await aligned(), "Skipping must restore the normal board size");
     await Promise.all(pages.slice(1).map((p) => p.close()));
     await host.getByTitle("Mất kết nối").nth(2).waitFor();
     now += 121000;
@@ -753,9 +801,31 @@ try {
       ),
     );
     await host.getByText("Bắt đầu", { exact: true }).click();
+    await host.locator(opening).waitFor();
+    assert.equal(await host.locator(".opening-lineup li").count(), 2);
+    assert.match(await host.locator(".opening-lineup").innerText(), /Bot Báo/i);
+    await host.waitForTimeout(950);
+    await host.screenshot({ path: "test-results/intro-bot.png" });
+    await host.locator(".opening-skip").click();
     await host.locator(".bp-player").nth(1).waitFor();
     assert.equal(await host.locator(".bp-player").count(), 2);
     await host.locator(".bp-player").filter({ hasText: "Bot Báo" }).waitFor();
+    assert.equal(
+      await host
+        .locator('.bp-player[data-self="true"]')
+        .getAttribute("data-seat"),
+      "3",
+    );
+    assert.equal(
+      await host
+        .locator('.bp-player[data-self="false"]')
+        .getAttribute("data-seat"),
+      "1",
+    );
+    await host
+      .locator('.table-stage[data-loaded]:not([data-loaded=""]) canvas')
+      .waitFor();
+    await host.screenshot({ path: "test-results/duel.png", fullPage: true });
     const surrender = host.getByRole("button", {
       name: "Đầu hàng",
       exact: true,

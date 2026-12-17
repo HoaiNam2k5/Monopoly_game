@@ -1,0 +1,178 @@
+.flat-surface {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0.65cqw #163650) drop-shadow(0 0.92cqw 0.5cqw #1e14354d);
+}
+.playing .bp-game :is(.hex-stage, .hex-flat) button.plot-label {
+  display: flex;
+  position: absolute;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent !important;
+  border: 0;
+  border-radius: 0.45cqw;
+  box-shadow: inset 0 0 0 0.21cqw var(--owner, transparent);
+  outline: none;
+  color: #163752;
+  scale: 1;
+  text-shadow: 0 0.06em white;
+  font-size: var(--unit);
+  line-height: 1;
+}
+.playing .bp-game .plot-label[data-kind="tax"] {
+  color: #a63524;
+}
+.playing .bp-game .plot-label .tile-caption {
+  margin: 0;
+  padding: 0;
+  gap: 0.04em;
+  width: 100%;
+  font-size: inherit;
+  height: 100%;
+}
+.playing .bp-game :is(.hex-stage, .hex-flat) button.plot-label :is(b, small) {
+  display: block;
+  max-width: 100%;
+  font-size: calc(var(--unit) * var(--fit-name, 1));
+  color: inherit;
+  line-height: 1.01;
+  letter-spacing: -0.026em;
+  font-weight: 950;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.playing .bp-game :is(.hex-stage, .hex-flat) button.plot-label small {
+  font-weight: 1000;
+  color: #0f4f70;
+  white-space: nowrap;
+  font-size: calc(var(--unit) * 1.04);
+}
+.playing .bp-game :is(.hex-stage, .hex-flat) button.plot-label small:empty {
+  display: none;
+}
+.playing .bp-game button.plot-label[data-kind="tax"] small {
+  color: #ad321c;
+}
+.playing .bp-game button.plot-label[data-kind="start"] small {
+  color: #057243;
+}
+.playing .bp-game button.plot-label > .tile-art {
+  position: absolute;
+  left: calc(50% + var(--art-x));
+  top: calc(50% + var(--art-y));
+  translate: -50% -50%;
+  width: var(--icon);
+  height: var(--icon);
+  display: grid;
+  border-radius: 23%;
+  margin: 0;
+  pointer-events: auto;
+}
+.playing .bp-game button.plot-label[data-filled="true"] > .tile-art {
+  display: none;
+}
+.playing .bp-game :is(.hex-stage, .hex-flat) button.plot-label.turn3 {
+  background: #ffe385 !important;
+  outline: 0.15cqw solid #ee962e;
+}
+.playing
+  .bp-game
+  :is(.hex-stage, .hex-flat)
+  button.plot-label:is(:hover, :focus-visible, .selected3) {
+  background: #fff0b0 !important;
+  outline: 0.18cqw solid #ee962e;
+  transform: none;
+  z-index: 3;
+}
+.playing .bp-game button.plot-label > :is(.owner-flag, span) {
+  position: absolute;
+  bottom: auto;
+  top: calc(50% + var(--art-y));
+  width: max-content;
+  height: 1.3cqw;
+  left: calc(50% + var(--art-x));
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4cqw;
+  font-size: 1cqw;
+  background: var(--owner);
+  z-index: 2;
+  pointer-events: none;
+}
+.playing .bp-game button.plot-label > span i {
+  position: static;
+  height: 1.28cqw;
+  width: 1.28cqw;
+  max-width: none;
+}
+.playing .bp-game .plot-label[data-hotel]::after {
+  bottom: auto;
+  top: calc(50% + var(--art-y) + 0.8cqw);
+  left: calc(50% + var(--art-x));
+  font-size: 0.56cqw;
+}
+.playing .bp-game .plot-label > em {
+  bottom: -0.12cqw;
+  right: 5%;
+}
+
+.playing .bp-game .plot-label[data-long] {
+  --fit-name: 0.78;
+}
+.playing .bp-game button.plot-label[data-filled="true"]:not(.turn3) {
+  background: #fffffff2 !important;
+}
+
+.playing .bp-game button.plot-label[data-occupied] > :is(.owner-flag, span) {
+  translate: -50% 25%;
+}
+.playing .bp-game button.plot-label > .owner-flag .figurine {
+  width: 1.18cqw;
+  height: 1.18cqw;
+}
+.playing .bp-game button.plot-label:not(.turn3) .tile-caption {
+  border-radius: 0.48cqw;
+  text-shadow:
+    0 0 0.12em white,
+    0 0 0.21em white,
+    0 0 0.25em white;
+}
+
+.playing .bp-game .hex-flat .bp-middle:not(:has(.bp-popup)) {
+  scale: 0.74;
+  justify-content: center;
+  gap: 1.65cqw;
+}
+.playing .bp-game .hex-flat .bp-middle .bp-badge {
+  display: none;
+}
+.playing .bp-game .plot-label[data-kind="chance"] b {
+  color: #a94108;
+}
+.playing .bp-game .plot-label[data-kind="luck"] b {
+  color: #662993;
+}
+@media (hover: hover) {
+  .playing
+    .bp-game
+    :is(.hex-stage, .hex-flat)
+    button.plot-label:is(:hover, :focus-visible) {
+    box-shadow: 0 0.2cqw 0.65cqw #0c244355;
+  }
+  .playing .bp-game .plot-label:is(:hover, :focus-visible) .tile-caption {
+    background: #fff4be;
+    border-radius: 0.37cqw;
+    box-shadow: 0 0 0 0.12cqw #dc8a1d;
+    font-weight: 1000;
+  }
+}

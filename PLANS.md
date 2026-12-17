@@ -142,3 +142,9 @@ Chỉ sửa và dùng Git trong D:/Monopoly_game. Không repo liên quan. Đo th
 ## Đầu hàng trong ván
 Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Xác nhận đầu hàng, áp dụng luật bỏ cuộc ở máy chủ, kiểm tra ngoài lượt, bot, chơi lại và giao diện.
 Đã thêm Đầu hàng dưới thanh công cụ, xác nhận, xếp hạng và xem tiếp. Build, 44/44, bốn trình duyệt và kiểm tra hộp thoại di động đạt. Chưa triển khai.
+## Video nền tranh đất
+Chỉ ghi và Git trong D:/Monopoly_game. Không kho liên quan. Dựng bằng Three.js từ chibi có sẵn, quay video lặp không tiếng, kiểm tra ảnh tĩnh và trình duyệt.
+Đã xuất 480 khung hình 1280×720, 16 giây, MP4 không tiếng. Kiểm tra lặp, tạm dừng, ảnh tĩnh, 6 kích thước màn hình, build và 4 trình duyệt đều đạt. Chưa phát hành.
+## Trailer phố đèn lồng
+Chỉ sửa và chạy Git trong D:/Monopoly_game, không repo liên quan. Sao lưu, dựng phố ven sông và bốn nhân vật anime bằng Blender, thử các góc cận và toàn, xuất MP4 và xác minh ngoài sảnh.
+Đã xuất Festival.blend và 5 GLB, video 16 giây 720p và ảnh bìa. Build, 4 phiên trình duyệt, phát lặp và 6 kích thước đạt. Điện thoại nhỏ có cuộn dọc. Chưa phát hành.

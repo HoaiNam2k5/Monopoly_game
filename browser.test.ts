@@ -175,7 +175,32 @@ try {
         await p.getByRole("button", { name: "Vào game" }).click();
       }
       await p.locator(".selection").waitFor();
-      assert.equal(await p.locator(".sky-cover canvas").count(), i ? 0 : 1);
+      assert.equal(await p.locator(".sky-cover video").count(), i ? 0 : 1);
+      if (!i)
+        await p.waitForFunction(() => {
+          const v = document.querySelector("video.land-rush");
+          return (
+            v instanceof HTMLVideoElement &&
+            v.muted &&
+            v.loop &&
+            !v.paused &&
+            v.currentTime > 0.1
+          );
+        });
+      else await p.locator("img.land-rush").waitFor();
+      if (!i) {
+        await p.getByRole("button", { name: "Tạm dừng video nền" }).click();
+        await p.waitForFunction(
+          () =>
+            document.querySelector<HTMLVideoElement>("video.land-rush")?.paused,
+        );
+        await p.getByRole("button", { name: "Phát tiếp video nền" }).click();
+        await p.waitForFunction(
+          () =>
+            document.querySelector<HTMLVideoElement>("video.land-rush")
+              ?.paused === false,
+        );
+      }
       assert.equal(await p.locator(".roster").count(), 0);
       if (!i || i === 3)
         await p.screenshot({
@@ -190,7 +215,7 @@ try {
       }
       if (!i) {
         await p.getByRole("button", { name: "Hội An Đèn Lồng" }).click();
-        await p.locator('[data-sky="hoian"] canvas').waitFor();
+        await p.locator('[data-sky="hoian"] video').waitFor();
         assert.equal(
           await p.locator(".shape-choice [aria-pressed=true]").textContent(),
           "Hình thoi",
@@ -405,6 +430,7 @@ try {
     for (const [i, p] of pages.entries()) {
       assert.equal(await p.locator(".world-picker").count(), 0);
       await p.locator('[data-theme="hoian"]').waitFor();
+      assert.equal(await p.locator(".land-rush").count(), 0);
       await p.locator(i ? ".bp-board" : "[data-loaded=hoian]").waitFor();
       assert.equal(
         await p.locator("[data-shape]").getAttribute("data-shape"),

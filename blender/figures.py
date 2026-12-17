@@ -439,62 +439,62 @@ def head(k):
 
 
 verts, faces, colors = [], [], []
-for k, name in enumerate(NAMES):
-    torso = body(k)
-    head(k)
-    face = finish(name+"_Head")
-    expressions(k,face)
-    pieces=[*torso.children,*face.children]
-    face.location.z = .639
-    face.location.y = .078
-    for frame, nod, turn in [(1,40,0),(25,44,6),(49,40,0),(73,44,-6),(97,40,0)]:
-        face.rotation_euler = (-radians(nod),0,radians(turn))
-        face.keyframe_insert(data_path="rotation_euler",frame=frame)
-    action = face.animation_data.action
-    action.name = "Idle"
-    scene.frame_set(1)
-    # Normalize using the true posed vertex bounds. Each exported file is centred at the feet.
-    coords = [obj.matrix_world @ v.co for obj in [torso,face,*pieces] if obj.type=="MESH" for v in obj.data.vertices]
-    low, high = min(p.z for p in coords), max(p.z for p in coords)
-    size = high-low
-    width = (max(p.x for p in coords)-min(p.x for p in coords))/size
-    assert width < .8, (name,width)
-    for obj in (torso,face):
-        obj.location.z = (obj.location.z-low)/size
-        obj.scale = (1/size,)*3
-        obj.select_set(True)
-    for obj in pieces:
-        obj.select_set(True)
-    bpy.context.view_layer.update()
-    target=DEST/f"pawn{k}.glb"
-    bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',use_selection=True,
-        export_animations=True,export_animation_mode='ACTIONS',export_frame_range=True,export_yup=True)
-    data = target.read_bytes()
-    assert data[:4]==b'glTF'
-    info = json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
-    clips = [clip["name"] for clip in info['animations']]
-    assert clips == ['Idle'], clips
-    assert len(info["meshes"])==8
-    assert all("." not in m["name"] for m in info["meshes"])
-    nodes = {n["name"]:n for n in info["nodes"]}
-    for joint in ("ArmL","ArmR","LegL","LegR","Blink","TearL","TearR","Wail"):
-        n=nodes[joint]
-        assert "rotation" not in n and "matrix" not in n, n
-        expect=.0001 if joint=="Wail" else 1
-        assert all(abs(s-expect)<1e-7 for s in n.get("scale",[1]*3)), n
-        parent=name+("_Body" if joint.startswith(("Arm","Leg")) else "_Head")
-        assert info["nodes"].index(n) in nodes[parent]["children"]
-    assert all('COLOR_0' in mesh["primitives"][0]["attributes"] for mesh in info["meshes"])
-    print(name, len(data), width, clips)
-    for obj in pieces:
-        obj.select_set(False)
-        obj.name=name+"_"+obj.name
-        if obj.type=='MESH':
-            obj.data.name=obj.name
-    action.name = name+"_Idle"
-    for obj in (torso,face):
-        obj.select_set(False)
-        obj.location.x += k%4-1.5
-        obj.location.y += k//4*1.2
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/"blender"/"figures.blend"),compress=True)
-
+if __name__ == "__main__":
+    for k, name in enumerate(NAMES):
+        torso = body(k)
+        head(k)
+        face = finish(name+"_Head")
+        expressions(k,face)
+        pieces=[*torso.children,*face.children]
+        face.location.z = .639
+        face.location.y = .078
+        for frame, nod, turn in [(1,40,0),(25,44,6),(49,40,0),(73,44,-6),(97,40,0)]:
+            face.rotation_euler = (-radians(nod),0,radians(turn))
+            face.keyframe_insert(data_path="rotation_euler",frame=frame)
+        action = face.animation_data.action
+        action.name = "Idle"
+        scene.frame_set(1)
+        # Normalize using the true posed vertex bounds. Each exported file is centred at the feet.
+        coords = [obj.matrix_world @ v.co for obj in [torso,face,*pieces] if obj.type=="MESH" for v in obj.data.vertices]
+        low, high = min(p.z for p in coords), max(p.z for p in coords)
+        size = high-low
+        width = (max(p.x for p in coords)-min(p.x for p in coords))/size
+        assert width < .8, (name,width)
+        for obj in (torso,face):
+            obj.location.z = (obj.location.z-low)/size
+            obj.scale = (1/size,)*3
+            obj.select_set(True)
+        for obj in pieces:
+            obj.select_set(True)
+        bpy.context.view_layer.update()
+        target=DEST/f"pawn{k}.glb"
+        bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',use_selection=True,
+            export_animations=True,export_animation_mode='ACTIONS',export_frame_range=True,export_yup=True)
+        data = target.read_bytes()
+        assert data[:4]==b'glTF'
+        info = json.loads(data[20:20+struct.unpack_from("<I",data,12)[0]])
+        clips = [clip["name"] for clip in info['animations']]
+        assert clips == ['Idle'], clips
+        assert len(info["meshes"])==8
+        assert all("." not in m["name"] for m in info["meshes"])
+        nodes = {n["name"]:n for n in info["nodes"]}
+        for joint in ("ArmL","ArmR","LegL","LegR","Blink","TearL","TearR","Wail"):
+            n=nodes[joint]
+            assert "rotation" not in n and "matrix" not in n, n
+            expect=.0001 if joint=="Wail" else 1
+            assert all(abs(s-expect)<1e-7 for s in n.get("scale",[1]*3)), n
+            parent=name+("_Body" if joint.startswith(("Arm","Leg")) else "_Head")
+            assert info["nodes"].index(n) in nodes[parent]["children"]
+        assert all('COLOR_0' in mesh["primitives"][0]["attributes"] for mesh in info["meshes"])
+        print(name, len(data), width, clips)
+        for obj in pieces:
+            obj.select_set(False)
+            obj.name=name+"_"+obj.name
+            if obj.type=='MESH':
+                obj.data.name=obj.name
+        action.name = name+"_Idle"
+        for obj in (torso,face):
+            obj.select_set(False)
+            obj.location.x += k%4-1.5
+            obj.location.y += k//4*1.2
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/"blender"/"figures.blend"),compress=True)

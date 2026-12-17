@@ -139,3 +139,11 @@ Dùng tên miền HTTPS trỏ đến cổng PORT của dịch vụ. Giao diện,
 docker build -t ty-phu-gay .
 docker run --rm -p 127.0.0.1:38271:3000 -e COOKIE_SECURE=0 -v ty-phu-local:/data ty-phu-gay
 ```
+
+## Video nền sảnh
+
+Cảnh tranh đất dài 16 giây, lặp ở màn hình đăng nhập, tạo phòng và phòng chờ. Nút tạm dừng điều khiển riêng video. Chế độ 2D, chất lượng thấp hoặc giảm chuyển động dùng ảnh tĩnh.
+
+Bốn nhân vật và phố đèn lồng nằm trong `film/Festival.blend`. Để tạo lại tệp này và các GLB trong `film/assets` từ mã nguồn, chạy `blender -b --factory-startup --python-exit-code 1 -P film/festival.py` bằng Blender 5.3.1. Sao lưu trước nếu đã chỉnh tay. Máy quay, chuyển động, ánh sáng và hiệu ứng mặt nước được dựng trong Three.js ở bước xuất phim.
+
+Chạy `node film/render.mjs preview` để xem các khung hình. Chạy `node film/render.mjs` để dựng lại MP4 và ảnh bìa từ mô hình GLB bằng Three.js và Playwright. Cần FFmpeg có libx264 trong PATH hoặc đặt biến FFMPEG tới tệp thực thi. Video nằm trong public/film và được phục vụ cùng ứng dụng.

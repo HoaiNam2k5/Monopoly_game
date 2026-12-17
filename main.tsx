@@ -291,8 +291,8 @@ function App() {
         if ((e.target as Element).closest("button")) sound();
       }}
     >
-      {!g && <SkyCover theme={world.id} />}
-      {g && (waiting || g.phase === "finished") && (
+      {waiting && <SkyCover theme={world.id} />}
+      {g?.phase === "finished" && (
         <div className="scene comic-scene" aria-hidden>
           <div className="hills" />
           <i />

@@ -260,6 +260,37 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     server.tick(code);
     assert.ok((await enter(guest.name, code, guest.token)).invalidSession);
   });
+  await t.test(
+    "Đầu hàng chỉ áp dụng cho chính người gửi và được đặt lại khi chơi lại",
+    async () => {
+      const host = await enter("Cờ trắng");
+      assert.ok((await request(host, "surrender")).error);
+      const guest = await enter("Đối thủ", host.state.code, undefined, 1);
+      let state = await run(guest, "ready", guest.state.version);
+      state = await run(host, "ready", state.version);
+      state = await run(host, "start", state.version);
+      const quit = randomUUID();
+      const result = await run(host, "surrender", state.version, quit);
+      assert.equal(result.phase, "finished");
+      assert.equal(result.turn, guest.me);
+      assert.equal(
+        result.players.find((p) => p.id === host.me)?.surrendered,
+        true,
+      );
+      assert.equal(
+        (await run(host, "surrender", state.version, quit)).version,
+        result.version,
+      );
+      assert.ok(
+        (await request(guest, "surrender", undefined, result.version)).error,
+      );
+      state = await run(host, "reset", result.version);
+      assert.ok(state.players.every((p) => p.rank === null && !p.surrendered));
+      await run(guest, "leave", state.version);
+      await until(() => host.state.players.length === 1);
+      await run(host, "leave", host.state.version);
+    },
+  );
   for (const count of [2, 3]) {
     await t.test("Phòng " + count + " người", async () => {
       const host = await enter("Chủ " + count);

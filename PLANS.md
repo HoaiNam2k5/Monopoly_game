@@ -136,3 +136,9 @@ Chỉ sửa và chạy Git trong D:/Monopoly_game, không repo liên quan. Dựn
 Đã dựng đảo 3D theo cảnh và dùng Apple Music Tam Thái Tử theo lựa chọn từng máy. Đã xác minh phát thử khi thu gọn, chuyển về nhạc map, build, 41/41, WebGL và 4 trình duyệt. Chưa triển khai.
 ## Phát hành giao diện và nhạc J97
 Chỉ Git và sửa tại D:/Monopoly_game, không kho liên quan. Cập nhật 16 ảnh trên gh-pages, đẩy main, kiểm tra Railway tự triển khai.
+## Tự phát J97
+Chỉ sửa và dùng Git trong D:/Monopoly_game. Không repo liên quan. Đo thời gian phát trên trình duyệt sạch, sau thao tác và khi đã tắt âm.
+Đã thêm playlist nhiều tệp qua IndexedDB, tự phát và thử lại khi tương tác, giữ tắt âm, chuyển nguồn và xóa bản sao. Build và 4 phiên đạt. Edge ở 375px chặn lần đầu, sau chạm ô đăng nhập phát đến 1,165 giây. Thử bằng MP3 có sẵn, chưa phát hành.
+## Đầu hàng trong ván
+Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Xác nhận đầu hàng, áp dụng luật bỏ cuộc ở máy chủ, kiểm tra ngoài lượt, bot, chơi lại và giao diện.
+Đã thêm Đầu hàng dưới thanh công cụ, xác nhận, xếp hạng và xem tiếp. Build, 44/44, bốn trình duyệt và kiểm tra hộp thoại di động đạt. Chưa triển khai.

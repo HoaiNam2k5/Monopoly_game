@@ -84,6 +84,7 @@ export function start(g: Game, now: number) {
       jail: null,
       freeCards: 0,
       rank: null,
+      surrendered: false,
     });
   Object.assign(g, {
     phase: "roll",
@@ -272,6 +273,8 @@ export function legal(
 ): boolean {
   const p = player(g, id);
   if (!p || p.rank !== null) return false;
+  if (action === "surrender")
+    return !p.bot && g.phase !== "lobby" && g.phase !== "finished";
   if (g.phase === "auction") {
     const a = g.auction!;
     return (
@@ -563,6 +566,12 @@ export function act(g: Game, id: string, c: Command, now: number) {
     throw Error("Thao tác không hợp lệ hoặc đã hết lượt");
   const p = player(g);
   switch (c.action) {
+    case "surrender": {
+      const quitter = player(g, id);
+      quitter.surrendered = true;
+      eliminate(g, quitter, undefined, now, "đầu hàng");
+      return;
+    }
     case "bid":
     case "pass": {
       const a = g.auction!,

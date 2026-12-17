@@ -1,3 +1,4 @@
+import { useReducedMotion } from "./motion";
 import { Component, lazy, Suspense, type ReactNode } from "react";
 import "./sky.css";
 const SkyTown = lazy(() => import("./SkyTown"));
@@ -11,11 +12,11 @@ class SkyGuard extends Component<{ children: ReactNode }> {
   }
 }
 export function SkyCover({ theme }: { theme: string }) {
+  const reduced = useReducedMotion();
   const light =
     localStorage.viewMode === "2d" ||
     localStorage.quality === "low" ||
-    localStorage.motion === "reduce" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    reduced ||
     !window.WebGL2RenderingContext;
   return (
     <div className="scene sky-cover" data-sky={theme} aria-hidden>

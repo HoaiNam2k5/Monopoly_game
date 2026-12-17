@@ -60,6 +60,74 @@ try {
           .click();
         assert.equal(await player.count(), 0);
         assert.equal(await p.evaluate(() => localStorage.soundtrack), "maps");
+        const j97 = p.getByRole("button", { name: "Nghe album J97" });
+        const audio = p.locator("audio[data-local-music]");
+        const playing = () =>
+          p.waitForFunction(() => {
+            const a = document.querySelector<HTMLAudioElement>(
+              "audio[data-local-music]",
+            );
+            return a && !a.paused && a.currentTime > 0.05;
+          });
+        await j97.click();
+        await p
+          .locator(".local-library input")
+          .setInputFiles(["public/music/lobby.mp3", "public/music/dragon.mp3"]);
+        await playing();
+        assert.equal(await player.count(), 0);
+        await audio.evaluate(
+          (a: HTMLAudioElement) => (a.currentTime = a.duration - 0.15),
+        );
+        await p.waitForFunction(
+          () =>
+            document.querySelector<HTMLSelectElement>(".local-library select")
+              ?.value === "1",
+        );
+        await playing();
+        await p.reload();
+        await playing();
+        await p.addInitScript(() => {
+          let interacted = false;
+          document.addEventListener(
+            "click",
+            () => {
+              interacted = true;
+            },
+            { capture: true, once: true },
+          );
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            if (this.hasAttribute("data-local-music") && !interacted) {
+              document.body.dataset.blocked = "yes";
+              return Promise.reject(
+                new DOMException("gesture required", "NotAllowedError"),
+              );
+            }
+            return play.call(this);
+          };
+        });
+        await p.reload();
+        await p.locator("body[data-blocked=yes]").waitFor();
+        await p.getByPlaceholder("Tên hiển thị trong game").click();
+        await playing();
+        await p.getByRole("button", { name: "Âm thanh", exact: true }).click();
+        await p.getByRole("button", { name: "Tắt âm", exact: true }).click();
+        await p.reload();
+        await p.waitForFunction(() =>
+          document
+            .querySelector<HTMLAudioElement>("audio[data-local-music]")
+            ?.src.startsWith("blob:"),
+        );
+        await p.getByRole("button", { name: "Âm thanh", exact: true }).click();
+        assert(await audio.evaluate((a: HTMLAudioElement) => a.paused));
+        await p.getByRole("button", { name: "Bật âm", exact: true }).click();
+        await playing();
+        await p.keyboard.press("Escape");
+        await j97.click();
+        await p.getByRole("button", { name: "Xóa nhạc đã lưu" }).click();
+        await p.locator(".local-library select").waitFor({ state: "detached" });
+        await p.locator(".j97-player").getByText("Nhạc theo map").click();
+        assert.equal(await audio.getAttribute("src"), null);
         const password = p.locator('input[name="password"]');
         await password.focus();
         const arm = p.locator(".portrait-arm").first();
@@ -536,6 +604,8 @@ try {
       path: "test-results/results-mobile.png",
       fullPage: true,
     });
+    // Advance the frozen test clock so replay commands use a new rate-limit window.
+    now += 1000;
     await host.getByText("Về phòng chờ để chơi lại").click();
     for (const p of pages) {
       await p.getByRole("button", { name: "Sẵn sàng", exact: true }).click();
@@ -567,6 +637,26 @@ try {
     await host.locator(".bp-player").nth(1).waitFor();
     assert.equal(await host.locator(".bp-player").count(), 2);
     await host.locator(".bp-player").filter({ hasText: "Bot Báo" }).waitFor();
+    const surrender = host.getByRole("button", {
+      name: "Đầu hàng",
+      exact: true,
+    });
+    await surrender.click();
+    await host.screenshot({
+      path: "test-results/surrender.png",
+      animations: "disabled",
+    });
+    await host.getByRole("button", { name: "Chơi tiếp", exact: true }).click();
+    await surrender.click();
+    await host.getByRole("button", { name: "Xác nhận đầu hàng" }).click();
+    await host.locator(".bp-results").waitFor();
+    assert.match(await host.locator(".champion h1").innerText(), /Bot Báo/);
+    assert.match(
+      await host
+        .locator('.bp-results article[aria-current="true"]')
+        .innerText(),
+      /Đầu hàng/,
+    );
     assert.deepEqual(errors, []);
     console.log(
       "4 browsers, 40 tiles, roll, refresh, end turn, disconnect, win and replay OK",

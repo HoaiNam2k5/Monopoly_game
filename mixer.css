@@ -142,3 +142,40 @@ dialog.mix-panel {
     line-height: 1.1;
   }
 }
+.j97-player .local-library {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.j97-player .local-actions {
+  display: flex;
+  gap: 6px;
+}
+.j97-player .local-actions button {
+  flex: 1;
+}
+.j97-player section {
+  grid-template-columns: minmax(0, 1fr);
+}
+.local-library select {
+  width: 100%;
+  border-radius: 10px;
+  padding: 10px;
+  background: white;
+  color: #271739;
+  font: inherit;
+}
+.local-library .forget {
+  background: none;
+  box-shadow: none;
+  border: none;
+  color: #983155;
+  text-decoration: underline;
+  padding: 3px;
+}
+.j97-player:has(.local-library) iframe {
+  height: clamp(220px, 43dvh, 400px);
+}
+.mix-panel p {
+  overflow-wrap: anywhere;
+}

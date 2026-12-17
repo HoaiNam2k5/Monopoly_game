@@ -46,15 +46,18 @@ export function Mixer({
   function update(patch: Partial<typeof levels>) {
     if (patch.muted) album?.stop();
     adjust(patch);
+    album?.sync();
     set({ ...levels });
   }
   const controls = (
     <>
       <p>
         <Music2 size={18} />
-        {selected
-          ? "Tam Thái Tử · Jack – J97"
-          : (titles[track] ?? "Kết quả ván chơi")}
+        {album?.local
+          ? (album.title ?? "Nhạc đã lưu")
+          : selected
+            ? "Tam Thái Tử · Jack – J97"
+            : (titles[track] ?? "Kết quả ván chơi")}
       </p>
       {album && (
         <div className="album-buttons">
@@ -64,13 +67,13 @@ export function Mixer({
               set({ ...levels });
             }}
           >
-            Mở album J97
+            {album.local ? "Danh sách J97" : "Mở album J97"}
           </button>
           {selected && <button onClick={album.maps}>Nhạc theo map</button>}
         </div>
       )}
       {(["music", "effects"] as const).map((k) => {
-        if (selected && k === "music")
+        if (selected && !album?.local && k === "music")
           return (
             <small key={k}>
               Chỉnh âm lượng nhạc trong Apple Music hoặc trên thiết bị.

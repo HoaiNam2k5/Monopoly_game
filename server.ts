@@ -84,6 +84,7 @@ function command(room: Room, p: Player, c: Command, now: number) {
         cash: 0,
         pos: 0,
         rank: null,
+        surrendered: false,
         jail: null,
         freeCards: 0,
       })),
@@ -93,6 +94,7 @@ function command(room: Room, p: Player, c: Command, now: number) {
   if (g.phase !== "lobby") {
     check(
       [
+        "surrender",
         "roll",
         "buy",
         "skip",

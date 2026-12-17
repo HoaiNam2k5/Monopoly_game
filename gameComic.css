@@ -246,8 +246,6 @@
 .bp-results > p {
   margin: 18px auto 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .playing .bp-results > i {
-    display: none;
-  }
+:where(html[data-motion="reduce"]) .playing .bp-results > i {
+  display: none;
 }

@@ -24,3 +24,6 @@ Bộ Cơ Hội có 13 lá, Khí Vận có 12 lá. Hai bộ xáo riêng, rút t�
 Bán hết nhà trong nhóm mới được thế chấp. Ngân hàng cho vay nửa giá mua. Chuộc trả 110% khoản vay, làm tròn lên. Tổng tài sản bằng tiền mặt cộng giá niêm yết và giá xây, trừ khoản vay.
 Khi đủ tiền, game tự trả. Nếu thiếu, bạn chỉ được bán, thế chấp và trả nợ. Hết giờ, game tự bán nhà rồi thế chấp theo thứ tự ô hợp lệ nhỏ nhất đến khi đủ tiền. Nếu không thể trả dù thanh lý hết, bạn phá sản ngay.
 Chủ nợ nhận tiền và tài sản còn lại kèm thế chấp. Nợ ngân hàng hoặc bỏ cuộc thì tài sản trả về ngân hàng. Nếu chủ nợ bỏ cuộc, khoản nợ chuyển về ngân hàng. Mất kết nối 120 giây mất ghế. Người bị loại được xem tiếp.
+
+## Đầu hàng
+Bạn có thể bấm **Đầu hàng** dưới dãy nút công cụ kể cả khi chưa đến lượt. Chọn **Chơi tiếp** để hủy. Nếu xác nhận, tiền và nhà đất trả về ngân hàng, bạn được xếp hạng và có thể xem đến hết ván. Nếu chỉ còn một người, người đó thắng. Nếu chỉ còn bot, game xếp hạng bot theo tổng tài sản.

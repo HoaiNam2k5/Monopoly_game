@@ -480,14 +480,42 @@
     font-size: 8px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .match-feed p:first-child {
-    animation: match-arrive 0.2s ease-out;
+:where(html[data-motion="normal"]) .match-feed p:first-child {
+  animation: match-arrive 0.2s ease-out;
+}
+@keyframes match-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
-  @keyframes match-arrive {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-  }
+}
+
+.playing .bp-game aside .match-tools button.surrender {
+  grid-column: 1/-1;
+  flex-direction: row;
+  margin-top: 4px;
+  min-height: 36px;
+  color: #ffd1da;
+  background: #ff67861a;
+  border: 1px solid #ff96aa80;
+  font-size: 14px;
+}
+.playing .match-tools .surrender svg {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+.surrender-confirm p {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.surrender-confirm footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.playing .bp-sheet .surrender-confirm .confirm-loss {
+  background: #aa1641;
+  color: white;
 }

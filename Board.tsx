@@ -2,6 +2,7 @@ import { Auction, Trade, type Send } from "./Market";
 import { Deed, DeedToast } from "./Deed";
 import { Mixer } from "./Mixer";
 import {
+  Flag,
   Hotel,
   House,
   Settings,
@@ -98,7 +99,7 @@ function PlayerPanel({ p, g, me }: { p: Player; g: State; me: string }) {
         </strong>
         <small>
           {p.rank
-            ? "Phá sản · #" + p.rank
+            ? (p.surrendered ? "Đầu hàng · #" : "Phá sản · #") + p.rank
             : ownersTiles(g, p.id).length +
               " tài sản" +
               (p.freeCards ? " · 🎟️" : "") +
@@ -151,6 +152,7 @@ function Results({ g, me, send }: Props) {
           <b>
             {p.name}
             {p.id === me && <small> (bạn)</small>}
+            {p.surrendered && <small> · Đầu hàng</small>}
           </b>
           <strong>{money(worth(g, p.id))} 🪙</strong>
         </article>
@@ -278,7 +280,14 @@ export default function Board(props: Props) {
   const tiles = themedTiles(theme);
 
   const [view, setView] = useState<
-    number | "assets" | "log" | "auction" | "trade" | "jail" | null
+    | number
+    | "surrender"
+    | "assets"
+    | "log"
+    | "auction"
+    | "trade"
+    | "jail"
+    | null
   >(null);
   const settings = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -296,20 +305,15 @@ export default function Board(props: Props) {
   }, [view]);
   useEffect(() => {
     setStep(null);
-    if (
-      display.mode ||
-      !move ||
-      lastMove.current === move.seq ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
+    if (!move || lastMove.current === move.seq) return;
     lastMove.current = move.seq;
+    if (display.mode || display.reduced) return;
     const timers = move.path.map((pos, i) =>
       setTimeout(() => setStep({ id: move.id, pos }), 75 * i),
     );
     timers.push(setTimeout(() => setStep(null), 75 * move.path.length));
     return () => timers.forEach(clearTimeout);
-  }, [move?.seq]);
+  }, [move?.seq, display.mode, display.reduced]);
   useEffect(() => {
     if (!card) return;
     const timer = setTimeout(() => setDismissed(card.seq), 5200);
@@ -331,6 +335,7 @@ export default function Board(props: Props) {
   if (g.phase === "finished") return <Results {...props} />;
   const active = g.players.find((p) => p.id === g.turn)!;
   const mine = g.turn === me;
+  const canSurrender = !props.demo && legal(g, me, "surrender");
   const secs = Math.max(0, Math.ceil((g.deadline - now) / 1000));
   const tile = tiles[active.pos];
   const phaseText = {
@@ -632,6 +637,16 @@ export default function Board(props: Props) {
             <Settings />
             Cài đặt
           </button>
+          {canSurrender && (
+            <button
+              className="surrender"
+              aria-haspopup="dialog"
+              onClick={() => setView("surrender")}
+            >
+              <Flag aria-hidden />
+              Đầu hàng
+            </button>
+          )}
         </footer>
         {display.failure && (
           <small role="alert">Không tải được 3D, đã chuyển sang 2D.</small>
@@ -693,7 +708,29 @@ export default function Board(props: Props) {
         >
           ×
         </button>
-        {view === "auction" && g.auction ? (
+        {view === "surrender" && canSurrender ? (
+          <div className="surrender-confirm">
+            <h2>Đầu hàng ván này?</h2>
+            <p>
+              Tiền và nhà đất của bạn sẽ về ngân hàng. Bạn có thể ở lại xem
+              nhưng không thể chơi tiếp trong ván này.
+            </p>
+            <footer>
+              <button className="secondary" onClick={() => setView(null)}>
+                Chơi tiếp
+              </button>
+              <button
+                className="confirm-loss"
+                onClick={() => {
+                  setView(null);
+                  send("surrender");
+                }}
+              >
+                Xác nhận đầu hàng
+              </button>
+            </footer>
+          </div>
+        ) : view === "auction" && g.auction ? (
           <Auction
             key={g.auction.index}
             {...{ g, me, send, tiles, theme, secs }}

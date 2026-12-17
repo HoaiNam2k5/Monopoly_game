@@ -29,6 +29,7 @@ export type Player = {
   jail: number | null;
   freeCards?: number;
   rank: number | null;
+  surrendered?: boolean;
 };
 export type Property = { owner: string; level: number; mortgaged: boolean };
 export type Offer = { to: string; give?: number; take?: number; cash: number };
@@ -127,6 +128,7 @@ export type Action =
   | "color"
   | "piece"
   | "start"
+  | "surrender"
   | "leave"
   | "reset";
 export type Command = {

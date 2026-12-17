@@ -352,9 +352,12 @@ try {
   );
   await button("Cài đặt").click();
   await page.getByLabel("Giảm chuyển động").uncheck();
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await page.locator("[data-loaded=dalat]").waitFor();
   await button("Cài đặt").click();
+  assert.equal(await page.getByLabel("Giảm chuyển động").isChecked(), false);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   assert.equal(
     await page.getByLabel("Nhạc nền", { exact: true }).inputValue(),
     "17",

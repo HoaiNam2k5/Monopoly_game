@@ -701,3 +701,37 @@ test("Không phải đợi các bot đấu với nhau khi người cuối cùng 
   assert.equal(g.phase, "finished");
   assert.deepEqual([b.rank, a.rank, c.rank, p.rank], [1, 2, 3, 4]);
 });
+
+test("Đầu hàng ngoài lượt trả đất, giữ lượt hiện tại và không được đầu hàng hai lần", () => {
+  const g = game(),
+    [a, b, c, d] = g.players;
+  own(g, 1, b.id, 2);
+  const deadline = g.deadline;
+  cmd(g, "surrender", undefined, b.id);
+  assert.equal(b.surrendered, true);
+  assert.equal(b.rank, 4);
+  assert.equal(b.cash, 0);
+  assert.equal(g.properties[1], undefined);
+  assert.equal(g.turn, a.id);
+  assert.equal(g.deadline, deadline);
+  assert.throws(() => cmd(g, "surrender", undefined, b.id));
+  g.doubles = 1;
+  cmd(g, "surrender");
+  assert.equal(g.turn, c.id);
+  assert.equal(g.doubles, 0);
+  cmd(g, "surrender");
+  assert.equal(g.phase, "finished");
+  assert.equal(d.rank, 1);
+  assert.throws(() => cmd(g, "surrender"));
+});
+test("Đầu hàng khi dẫn đấu giá hủy giá thầu", () => {
+  const g = game(),
+    [a, b] = g.players;
+  dice(g, 1, 2);
+  cmd(g, "skip");
+  act(g, b.id, { action: "bid", amount: 55, id: "bid", version: g.version }, 2);
+  act(g, b.id, { action: "surrender", id: "quit", version: g.version }, 3);
+  assert.equal(g.auction?.leader, null);
+  assert.equal(g.auction?.bid, 0);
+  assert.equal(g.turn, a.id);
+});

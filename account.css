@@ -322,15 +322,16 @@
     padding-block: 10px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .login-portrait img,
-  .portrait-arm,
-  .portrait-finger {
-    transition: none;
-  }
-  .account:has(input[name="username"]:focus) .login-portrait img {
-    transform: none;
-  }
+:where(html[data-motion="reduce"]) .login-portrait img,
+:where(html[data-motion="reduce"]) .portrait-arm,
+:where(html[data-motion="reduce"]) .portrait-finger {
+  transition: none;
+}
+:where(html[data-motion="reduce"])
+  .account:has(input[name="username"]:focus)
+  .login-portrait
+  img {
+  transform: none;
 }
 
 .account input::-ms-reveal {

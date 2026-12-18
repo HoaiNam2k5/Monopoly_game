@@ -22,13 +22,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import {
-  boardShapes,
-  canStart,
-  type Player,
-  type State,
-  type Action,
-} from "./shared";
+import { canStart, type Player, type State, type Action } from "./shared";
 import { avatar, colors, names } from "./ui";
 import { vnd } from "./currency";
 import { PreviewGuard } from "./Wardrobe";
@@ -39,7 +33,6 @@ const RoomCast = lazy(() => import("./RoomCast"));
 type Props = {
   g: State;
   player: Player;
-  worldName: string;
   disabled: boolean;
   send: (action: Action, index?: number) => void;
   copy: () => void;
@@ -150,7 +143,6 @@ function Nameplate({
 export function RoomStage({
   g,
   player,
-  worldName,
   disabled,
   send,
   copy,
@@ -231,7 +223,7 @@ export function RoomStage({
         <div className="show-info">
           <span className="room-map">
             <MapPin aria-hidden />
-            {worldName} · {boardShapes[g.shape ?? "diamond"]}
+            Bàn chữ nhật · Bản đồ ngẫu nhiên
           </span>
           <span>
             <Coins aria-hidden />

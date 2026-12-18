@@ -82,7 +82,7 @@ export function QuickMatch({
         <div className="lineup-heading">
           <div className="opening-map">
             <Dices aria-hidden />
-            {worlds.find((w) => w.id === g.world)?.name}
+            Bàn chữ nhật · Bản đồ ngẫu nhiên
           </div>
           <h1>
             Đang tìm đối thủ <em>{team.length}/4</em>

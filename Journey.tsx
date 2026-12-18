@@ -23,17 +23,14 @@ export function SceneFlight({ scene }: { scene: string }) {
   const [hold, setHold] = useState(false);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
-    if (scene !== "hero" && scene !== "rooms") return;
-    // Cover a cold model or map load, but never block the fallback view.
+    if (scene !== "hero") return;
+    // Cover a cold model load, but never block the fallback view.
     const started = performance.now();
     let timer: number;
     function check() {
-      const waiting =
-        scene === "hero"
-          ? !document.querySelector('.journey-preview[data-loaded="true"]')
-          : Array.from(
-              document.querySelectorAll<HTMLImageElement>(".map-choice img"),
-            ).some((img) => !img.complete);
+      const waiting = !document.querySelector(
+        '.journey-preview[data-loaded="true"]',
+      );
       if (!waiting || performance.now() - started >= 1600) {
         setHold(false);
         return;

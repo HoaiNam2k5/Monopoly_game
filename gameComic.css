@@ -158,33 +158,6 @@
   margin: -44px auto 20px;
   position: relative;
 }
-.champion-face {
-  position: relative;
-  margin: auto;
-  width: 110px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 3px solid var(--ink);
-  background: repeating-conic-gradient(
-    #fff3ac 0 12deg,
-    var(--lemon) 12deg 24deg
-  );
-  box-shadow:
-    0 4px var(--ink),
-    0 0 0 6px var(--paper);
-}
-.champion-face .figurine {
-  width: 100%;
-}
-.champion-face svg {
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  fill: var(--lemon);
-  left: -9px;
-  top: -21px;
-  transform: rotate(-26deg);
-}
 .champion h1 {
   margin: 12px 0 5px;
   font-size: clamp(28px, 5vw, 42px);

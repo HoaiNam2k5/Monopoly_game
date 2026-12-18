@@ -195,3 +195,9 @@ Hoàn tất bàn chữ nhật cho 4 cảnh, giữ 4 kiểu cũ, kiểm tra xoay 
 ## Sân khấu phòng chờ và nhịp chơi
 Phạm vi đọc, ghi và Git chỉ D:/Monopoly_game. Không kho liên quan. Dựng sân khấu 3D mở rèm khi có người vào, thay ảnh trong tủ đồ bằng mẫu 3D, chỉnh nhịp bước và chuyển cảnh theo tải. Kiểm tra phòng 1–4 người, thêm bot, trang phục, ảnh ghép, màn dọc ngang, 2D, vào ván, kết nối lại, kiểm thử và build.
 Đã hoàn thành sân khấu và tủ đồ, đồng bộ bước 260 ms, camera và bot. Đạt 54/54 kiểm thử, build, test:browser, test:quick, test:3d. Đã xem ảnh mở rèm, người mới, phòng đầy, tủ đồ và màn dọc ngang trên Edge mô phỏng. Chưa phát hành.
+## Bàn chữ nhật và bản đồ ngẫu nhiên
+Chỉ đọc, ghi và chạy Git tại D:/Monopoly_game, không kho liên quan. Bỏ chọn kiểu bàn và bản đồ, bốc cảnh trên máy chủ khi bắt đầu ván, tránh lặp khi chơi lại. Kiểm tra phòng thường, bot, ghép nhanh, kết nối lại và hiển thị trên web.
+Đã bỏ tùy chọn kiểu bàn và chọn bản đồ ở sảnh, máy chủ bốc cảnh cho mọi ván mới trên bàn chữ nhật, tránh lặp khi chơi lại. Giữ ván cũ đang chạy. Đạt build, 54/54, test:quick, test:browser bốn phiên, kiểm tra thêm bốn ván liên tiếp với bot và ba kích thước màn hình. Chưa phát hành.
+## Bục trao giải 3D
+Kho duy nhất cho đọc, ghi và Git là D:/Monopoly_game, không kho liên quan. Giữ thay đổi bàn chữ nhật. Dựng bục theo thứ hạng có sẵn, giữ danh sách đầy đủ và nút chơi lại. Kiểm tra 2–4 người, 2D, 3D, màn dọc ngang.
+Đã dựng bục vàng bạc đồng 3D, giữ tên, trang phục, bảng tài sản, chơi lại và bản 2D. Đạt build, 54/54, test:browser 4 phiên, Prettier, kiểm tra hình ảnh 2–4 người với Edge mô phỏng 1440, 390, 320 và 780 ngang. Chưa phát hành.

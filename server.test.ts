@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { io, type Socket } from "socket.io-client";
 import { createGameServer } from "./server.ts";
-import { faceEncodedLength, openingMs } from "./shared.ts";
+import { faceEncodedLength, openingMs, worlds } from "./shared.ts";
 import { config } from "./data.ts";
 import type { State, Reply, Action, Game } from "./shared.ts";
 import { randomUUID } from "node:crypto";
@@ -242,7 +242,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       assert.equal(r.error, undefined);
       return r.state!;
     };
-    assert.equal(host.state.world, "space");
+    assert.equal(host.state.world, undefined);
     await change(host, "addBot");
     const guest = await enter(
       "Khách bot",
@@ -252,10 +252,10 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       "dragon",
       "circle",
     );
-    assert.equal(guest.state.shape, "octagon");
-    assert.equal(guest.state.world, "space");
+    assert.equal(guest.state.shape, "rectangle");
+    assert.equal(guest.state.world, undefined);
     await until(() => host.state.version === guest.state.version);
-    for (const action of ["world", "addBot", "removeBot"] as const)
+    for (const action of ["addBot", "removeBot"] as const)
       assert.match(
         (await request(guest, action, undefined, guest.state.version, 1))
           .error!,
@@ -282,6 +282,8 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     await change(guest, "removeBot", 2);
     await change(guest, "ready");
     const start = await change(guest, "start");
+    assert.ok(worlds.some((w) => w.id === start.world));
+    assert.equal(start.shape, "rectangle");
     assert.equal(start.players.filter((p) => p.bot).length, 1);
     assert.equal(start.phase, "roll");
     assert.equal(start.openingEndsAt, now + openingMs);
@@ -295,13 +297,13 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     server = createGameServer(file, () => now);
     await listen();
     const back = await enter(guest.name, code, guest.token);
-    assert.equal(back.state.shape, "octagon");
-    assert.equal(back.state.world, "space");
+    assert.equal(back.state.shape, "rectangle");
+    assert.equal(back.state.world, start.world);
     assert.ok(back.state.players.find((p) => p.bot)?.online);
     assert.ok(
       (await request(back, "world", undefined, back.state.version, 1)).error,
     );
-    assert.equal(back.state.world, "space");
+    assert.equal(back.state.world, start.world);
     // Advance a human timeout if necessary, then give the bot time to act.
     for (let i = 0; i < 10 && back.state.turn === back.me; i++) {
       const version = back.state.version;
@@ -408,6 +410,9 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       state = await run(host, "ready", state.version);
       state = await run(guest, "ready", state.version);
       state = await run(host, "start", state.version);
+      assert.notEqual(state.world, result.world);
+      assert.ok(worlds.some((w) => w.id === state.world));
+      assert.equal(state.shape, "rectangle");
       now = state.endsAt!;
       server.tick(state.code);
       await until(
@@ -753,6 +758,8 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       await run(late, "leave", late.state.version);
       server.tick(code);
       await until(() => a.state.phase === "roll");
+      assert.equal(a.state.shape, "rectangle");
+      assert.ok(worlds.some((w) => w.id === a.state.world));
       assert.equal(a.state.openingEndsAt, now + openingMs);
       assert.equal(a.state.players.filter((p) => p.bot).length, 3);
       assert.equal(new Set(a.state.players.map((p) => p.piece)).size, 4);
@@ -771,6 +778,8 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       for (const c of clients) assert.equal(c.error, undefined);
       await until(() => clients.every((c) => c.state.phase === "roll"));
       const g = clients[0].state;
+      assert.equal(g.shape, "rectangle");
+      assert.ok(worlds.some((w) => w.id === g.world));
       assert.ok(
         clients.every(
           (c) =>

@@ -1,3 +1,4 @@
+import { worlds } from "./shared";
 import { tiles } from "./data";
 import { chromium } from "playwright";
 import { mock } from "node:test";
@@ -242,24 +243,12 @@ try {
         await p.getByText("Tỉ lệ thắng").waitFor();
         await p.getByLabel("Đóng bảng xếp hạng").click();
         await p.getByLabel("Thời gian ván").selectOption("30");
-        await p.getByRole("button", { name: "Hội An Đèn Lồng" }).click();
-        await p.locator('[data-sky="hoian"] video').waitFor();
-        assert.equal(
-          await p.locator(".shape-choice [aria-pressed=true]").textContent(),
-          "Chữ nhật",
-        );
-        await p.getByRole("button", { name: "Bát giác" }).click();
         await p
-          .locator(".map-choice img")
-          .evaluateAll((imgs) =>
-            Promise.all(imgs.map((img) => (img as HTMLImageElement).decode())),
-          );
-        assert.equal(
-          await p.locator('.map-choice img[src$="-octagon.jpg"]').count(),
-          4,
-        );
-      } else
-        assert.equal(await p.locator(".map-choice,.shape-choice").count(), 0);
+          .locator(".random-board")
+          .filter({ hasText: "Bản đồ ngẫu nhiên" })
+          .waitFor();
+      }
+      assert.equal(await p.locator(".map-choice,.shape-choice").count(), 0);
       await p.getByText(i ? "Vào phòng" : "Tạo phòng", { exact: true }).click();
       await p.locator(".lobby").waitFor();
       if (i === 3)
@@ -409,7 +398,7 @@ try {
       }
       await p
         .locator(".room-map")
-        .filter({ hasText: /Hội An.*Bát giác/i })
+        .filter({ hasText: /Bàn chữ nhật.*ngẫu nhiên/i })
         .waitFor();
       await lobby.getByText("Phòng chờ · " + (i + 1) + "/4").waitFor();
       const startButton = lobby.getByRole("button", {
@@ -470,12 +459,25 @@ try {
       );
     await host.getByText("Bắt đầu", { exact: true }).click();
     const opening = ".match-opening";
+    await host.locator(opening).waitFor();
+    const chosenId = await host
+      .locator("[data-shape]")
+      .getAttribute("data-theme");
+    const chosen = worlds.find((w) => w.id === chosenId);
+    assert.ok(chosen);
     await Promise.all(
       pages.map(async (p) => {
         await p.locator(opening).waitFor();
         assert.equal(await p.locator(".opening-lineup li").count(), 4);
         assert.equal(await p.locator(".arena-play[inert]").count(), 1);
-        assert.match(await p.locator(".opening-map").innerText(), /Hội An/i);
+        assert.equal(
+          await p.locator("[data-shape]").getAttribute("data-theme"),
+          chosen.id,
+        );
+        assert.equal(
+          await p.locator(".opening-map").textContent(),
+          chosen.name,
+        );
       }),
     );
     await pages[1].getByRole("button", { name: "Bỏ qua", exact: true }).click();
@@ -493,23 +495,33 @@ try {
     await host.screenshot({ path: "test-results/intro-pan.png" });
     await host.locator(opening).waitFor({ state: "detached" });
     assert.equal(await host.locator(".arena-play[inert]").count(), 0);
-    await host.locator("[data-loaded=hoian] canvas").waitFor();
-    const aligned = () =>
-      host.locator(".table-stage canvas").evaluate((canvas) => {
-        const stage = canvas.closest(".table-stage")!;
-        return (
-          Math.abs(canvas.clientWidth - stage.clientWidth) <= 1 &&
-          Math.abs(canvas.clientHeight - stage.clientHeight) <= 1 &&
-          !stage.querySelector(".plot-label[style*='transform:']")
-        );
-      });
-    assert.ok(
-      await aligned(),
-      "Camera and labels must reset after the opening",
-    );
+    await host.locator(`[data-loaded=${chosen.id}] canvas`).waitFor();
+    // The rectangular board reserves 16% on each side for the two pairs of pilots.
+    const waitForAlignment = () =>
+      host.waitForFunction(
+        () => {
+          const stage = document.querySelector(".table-stage")!;
+          const camera = stage.querySelector(".board-camera")!;
+          const canvas = stage.querySelector("canvas")!;
+          const box = stage.getBoundingClientRect(),
+            surface = canvas.getBoundingClientRect();
+          return (
+            Math.abs(surface.width - box.width * 1.32) < 2 &&
+            Math.abs(surface.height - box.height) < 2 &&
+            Math.abs(
+              surface.left + surface.width / 2 - box.left - box.width / 2,
+            ) < 2 &&
+            new DOMMatrix(getComputedStyle(camera).transform).isIdentity &&
+            stage.querySelectorAll(".street-card").length === 40
+          );
+        },
+        undefined,
+        { timeout: 6000 },
+      );
+    await waitForAlignment();
     for (const [i, p] of pages.entries()) {
       assert.equal(await p.locator(".world-picker").count(), 0);
-      await p.locator('[data-theme="hoian"]').waitFor();
+      await p.locator(`[data-theme="${chosen.id}"]`).waitFor();
       assert.equal(await p.locator(".arena-bar").count(), 0);
       await p.getByRole("button", { name: "Mở menu ván chơi" }).click();
       await p.locator(".arena-menu [role=timer]").waitFor();
@@ -549,10 +561,10 @@ try {
       }
       assert.equal(await p.locator(".arena-menu[open]").count(), 0);
       assert.equal(await p.locator(".land-rush").count(), 0);
-      await p.locator(i ? ".bp-board" : "[data-loaded=hoian]").waitFor();
+      await p.locator(i ? ".bp-board" : `[data-loaded=${chosen.id}]`).waitFor();
       assert.equal(
         await p.locator("[data-shape]").getAttribute("data-shape"),
-        "octagon",
+        "rectangle",
       );
       if (!i) {
         await p.locator("canvas").waitFor();
@@ -651,17 +663,19 @@ try {
           });
         assert.deepEqual(alpha, [0, 255, 0]);
       } else {
-        await p.locator(".table-stage[data-loaded=hoian] canvas").waitFor();
+        await p
+          .locator(`.table-stage[data-loaded=${chosen.id}] canvas`)
+          .waitFor();
       }
       if (i) assert.equal(await p.locator(".tokens .pawn-face").count(), 1);
       assert.notEqual(
         await p
           .locator(".bp-player.bp-active")
-          .evaluate((el) => getComputedStyle(el).backgroundColor),
+          .evaluate((el) => getComputedStyle(el).outlineStyle),
         await p
           .locator(".bp-player:not(.bp-active)")
           .first()
-          .evaluate((el) => getComputedStyle(el).backgroundColor),
+          .evaluate((el) => getComputedStyle(el).outlineStyle),
       );
       await p.screenshot({
         path: "test-results/board" + i + ".png",
@@ -700,7 +714,7 @@ try {
     await host.locator(".bp-board").waitFor();
     await options.getByRole("button", { name: "Bàn 3D" }).click();
     await options.getByRole("button", { name: "Đóng cài đặt" }).click();
-    await host.locator("[data-loaded=hoian]").waitFor();
+    await host.locator(`[data-loaded=${chosen.id}]`).waitFor();
     // This fixture forces the final bankruptcies without shortening production games.
     const current = () =>
       Promise.any(
@@ -755,7 +769,7 @@ try {
       "matrix(1, 0, 0, 1, 0, 0)",
     );
     await firstTurn.reload();
-    await firstTurn.locator(".bp-board, [data-loaded=hoian]").waitFor();
+    await firstTurn.locator(`.bp-board, [data-loaded=${chosen.id}]`).waitFor();
     assert.equal(await firstTurn.locator(opening).count(), 0);
     await firstTurn
       .getByRole("button", { name: "Bỏ qua", exact: true })
@@ -829,6 +843,19 @@ try {
         ),
       );
     }
+    await host.locator('.podium[data-render="3d"] canvas').waitFor();
+    for (const page of pages) {
+      const names = await page
+        .locator(".bp-results article b")
+        .evaluateAll((nodes) =>
+          nodes.slice(0, 3).map((el) => el.firstChild?.textContent),
+        );
+      assert.deepEqual(
+        await page.locator(".award-place strong").allTextContents(),
+        names,
+      );
+    }
+    await pages[3].locator(".award-flat").nth(2).waitFor();
     await host.screenshot({ path: "test-results/results.png", fullPage: true });
     await pages[3].screenshot({
       path: "test-results/results-mobile.png",
@@ -843,15 +870,23 @@ try {
     }
     await host.getByText("Bắt đầu", { exact: true }).click();
     await host.locator(opening).waitFor();
+    const replay = await host
+      .locator("[data-shape]")
+      .getAttribute("data-theme");
+    assert.ok(worlds.some((w) => w.id === replay));
+    assert.notEqual(replay, chosen.id);
     await host.locator(".opening-skip").click();
-    await host.locator("[data-loaded=hoian]").waitFor();
-    assert.ok(await aligned(), "Skipping must restore the normal board size");
+    await host.locator(`[data-loaded=${replay}]`).waitFor();
+    await waitForAlignment();
     await Promise.all(pages.slice(1).map((p) => p.close()));
     await host.getByTitle("Mất kết nối").nth(2).waitFor();
     now += 121000;
     await host.getByText("Về phòng chờ để chơi lại").click();
     await host.getByText("Phòng chờ · 1/4").waitFor();
-    await host.locator(".room-map").filter({ hasText: "Bát giác" }).waitFor();
+    await host
+      .locator(".room-map")
+      .filter({ hasText: "Bản đồ ngẫu nhiên" })
+      .waitFor();
     await host.setViewportSize({ width: 375, height: 812 });
     await host.getByRole("button", { name: "Thêm bot" }).click();
     await host.getByRole("button", { name: "Gỡ Bot Báo" }).waitFor();
@@ -908,6 +943,8 @@ try {
     await host.getByRole("button", { name: "Xác nhận đầu hàng" }).click();
     await host.locator(".bp-results").waitFor();
     assert.match(await host.locator(".champion h1").innerText(), /Bot Báo/);
+    await host.locator('.podium[data-render="3d"] canvas').waitFor();
+    assert.equal(await host.locator(".award-place").count(), 2);
     assert.match(
       await host
         .locator('.bp-results article[aria-current="true"]')

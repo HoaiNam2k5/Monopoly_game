@@ -1,3 +1,4 @@
+import { Podium } from "./Podium";
 import "./arena.css";
 import { VehicleIcon } from "./VehicleIcon";
 import { stepMs } from "./useBoardMotion";
@@ -186,10 +187,10 @@ function PlayerPanel({
   );
 }
 
-function Results({ g, me, send }: Props) {
+function Results({ g, me, send, three }: Props & { three: boolean }) {
   const order = [...g.players].sort((a, b) => (a.rank ?? 1) - (b.rank ?? 1));
   return (
-    <section className="bp-results">
+    <section className="bp-results awards">
       {Array.from({ length: 45 }, (_, i) => (
         <i
           key={i}
@@ -201,10 +202,7 @@ function Results({ g, me, send }: Props) {
         />
       ))}
       <header className="champion" style={tint(order[0])}>
-        <div className="champion-face">
-          <Crown aria-hidden="true" />
-          {avatar(order[0])}
-        </div>
+        <Crown aria-hidden="true" size={38} fill="#ffe249" />
         <h1>{order[0].name} thắng!</h1>
         <p>
           {g.timedOut
@@ -212,36 +210,39 @@ function Results({ g, me, send }: Props) {
             : "Tiền đầy ví, bạn còn mấy đứa?"}
         </p>
       </header>
-      <div className="rank-heading">
-        <span>
-          <Trophy size={17} aria-hidden="true" /> Thứ hạng
-        </span>{" "}
-        Tổng tài sản
+      <Podium order={order} three={three} />
+      <div className="award-sheet">
+        <div className="rank-heading">
+          <span>
+            <Trophy size={17} aria-hidden="true" /> Thứ hạng
+          </span>{" "}
+          Tổng tài sản
+        </div>
+        {order.map((p, i) => (
+          <article
+            key={p.id}
+            style={tint(p)}
+            aria-current={p.id === me ? "true" : undefined}
+          >
+            <span className="rank-number">#{i + 1}</span>
+            {avatar(p)}
+            <b>
+              {p.name}
+              {p.id === me && <small> (bạn)</small>}
+              {p.surrendered && <small> · Đầu hàng</small>}
+            </b>
+            <strong>{money(worth(g, p.id))}</strong>
+          </article>
+        ))}
+        {g.host === me ? (
+          <button onClick={() => send("reset")}>
+            <RotateCcw aria-hidden="true" size={20} />
+            Về phòng chờ để chơi lại
+          </button>
+        ) : (
+          <p>Chờ chủ phòng mở lại phòng chờ…</p>
+        )}
       </div>
-      {order.map((p, i) => (
-        <article
-          key={p.id}
-          style={tint(p)}
-          aria-current={p.id === me ? "true" : undefined}
-        >
-          <span className="rank-number">#{i + 1}</span>
-          {avatar(p)}
-          <b>
-            {p.name}
-            {p.id === me && <small> (bạn)</small>}
-            {p.surrendered && <small> · Đầu hàng</small>}
-          </b>
-          <strong>{money(worth(g, p.id))}</strong>
-        </article>
-      ))}
-      {g.host === me ? (
-        <button onClick={() => send("reset")}>
-          <RotateCcw aria-hidden="true" size={20} />
-          Về phòng chờ để chơi lại
-        </button>
-      ) : (
-        <p>Chờ chủ phòng mở lại phòng chờ…</p>
-      )}
     </section>
   );
 }
@@ -464,7 +465,8 @@ export default function Board(props: Props) {
         current === "trade" || current === "jail" ? null : current,
       );
   }, [negotiating, g.turn, g.phase]);
-  if (g.phase === "finished") return <Results {...props} />;
+  if (g.phase === "finished")
+    return <Results {...props} three={display.mode && !display.failure} />;
   const active = g.players.find((p) => p.id === g.turn)!;
   const mine = g.turn === me;
   const canSurrender = !props.demo && legal(g, me, "surrender");

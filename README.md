@@ -6,7 +6,7 @@ Game tiếng Việt cho 1–4 người có tài khoản. Chủ phòng có thể 
 
 ## Ghép nhanh
 
-Sau khi đăng nhập, chọn nhân vật rồi bấm **Vào sảnh**. Chọn **Ghép nhanh** để tìm trận trên bản đồ và kiểu bàn ngẫu nhiên. Máy chủ đếm 10 giây từ người đầu tiên. Tủ đồ ở sảnh cho phép chọn Nam hoặc Nữ, 8 skin kể cả mẫu gốc, 8 trang phục, 8 kiểu xúc xắc, 5 lựa chọn nhà và 4 phương tiện. Game nhớ bộ đồ theo tài khoản. Mọi người có thể dùng trùng skin và phân biệt nhau bằng màu ghế. Đủ 4 người thì vào trận ngay. Hết thời gian, bot lấp các ghế còn trống. **Hủy tìm** hoặc ngắt kết nối khi đang tìm sẽ trả ghế ngay. Khi trận đã bắt đầu, tải lại trang để trở về ghế như phòng thường.
+Sau khi đăng nhập, chọn nhân vật rồi bấm **Vào sảnh**. Chọn **Ghép nhanh** để tìm trận trên bàn chữ nhật với bản đồ ngẫu nhiên. Máy chủ đếm 10 giây từ người đầu tiên. Tủ đồ ở sảnh cho phép chọn Nam hoặc Nữ, 8 skin kể cả mẫu gốc, 8 trang phục, 8 kiểu xúc xắc, 5 lựa chọn nhà và 4 phương tiện. Game nhớ bộ đồ theo tài khoản. Mọi người có thể dùng trùng skin và phân biệt nhau bằng màu ghế. Đủ 4 người thì vào trận ngay. Hết thời gian, bot lấp các ghế còn trống. **Hủy tìm** hoặc ngắt kết nối khi đang tìm sẽ trả ghế ngay. Khi trận đã bắt đầu, tải lại trang để trở về ghế như phòng thường.
 
 Chạy `npm run build` rồi `npm run test:quick` để thử ghép trên trình duyệt với máy chủ và tài khoản tạm.
 
@@ -24,13 +24,13 @@ Chạy `blender -b --factory-startup --python-exit-code 1 --python blender/tile_
 
 ## Bàn 3D và Blender
 
-Chọn một bản đồ trong màn hình tạo phòng rồi thêm bot nếu muốn thử bàn một mình.
+Tạo phòng rồi thêm bot nếu muốn chơi một mình.
 
-Khi tạo phòng, chủ phòng chọn bản đồ và kiểu bàn (hình chữ nhật mặc định, hình thoi, hình vuông, hình tròn hoặc bát giác). Cả phòng dùng chung bố cục 40 ô trong cả 2D và 3D. Kéo ngang trên sân để xoay, nhấp một ô để xem chi tiết. Hướng xoay chỉ áp dụng cho máy của bạn. Trong **Cài đặt**, chọn **Góc mặc định** để đặt lại hướng.
+Mọi ván mới dùng bàn chữ nhật. Máy chủ chọn ngẫu nhiên một trong bốn bản đồ khi bắt đầu ván. Cả phòng dùng chung bố cục 40 ô trong cả 2D và 3D. Kéo ngang trên sân để xoay, nhấp một ô để xem chi tiết. Hướng xoay chỉ áp dụng cho máy của bạn. Trong **Cài đặt**, chọn **Góc mặc định** để đặt lại hướng.
 
 Camera phối cảnh mặc định nghiêng 47° tính từ phương thẳng đứng. Kéo **Góc nhìn** từ 34° đến 52° trong **Cài đặt 3D**. Nhấn **Góc mặc định** để trở về 47°.
 
-**Cài đặt 3D** cho phép chỉnh độ nghiêng, đặt lại camera, chất lượng và hiệu ứng môi trường. Chuyển về **Bàn 2D** khi máy yếu. Ảnh trong [bộ chọn cảnh](public/preview) là ảnh chụp trên web. Bàn 3D tải mô hình GLB khi cần.
+**Cài đặt 3D** cho phép chỉnh độ nghiêng, đặt lại camera, chất lượng và hiệu ứng môi trường. Chuyển về **Bàn 2D** khi máy yếu. Bàn 3D tải mô hình GLB khi cần.
 
 Trong Blender chọn **File → Open** và mở [Dalat.blend](blender/Dalat.blend). Nhấn NumPad 0 để xem qua camera và chọn Material Preview để xem màu. Đây là cảnh bố trí mẫu. Nhãn tương tác, chuyển động theo lượt, hiệu ứng môi trường và bảng điều khiển chạy trên web.
 
@@ -85,10 +85,11 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 - Một máy dùng 2–4 hồ sơ trình duyệt độc lập. Nhiều cửa sổ ẩn danh có thể dùng chung dữ liệu. Tab kết nối sau với cùng mã phiên sẽ lấy quyền điều khiển từ tab cũ.
 - Bốn thiết bị cùng mạng tin cậy dùng bản build và npm start. Xem IPv4 của máy chủ bằng ipconfig. Ví dụ nếu địa chỉ là 192.168.1.20 thì cả chủ phòng cũng mở http://192.168.1.20:3000 để liên kết mời dùng đúng địa chỉ. Cổng TCP 3000 phải truy cập được trong LAN. Không chuyển tiếp cổng ra Internet.
-- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn nhân vật và vào sảnh để tạo phòng, vào bằng mã hoặc ghép nhanh. Nếu tải lại khi đang trong phòng, game tự khôi phục ghế. Tạo phòng rồi gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Bạn có thể đổi màu ghế trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Bản đồ do chủ phòng chọn lúc tạo phòng và giữ nguyên khi chơi lại. Cả phòng dùng chung cảnh. Mỗi người tự chọn nhạc trên thiết bị của mình.
+- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn nhân vật và vào sảnh để tạo phòng, vào bằng mã hoặc ghép nhanh. Nếu tải lại khi đang trong phòng, game tự khôi phục ghế. Tạo phòng rồi gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Bạn có thể đổi màu ghế trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Khi chơi lại trong cùng phòng, máy chủ chọn ngẫu nhiên trong ba bản đồ còn lại. Cả phòng dùng chung cảnh. Mỗi người tự chọn nhạc trên thiết bị của mình.
 - Sảnh và bốn bản đồ tự phát năm bản nhạc vui nhộn riêng. Nếu trình duyệt chặn, nhạc bắt đầu sau lần tương tác đầu tiên. Có thể chọn nhạc cá nhân trong **Chọn nhạc nền**. Tệp được lưu trong hồ sơ trình duyệt trên thiết bị. Chọn **Nhạc dễ thương** để quay lại nhạc mặc định.
-- Phòng mới mặc định dùng bàn chữ nhật. Mỗi ô hiển thị số thứ tự, tên và giá hoặc quy tắc. Bấm ô để xem chi tiết. Kéo ngang để xoay, lăn chuột hoặc chụm hai ngón để thu phóng từ 100% đến 350%. Khi phóng to, kéo để di chuyển và giữ Shift khi kéo để xoay. Dùng nút đặt lại để về góc ban đầu.
-- Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn. Sau kết quả, chủ phòng mở lại phòng chờ, cả nhóm sẵn sàng lại.
+- Bàn chơi có hình chữ nhật. Mỗi ô hiển thị số thứ tự, tên và giá hoặc quy tắc. Bấm ô để xem chi tiết. Kéo ngang để xoay, lăn chuột hoặc chụm hai ngón để thu phóng từ 100% đến 350%. Khi phóng to, kéo để di chuyển và giữ Shift khi kéo để xoay. Dùng nút đặt lại để về góc ban đầu.
+- Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn.
+- Khi kết thúc ván, ba người dẫn đầu đứng trên bục vàng, bạc và đồng. Ván hai người chỉ hiện bục vàng và bạc. Bảng kết quả ghi đủ thứ hạng và tổng tài sản của từng người. Chủ phòng có thể mở lại phòng chờ để chơi tiếp.
 
 - Trong phòng chờ, rèm mở khi nhân vật đã tải. Người đến sau có màn ra mắt riêng. Chọn **Mời bạn** để chép liên kết hoặc **Thêm bot** nếu bạn là chủ phòng.
 - Tủ đồ tạo ảnh thu nhỏ từ mô hình 3D. Kéo nhân vật ở khung lớn để xem từ các góc khác nhau. Chế độ 2D dùng hình nhẹ hơn.

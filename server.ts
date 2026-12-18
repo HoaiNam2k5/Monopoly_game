@@ -39,7 +39,11 @@ const newCode = () =>
   Array.from({ length: 6 }, () => codeChars[randomInt(codeChars.length)]).join(
     "",
   );
-const snapshot = ({ decks, ...state }: Game): State => state;
+const snapshot = ({ decks, ...state }: Game): State => {
+  // A reopened lobby retains the previous map only for the next draw.
+  if (state.phase === "lobby") delete state.world;
+  return state;
+};
 class InvalidSession extends Error {}
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -47,7 +51,6 @@ function check(condition: unknown, message: string): asserts condition {
 function lobby(code: string, host = "", version = 0): Game {
   return {
     code,
-    world: worlds[0].id,
     shape: "rectangle",
     host,
     version,
@@ -115,6 +118,9 @@ function addBot(g: Game) {
 function begin(g: Game, now: number) {
   if (g.matchUntil !== undefined) while (g.players.length < 4) addBot(g);
   // Reserve the opening for every client before starting the clocks.
+  const pool = worlds.filter((w) => w.id !== g.world);
+  g.world = pool[randomInt(pool.length)].id;
+  g.shape = "rectangle";
   start(g, now + openingMs);
   g.openingEndsAt = now + openingMs;
 }
@@ -144,7 +150,7 @@ function appearance(piece: number, look: Look): Appearance {
 function command(room: Room, p: Player, c: Command, now: number) {
   const g = room.game;
   if (c.action === "world")
-    throw new Error("Chỉ chủ phòng chọn bản đồ khi tạo phòng.");
+    throw new Error("Máy chủ chọn bản đồ ngẫu nhiên khi bắt đầu ván.");
   if (g.phase === "finished") {
     check(
       c.action === "reset" && g.host === p.id,
@@ -156,7 +162,6 @@ function command(room: Room, p: Player, c: Command, now: number) {
     room.game = {
       ...lobby(g.code, g.host, g.version),
       world: g.world,
-      shape: g.shape,
       capital: g.capital,
       minutes: g.minutes,
       players: g.players.map((x) => ({
@@ -587,8 +592,11 @@ export function createGameServer(
         skipPurchase(room.game, clock());
     }
     room.owners ??= {};
-    room.game.shape ??= "diamond";
-    room.game.world ??= worlds[0].id;
+    if (room.game.phase === "lobby") room.game.shape = "rectangle";
+    else {
+      room.game.shape ??= "diamond";
+      room.game.world ??= worlds[0].id;
+    }
     for (const p of room.game.players) {
       if (p.bot) continue;
       if (p.piece < 0) Object.assign(p, equipped(room.owners[p.id]));
@@ -741,14 +749,8 @@ export function createGameServer(
             key = newCode();
           } while (rooms.has(key));
           room = { game: lobby(key), keys: {}, owners: {} };
-          if (quick) {
-            const shapes = Object.keys(
-              boardShapes,
-            ) as (keyof typeof boardShapes)[];
-            room.game.matchUntil = clock() + quickMatchMs;
-            room.game.world = worlds[randomInt(worlds.length)].id;
-            room.game.shape = shapes[randomInt(shapes.length)];
-          }
+          if (quick) room.game.matchUntil = clock() + quickMatchMs;
+          // Validate legacy lobby fields without letting old clients choose the board.
           if (capital !== undefined) {
             check(stakes.includes(capital), "Vốn không hợp lệ.");
             room.game.capital = capital;
@@ -762,14 +764,12 @@ export function createGameServer(
               typeof shape === "string" && Object.hasOwn(boardShapes, shape),
               "Kiểu bàn không hợp lệ.",
             );
-            room.game.shape = shape as keyof typeof boardShapes;
           }
           if (world !== undefined) {
             check(
               worlds.some((w) => w.id === world),
               "Bản đồ không hợp lệ.",
             );
-            room.game.world = world;
           }
         }
         const g = room.game;

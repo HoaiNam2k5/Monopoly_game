@@ -22,7 +22,6 @@ import {
   LogIn,
   LogOut,
   UsersRound,
-  Check,
   X,
   ArrowLeft,
   Dices,
@@ -35,8 +34,7 @@ import "./comic.css";
 import "./world.css";
 import Board from "./Board";
 import { QuickMatch } from "./MatchOpening";
-import { tracks } from "./layout";
-import { boardShapes, type BoardShape, worlds } from "./shared";
+import { worlds } from "./shared";
 import rules from "./RULES.md?raw";
 import { FacePicker, faceUrl } from "./FacePicker";
 import { Account, accountApi } from "./Account";
@@ -136,8 +134,7 @@ function App() {
         token,
         expectedName: nick,
         quick,
-        ...(!code &&
-          !quick && { shape, capital, minutes, world: preferred.id }),
+        ...(!code && !quick && { capital, minutes }),
       },
       (err: Error, r: Reply) => {
         lock(false);
@@ -350,15 +347,7 @@ function App() {
   useEffect(() => {
     if (waiting) rememberLobby(g?.code);
   }, [waiting, g?.code]);
-  const [shape, setShape] = useState<BoardShape>("rectangle");
-  const [preferred, setWorld] = useState(
-    () => worlds.find((w) => w.id === localStorage.world) ?? worlds[0],
-  );
-  const currentShape = g ? (g.shape ?? "diamond") : shape;
-  const previewSuffix = currentShape === "diamond" ? "" : "-" + currentShape;
-  const world = g
-    ? (worlds.find((w) => w.id === g.world) ?? worlds[0])
-    : preferred;
+  const world = worlds.find((w) => w.id === g?.world) ?? worlds[0];
   async function copy() {
     try {
       await navigator.clipboard.writeText(location.href);
@@ -492,52 +481,10 @@ function App() {
               </small>
               {!joining && (
                 <>
-                  <fieldset className="map-choice">
-                    <legend>Chọn bản đồ</legend>
-                    {worlds.map((w) => (
-                      <button
-                        type="button"
-                        key={w.id}
-                        aria-pressed={preferred.id === w.id}
-                        onClick={() => {
-                          setWorld(w);
-                          localStorage.world = w.id;
-                        }}
-                      >
-                        <img
-                          src={
-                            assetBase +
-                            "/preview/" +
-                            w.id +
-                            previewSuffix +
-                            ".jpg"
-                          }
-                          alt=""
-                        />
-                        <span>{w.name}</span>
-                        {preferred.id === w.id && (
-                          <Check size={16} aria-hidden />
-                        )}
-                      </button>
-                    ))}
-                  </fieldset>
-                  <fieldset className="shape-choice">
-                    <legend>Kiểu bàn</legend>
-                    {(Object.keys(boardShapes) as BoardShape[]).map((id) => (
-                      <button
-                        type="button"
-                        key={id}
-                        aria-pressed={id === shape}
-                        onClick={() => setShape(id)}
-                      >
-                        <i
-                          aria-hidden
-                          style={{ clipPath: tracks[id].clipPath }}
-                        />
-                        {boardShapes[id]}
-                      </button>
-                    ))}
-                  </fieldset>
+                  <p className="random-board">
+                    <Dices size={18} aria-hidden /> Bàn chữ nhật · Bản đồ ngẫu
+                    nhiên
+                  </p>
                   <div className="club-options">
                     <div>
                       Vốn mỗi người
@@ -641,7 +588,6 @@ function App() {
         <RoomStage
           key={g.code}
           {...{ g, player, send, copy }}
-          worldName={world.name}
           disabled={busy || !online || replaced}
           tools={
             <>
@@ -709,11 +655,11 @@ function App() {
         </p>
         <p>
           Sau khi đăng nhập, chọn tướng và bấm Vào sảnh. Tạo phòng hoặc vào
-          phòng bằng mã hay liên kết mời. Chủ phòng chọn bản đồ lúc tạo phòng và
-          có thể thêm bot để chơi một mình. Dùng Tủ đồ ở sảnh hoặc phòng chờ để
-          đổi nhân vật và skin. Nhiều người có thể dùng chung skin. Khi vào
-          phòng, bấm Sẵn sàng. Khi có 2–4 người và tất cả đều sẵn sàng, chủ
-          phòng bấm Bắt đầu.
+          phòng bằng mã hay liên kết mời. Mỗi ván dùng bàn chữ nhật. Máy chủ bốc
+          bản đồ khi bắt đầu. Chủ phòng có thể thêm bot để chơi một mình. Dùng
+          Tủ đồ ở sảnh hoặc phòng chờ để đổi nhân vật và skin. Nhiều người có
+          thể dùng chung skin. Khi vào phòng, bấm Sẵn sàng. Khi có 2–4 người và
+          tất cả đều sẵn sàng, chủ phòng bấm Bắt đầu.
         </p>
         <p>
           Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay

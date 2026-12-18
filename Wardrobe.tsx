@@ -1,114 +1,330 @@
-import { useRef, useState } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
-import { avatar, names, diceStyles } from "./ui";
-import type { Player, Look } from "./shared";
+import {
+  Check,
+  RotateCcw,
+  X,
+  Shirt,
+  Dices,
+  House,
+  Sparkles,
+  MoveHorizontal,
+  Mars,
+  Venus,
+  Map,
+} from "lucide-react";
+import { avatar, names, diceStyles, colors } from "./ui";
+import { defaultLook, type Appearance, type Player } from "./shared";
 import "./closet.css";
-const base: Look = { gender: "default", outfit: 0, dice: 0, house: 0 };
-const genders = ["default", "male", "female"] as const;
+
+const Fitting = lazy(() => import("./Fitting"));
+const categories = [
+  ["piece", "Skin", Sparkles, names],
+  [
+    "outfit",
+    "Trang phục",
+    Shirt,
+    [
+      "Cơ bản",
+      "Hoàng gia",
+      "Thiên sứ",
+      "Pha lê",
+      "Thần rừng",
+      "Mặt trời",
+      "Tia chớp",
+      "Cánh bướm",
+    ],
+  ],
+  [
+    "dice",
+    "Xúc xắc",
+    Dices,
+    [
+      "Sứ",
+      "Hồng ngọc",
+      "Lam băng",
+      "Hắc kim",
+      "Ngọc bích",
+      "Mật ong",
+      "Tinh vân",
+      "Đào hồng",
+    ],
+  ],
+  [
+    "house",
+    "Nhà",
+    House,
+    ["Theo map", "Đà Lạt", "Hội An", "Vũ trụ", "Đảo Rồng"],
+  ],
+] as const;
+type Tab = (typeof categories)[number][0];
+class PreviewGuard extends Component<{
+  children: ReactNode;
+  fallback: () => void;
+}> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.fallback();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 export function Wardrobe({
   p,
+  world,
   disabled,
   save,
 }: {
-  p: Player;
+  p: Pick<Player, "piece" | "look" | "face" | "color">;
+  world: string;
   disabled: boolean;
-  save: (look: Look) => void;
+  save: (choice: Appearance, finish: (error?: string) => void) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [look, set] = useState(p.look ?? base);
+  const yaw = useRef(0);
+  const lastX = useRef(0);
+  const [open, show] = useState(false);
+  const [tab, select] = useState<Tab>("piece");
+  const [piece, skin] = useState(p.piece);
+  const [look, set] = useState(defaultLook);
+  const [ready, loaded] = useState(false);
+  const [flat, fallback] = useState(false);
+  const [error, report] = useState("");
+  const labels = categories.find((c) => c[0] === tab)![3];
+  const value = tab === "piece" ? piece : look[tab];
+  const sample = (i: number) => {
+    if (tab === "dice")
+      return (
+        <i
+          className="sample-die"
+          style={{ background: diceStyles[i][0], color: diceStyles[i][1] }}
+        >
+          ⚄
+        </i>
+      );
+    if (tab === "house")
+      return i ? (
+        <span className={"house-sample fig-" + (i - 1)} />
+      ) : (
+        <Map aria-hidden />
+      );
+    return avatar({
+      piece: tab === "piece" ? i : piece,
+      look: tab === "piece" ? look : { ...look, outfit: i },
+    });
+  };
+  const pick = (i: number) => {
+    if (tab === "piece") skin(i);
+    else set({ ...look, [tab]: i });
+  };
   return (
     <>
       <button
         className="open-closet"
+        type="button"
         disabled={disabled}
         onClick={() => {
-          set(p.look ?? base);
+          skin(p.piece);
+          set(
+            !p.look || p.look.gender === "default"
+              ? {
+                  ...(p.look ?? defaultLook),
+                  gender:
+                    p.look && (p.piece === 0 || p.piece === 3)
+                      ? "female"
+                      : "male",
+                }
+              : p.look,
+          );
+          yaw.current = 0;
+          select("piece");
+          report("");
+          loaded(false);
+          fallback(
+            localStorage.viewMode === "2d" || !window.WebGL2RenderingContext,
+          );
+          show(true);
           dialog.current?.showModal();
         }}
       >
-        ✦ Tủ đồ · Nhân vật, xúc xắc & nhà
+        <Shirt size={19} aria-hidden />
+        Tủ đồ
       </button>
       {createPortal(
-        <dialog className="closet" ref={dialog} aria-label="Tủ đồ">
-          <header>
-            <strong>✦ Tủ đồ</strong>
-            <button aria-label="Đóng" onClick={() => dialog.current?.close()}>
-              ×
-            </button>
-          </header>
-          <div className="closet-body">
-            <div className="fitting">
-              {avatar({ ...p, look })}
-              <strong>{names[p.piece]}</strong>
-            </div>
-            <div className="rack">
-              {(["gender", "outfit", "dice", "house"] as const).map(
-                (key, j) => (
+        <dialog
+          className="closet"
+          ref={dialog}
+          aria-label="Tủ đồ"
+          onClose={() => show(false)}
+        >
+          {open && (
+            <>
+              <header>
+                <Shirt size={26} aria-hidden />
+                <strong>Tủ đồ</strong>
+                <button
+                  type="button"
+                  aria-label="Đóng"
+                  onClick={() => dialog.current?.close()}
+                >
+                  <X />
+                </button>
+              </header>
+              <div className="closet-body">
+                <div className="fitting">
+                  <div className="fit-title">
+                    <Sparkles size={18} />
+                    {labels[value]}
+                  </div>
                   <div
-                    key={key}
-                    role="group"
+                    className="mirror"
+                    onPointerDown={(e) => {
+                      if (flat || !e.isPrimary) return;
+                      lastX.current = e.clientX;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                    }}
+                    onPointerMove={(e) => {
+                      if (
+                        !e.isPrimary ||
+                        !e.currentTarget.hasPointerCapture(e.pointerId)
+                      )
+                        return;
+                      yaw.current += (e.clientX - lastX.current) * 0.018;
+                      lastX.current = e.clientX;
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        yaw.current += e.key === "ArrowRight" ? 0.32 : -0.32;
+                      }
+                    }}
+                    tabIndex={flat ? -1 : 0}
                     aria-label={
-                      ["Giới tính", "Trang phục", "Xúc xắc", "Nhà"][j]
+                      flat
+                        ? "Xem trước"
+                        : "Kéo hoặc dùng phím trái phải để xoay"
                     }
                   >
-                    <b>{["Giới tính", "Trang phục", "Xúc xắc", "Nhà"][j]}</b>
-                    <div>
-                      {[
-                        ["Nguyên bản", "Nam", "Nữ"],
-                        ["Gốc", "Hoàng gia", "Thiên sứ", "Pha lê"],
-                        ["Sứ", "Hồng ngọc", "Lam băng", "Hắc kim"],
-                        ["Theo map", "Đà Lạt", "Hội An", "Vũ trụ", "Đảo Rồng"],
-                      ][j].map((label, i) => {
-                        const value = key === "gender" ? genders[i] : i;
-                        return (
-                          <button
-                            key={label}
-                            aria-label={label}
-                            aria-pressed={look[key] === value}
-                            onClick={() => set({ ...look, [key]: value })}
-                          >
-                            {key === "outfit" ? (
-                              avatar({ ...p, look: { ...look, outfit: i } })
-                            ) : key === "dice" ? (
-                              <i
-                                style={{
-                                  background: diceStyles[i][0],
-                                  color: diceStyles[i][1],
-                                }}
-                              >
-                                ⚄
-                              </i>
-                            ) : key === "house" ? (
-                              i ? (
-                                <span
-                                  className={"house-sample fig-" + (i - 1)}
-                                />
-                              ) : (
-                                <span>🗺️</span>
-                              )
-                            ) : null}
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {!flat && (
+                      <PreviewGuard fallback={() => fallback(true)}>
+                        <Suspense fallback={null}>
+                          <Fitting
+                            {...{ look, piece, world, tab, yaw }}
+                            color={colors[p.color]}
+                            face={p.face}
+                            ready={() => loaded(true)}
+                          />
+                        </Suspense>
+                      </PreviewGuard>
+                    )}
+                    {(flat || !ready) && (
+                      <div className="flat-preview">
+                        {tab === "house" || tab === "dice"
+                          ? sample(value)
+                          : avatar({ piece, look, face: p.face })}
+                      </div>
+                    )}
                   </div>
-                ),
-              )}
-            </div>
-          </div>
-          <footer>
-            <button onClick={() => set(base)}>Về mặc định</button>
-            <button
-              disabled={disabled}
-              onClick={() => {
-                save(look);
-                dialog.current?.close();
-              }}
-            >
-              Lưu cho {names[p.piece]}
-            </button>
-          </footer>
+                  <small>
+                    {flat ? (
+                      "Xem trước 2D"
+                    ) : (
+                      <>
+                        <MoveHorizontal size={17} /> Kéo để xoay
+                      </>
+                    )}
+                  </small>
+                </div>
+                <div className="rack">
+                  <div
+                    className="gender-switch"
+                    role="group"
+                    aria-label="Nhân vật"
+                  >
+                    <button
+                      aria-pressed={look.gender === "male"}
+                      onClick={() => set({ ...look, gender: "male" })}
+                    >
+                      <Mars />
+                      Nam
+                    </button>
+                    <button
+                      aria-pressed={look.gender === "female"}
+                      onClick={() => set({ ...look, gender: "female" })}
+                    >
+                      <Venus />
+                      Nữ
+                    </button>
+                  </div>
+                  <nav aria-label="Danh mục">
+                    {categories.map(([key, title, Icon]) => (
+                      <button
+                        key={key}
+                        aria-pressed={tab === key}
+                        onClick={() => {
+                          select(key);
+                          yaw.current = 0;
+                        }}
+                      >
+                        <Icon size={19} />
+                        {title}
+                      </button>
+                    ))}
+                  </nav>
+                  <div className="skin-grid" role="group" aria-label="Chọn mẫu">
+                    {labels.map((label, i) => (
+                      <button
+                        key={tab + i}
+                        aria-label={label}
+                        aria-pressed={value === i}
+                        onClick={() => pick(i)}
+                      >
+                        {sample(i)}
+                        <span>{label}</span>
+                        {value === i && <Check size={17} strokeWidth={4} />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              {error && <div role="alert">{error}</div>}
+              <footer>
+                <button
+                  onClick={() => {
+                    skin(0);
+                    set(defaultLook);
+                    yaw.current = 0;
+                  }}
+                >
+                  <RotateCcw size={17} />
+                  Mặc định
+                </button>
+                <button
+                  disabled={disabled}
+                  onClick={() =>
+                    save({ piece, look }, (msg) =>
+                      msg ? report(msg) : dialog.current?.close(),
+                    )
+                  }
+                >
+                  <Check size={19} strokeWidth={3} />
+                  Lưu tủ đồ
+                </button>
+              </footer>
+            </>
+          )}
         </dialog>,
         document.body,
       )}

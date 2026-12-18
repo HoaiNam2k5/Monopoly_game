@@ -1,3 +1,4 @@
+import StreetTrack, { plotDetails } from "./StreetTrack";
 import { useBoardSpin } from "./useBoardSpin";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
@@ -77,7 +78,9 @@ export function useDisplay(demo = false) {
           Bàn 2D
         </button>
       </div>
-      <small>Kéo ngang trên bàn để xoay.</small>
+      <small>
+        Kéo để xoay. Cuộn hoặc chụm hai ngón để zoom, rồi kéo để xem từng ô.
+      </small>
       {!mode && <button onClick={spin.reset}>Góc mặc định</button>}
       {failure && (
         <small role="alert">
@@ -157,9 +160,9 @@ type Props = {
   select: (id: number) => void;
   display: ReturnType<typeof useDisplay>;
   arena: ReactNode;
+  arrest: ReactNode;
   seats: number[];
   children: ReactNode;
-  zoom: boolean;
 };
 export function TableView({
   openingStart,
@@ -172,19 +175,20 @@ export function TableView({
   select,
   display,
   arena,
+  arrest,
   seats,
   children,
-  zoom,
 }: Props) {
   const [loaded, ready] = useState("");
   const onReady = useCallback(() => ready(theme), [theme]);
   const { tilt, quality, environment, reduced } = display;
   const active = g.players.find((p) => p.id === g.turn)!;
-  const { yaw, handlers } = display.spin;
+  const { handlers } = display.spin;
+  const yaw = display.spin.yaw + tracks[g.shape ?? "diamond"].initialYaw;
   const { sceneryYaw } = tracks[g.shape ?? "diamond"];
   const fit = boardScale(tilt, yaw, g.shape);
   const rects = useMemo(
-    () => plotLayout(g.shape, yaw, tilt),
+    () => (g.shape === "rectangle" ? [] : plotLayout(g.shape, yaw, tilt)),
     [g.shape, yaw, tilt],
   );
   useEffect(() => {
@@ -197,7 +201,7 @@ export function TableView({
       <div
         {...handlers}
         data-yaw={yaw}
-        className={"table-stage hex-stage" + (zoom ? " enlarged" : "")}
+        className="table-stage hex-stage"
         style={
           {
             aspectRatio: frameWidth + "/" + frameHeight(tilt),
@@ -207,124 +211,152 @@ export function TableView({
         }
         data-loaded={loaded}
       >
-        <Guard fallback={display.fallback}>
-          <Suspense fallback={null}>
-            <Diorama
-              openingStart={openingStart}
-              seats={seats}
-              preview={preview}
-              {...{
-                yaw,
-                g,
-                theme,
-                tilt,
-                quality,
-                environment,
-                reduced,
-                onReady,
-              }}
-            />
-          </Suspense>
-        </Guard>
-        {loaded !== theme && (
-          <span className="loading3" role="status">
-            Đang dựng cảnh…
-          </span>
-        )}
-        {tiles.map((t) => {
-          const rect = rects[t.id],
-            prop = g.properties[t.id],
-            owner = g.players.find((p) => p.id === prop?.owner);
-          const here = g.players.filter((p) => !p.rank && p.pos === t.id);
-          return (
-            <button
-              key={t.id}
-              data-long={t.name.split(" ").length > 2 || undefined}
-              data-kind={t.kind}
-              title={
-                owner
-                  ? t.name +
-                    " · " +
-                    owner.name +
-                    (prop.mortgaged
-                      ? " · Đã thế chấp"
-                      : prop.level === 5
-                        ? " · Khách sạn"
-                        : prop.level
-                          ? " · " + prop.level + " nhà"
-                          : "")
-                  : t.name
-              }
-              data-hotel={prop?.level === 5 || undefined}
-              data-gleam={(prop?.level === 5 && !reduced) || undefined}
-              data-occupied={!!here.length || undefined}
-              data-filled={!!here.length || !!owner}
-              aria-label={t.name}
-              className={
-                "square3 plot-label" +
-                (active.pos === t.id ? " turn3" : "") +
-                (view === t.id ? " selected3" : "")
-              }
-              style={
-                {
-                  ...rect,
-                  ...(owner ? { "--owner": colors[owner.color] } : {}),
-                } as React.CSSProperties
-              }
-              onClick={() => select(t.id)}
-            >
-              <TileArt tile={t} theme={theme} compact />
-              <strong className="tile-caption">
-                <b>{t.name}</b>
-                <small>
-                  {t.price
-                    ? t.price + "K"
-                    : t.tax
-                      ? "−" + t.tax + "K"
-                      : t.kind === "start"
-                        ? "+" + config.salary + "K"
-                        : ""}
-                </small>
-              </strong>
-              {owner && (
-                <i
-                  className="owner-flag"
-                  style={{ backgroundColor: colors[owner.color] }}
-                  title={owner.name}
-                >
-                  {avatar(owner)}
-                  {prop.mortgaged
-                    ? "×"
-                    : prop.level === 5
-                      ? "H"
-                      : prop.level || ""}
-                </i>
-              )}
-              {here.length > 0 && (
-                <em>
-                  {here.map((p) => (
-                    <u key={p.id} style={{ background: colors[p.color] }} />
-                  ))}
-                </em>
-              )}
-            </button>
-          );
-        })}
-        {[-2.14, 2.14].map((x, i) => (
-          <div
-            className={"deck3 " + (i ? "violet" : "")}
-            key={x}
-            style={project(
-              x * Math.cos(yaw + sceneryYaw) * fit,
-              -x * Math.sin(yaw + sceneryYaw) * fit + boardOffset,
-              tilt,
-              0.45 * fit,
+        <div className="camera-frame">
+          <div className="board-camera" style={display.spin.transform}>
+            <Guard fallback={display.fallback}>
+              <Suspense fallback={null}>
+                <Diorama
+                  openingStart={openingStart}
+                  seats={seats}
+                  preview={preview}
+                  hideCast={display.spin.scale > 1}
+                  {...{
+                    yaw,
+                    g,
+                    theme,
+                    tilt,
+                    quality,
+                    environment,
+                    reduced,
+                    onReady,
+                  }}
+                />
+              </Suspense>
+            </Guard>
+            {loaded !== theme && (
+              <span className="loading3" role="status">
+                Đang dựng cảnh…
+              </span>
             )}
-          >
-            {i ? <Sparkles /> : <Lightbulb />}
-            {i ? "KHÍ VẬN" : "CƠ HỘI"}
+            {g.shape === "rectangle" ? (
+              <StreetTrack
+                {...{ g, tiles, theme, yaw, tilt, select }}
+                selected={view}
+              />
+            ) : (
+              tiles.map((t) => {
+                const rect = rects[t.id],
+                  prop = g.properties[t.id],
+                  owner = g.players.find((p) => p.id === prop?.owner);
+                const here = g.players.filter((p) => !p.rank && p.pos === t.id);
+                return (
+                  <button
+                    key={t.id}
+                    data-long={t.name.split(" ").length > 2 || undefined}
+                    data-kind={t.kind}
+                    title={
+                      owner
+                        ? t.name +
+                          " · " +
+                          owner.name +
+                          (prop.mortgaged
+                            ? " · Đã thế chấp"
+                            : prop.level === 5
+                              ? " · Khách sạn"
+                              : prop.level
+                                ? " · " + prop.level + " nhà"
+                                : "")
+                        : t.name
+                    }
+                    data-hotel={prop?.level === 5 || undefined}
+                    data-gleam={(prop?.level === 5 && !reduced) || undefined}
+                    data-occupied={!!here.length || undefined}
+                    data-filled={!!here.length || !!owner}
+                    aria-label={t.name}
+                    className={
+                      "square3 plot-label" +
+                      (active.pos === t.id ? " turn3" : "") +
+                      (view === t.id ? " selected3" : "")
+                    }
+                    style={
+                      {
+                        ...rect,
+                        ...(owner ? { "--owner": colors[owner.color] } : {}),
+                      } as React.CSSProperties
+                    }
+                    onClick={() => select(t.id)}
+                  >
+                    <TileArt tile={t} theme={theme} compact />
+                    <strong
+                      className="tile-caption"
+                      style={
+                        {
+                          "--strip": plotDetails(t, g).tone,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <b>{t.name}</b>
+                      <small>
+                        {t.price
+                          ? t.price + "K"
+                          : t.tax
+                            ? "−" + t.tax + "K"
+                            : t.kind === "start"
+                              ? "+" + config.salary + "K"
+                              : plotDetails(t, g).info}
+                      </small>
+                      {display.spin.scale >= 1.45 && t.price && (
+                        <span className="plot-extra">
+                          {plotDetails(t, g).info}
+                        </span>
+                      )}
+                    </strong>
+                    {owner && (
+                      <i
+                        className="owner-flag"
+                        style={{ backgroundColor: colors[owner.color] }}
+                        title={owner.name}
+                      >
+                        {avatar(owner)}
+                        {prop.mortgaged
+                          ? "×"
+                          : prop.level === 5
+                            ? "H"
+                            : prop.level || ""}
+                      </i>
+                    )}
+                    {here.length > 0 && (
+                      <em>
+                        {here.map((p) => (
+                          <u
+                            key={p.id}
+                            style={{ background: colors[p.color] }}
+                          />
+                        ))}
+                      </em>
+                    )}
+                  </button>
+                );
+              })
+            )}
+            {[-2.14, 2.14].map((x, i) => (
+              <div
+                className={"deck3 " + (i ? "violet" : "")}
+                key={x}
+                style={project(
+                  x * Math.cos(yaw + sceneryYaw) * fit,
+                  -x * Math.sin(yaw + sceneryYaw) * fit + boardOffset,
+                  tilt,
+                  0.45 * fit,
+                )}
+              >
+                {i ? <Sparkles /> : <Lightbulb />}
+                {i ? "KHÍ VẬN" : "CƠ HỘI"}
+              </div>
+            ))}
+            {arrest}
           </div>
-        ))}
+        </div>
         {arena}
         <div className="stage-hud">{children}</div>
       </div>

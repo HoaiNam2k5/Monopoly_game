@@ -246,6 +246,60 @@ try {
     undefined,
     { timeout: 10000 },
   );
+  const checkEdgePlayers = async (flat = false) => {
+    const cards = page.locator("[data-companions] .corner-cast .bp-player");
+    assert.equal(await cards.count(), 4);
+    assert.equal(
+      await page.locator(".hero-glints span:nth-child(3)").count(),
+      1,
+    );
+    assert.equal(await cards.locator(".figurine").count(), flat ? 4 : 0);
+    const blocked = await cards.evaluateAll((nodes) => {
+      const occupied = Array.from(
+        document.querySelectorAll(
+          ".street-card, .arena-play > .bp-controls, .camera-tools, .menu-toggle",
+        ),
+      )
+        .map((el) => el.getBoundingClientRect())
+        .filter((b) => b.width && b.height);
+      return nodes
+        .filter((el) => {
+          const c = el.getBoundingClientRect();
+          return (
+            c.x < 0 ||
+            c.right > innerWidth ||
+            c.y < 0 ||
+            c.bottom > innerHeight ||
+            occupied.some(
+              (b) =>
+                Math.min(c.right, b.right) > Math.max(c.left, b.left) &&
+                Math.min(c.bottom, b.bottom) > Math.max(c.top, b.top),
+            )
+          );
+        })
+        .map((el) => el.getAttribute("data-seat"));
+    });
+    assert.deepEqual(
+      blocked,
+      [],
+      "player badges must clear the street and controls",
+    );
+    if (!flat) {
+      // R3F updates its drawing surface asynchronously after a layout change.
+      await page.waitForFunction(() => {
+        const stage = document
+          .querySelector(".table-stage")!
+          .getBoundingClientRect();
+        const canvas = document
+          .querySelector(".game-scene canvas")!
+          .getBoundingClientRect();
+        return matchMedia("(max-width:920px) and (orientation:portrait)")
+          .matches
+          ? canvas.height > stage.height * 1.3
+          : canvas.width > stage.width * 1.2;
+      });
+    }
+  };
   const snapBoards = async (id: string) => {
     await page.waitForFunction((theme) => {
       const film = document.querySelector<HTMLVideoElement>("video.map-film");
@@ -259,6 +313,86 @@ try {
     }, id);
     await snap(id);
     const picker = page.getByLabel("Kiểu bàn", { exact: true });
+    await picker.selectOption("rectangle");
+    const deeds = page.locator(".street-card");
+    assert.equal(await deeds.count(), 40);
+    const badLabels = await deeds.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => {
+          const [header, name, rule] = Array.from(
+            node.querySelector(".tile-caption")!.children,
+          );
+          return (
+            !header.textContent?.trim() ||
+            !name.textContent?.trim() ||
+            !rule.textContent?.trim() ||
+            name.scrollWidth > name.clientWidth + 1 ||
+            name.scrollHeight > node.clientHeight * 0.5 ||
+            header.scrollWidth > header.clientWidth + 1 ||
+            rule.scrollWidth > rule.clientWidth + 1
+          );
+        })
+        .map((n) => n.getAttribute("title")),
+    );
+    assert.deepEqual(
+      badLabels,
+      [],
+      id + " clipped captions: " + badLabels.join(", "),
+    );
+    await page.waitForTimeout(650);
+    await checkEdgePlayers();
+    await page.screenshot({ path: "test-results/" + id + "-rectangle.png" });
+    if (process.env.PREVIEWS === "1" || process.env.STREET_PREVIEWS === "1") {
+      const box = (await page.locator("canvas").boundingBox())!;
+      await page.screenshot({
+        path: "public/preview/" + id + "-rectangle.jpg",
+        style: ".stage-hud,.corner-cast,.camera-tools { visibility:hidden }",
+        quality: 90,
+        clip: {
+          x: box.x,
+          y: box.y + box.height * 0.04,
+          width: box.width,
+          height: box.height * 0.92,
+        },
+      });
+    }
+    if (id === "dalat") {
+      const board = page.locator(".bp-game");
+      const stage = page.locator(".table-stage");
+      const area = (await stage.boundingBox())!;
+      const x = area.x + area.width / 2,
+        y = area.y + area.height / 2;
+      const panelBefore = await page.locator(".camera-tools").boundingBox();
+      await page.mouse.move(x, y);
+      await page.mouse.wheel(0, -210);
+      await page.waitForFunction(
+        () =>
+          Number(
+            document.querySelector(".bp-game")?.getAttribute("data-zoom"),
+          ) > 1.4,
+      );
+      assert.equal(
+        await page.locator("[data-compact] .bp-player .figurine").count(),
+        4,
+      );
+      assert.deepEqual(await stage.boundingBox(), area);
+      assert.deepEqual(
+        await page.locator(".camera-tools").boundingBox(),
+        panelBefore,
+      );
+      const before = (await deeds.nth(22).boundingBox())!;
+      await page.mouse.down();
+      await page.mouse.move(x + 92, y + 96, { steps: 6 });
+      await page.mouse.up();
+      const after = (await deeds.nth(22).boundingBox())!;
+      assert.ok(after.x - before.x > 75 && after.y - before.y > 75);
+      assert.equal(await page.locator(".bp-sheet[open]").count(), 0);
+      await button("Đặt lại bàn cờ").click();
+      assert.equal(await board.getAttribute("data-zoom"), "1");
+      await deeds.nth(22).click();
+      await page.locator(".bp-sheet[open]").waitFor();
+      await page.keyboard.press("Escape");
+    }
     for (const shape of ["square", "circle", "octagon"]) {
       await picker.selectOption(shape);
       await page.locator('[data-shape="' + shape + '"]').waitFor();
@@ -438,6 +572,37 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await snap("mobile3d");
+  const shapePicker = page.getByLabel("Kiểu bàn", { exact: true });
+  await shapePicker.selectOption("rectangle");
+  await checkEdgePlayers();
+  await page.screenshot({ path: "test-results/rect-mobile.png" });
+  const touch = await page.context().newCDPSession(page);
+  const rect = (await page.locator(".table-stage").boundingBox())!;
+  const fingers = (gap: number) =>
+    [-1, 1].map((sign, i) => ({
+      x: rect.x + rect.width / 2 + sign * gap,
+      y: rect.y + rect.height / 2,
+      id: i + 1,
+    }));
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: fingers(36),
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: fingers(75),
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.waitForFunction(
+    () =>
+      Number(document.querySelector(".bp-game")?.getAttribute("data-zoom")) >
+      1.75,
+  );
+  await button("Đặt lại bàn cờ").click();
+  await shapePicker.selectOption("diamond");
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -468,6 +633,12 @@ try {
     fullPage: true,
   });
   await arrest.waitFor({ state: "detached" });
+  await shapePicker.selectOption("rectangle");
+  assert.equal(await page.locator(".bp-tile.street-card").count(), 40);
+  await checkEdgePlayers(true);
+  await button("Phóng to bàn cờ").click();
+  assert.equal(await page.locator(".camera-tools output").innerText(), "128%");
+  await button("Đặt lại bàn cờ").click();
   for (const shape of ["circle", "square", "octagon", "diamond"]) {
     await page.getByLabel("Kiểu bàn", { exact: true }).selectOption(shape);
     await page.locator('[data-shape="' + shape + '"]').waitFor();
@@ -497,7 +668,7 @@ try {
   await checkLandArt();
   assert.deepEqual(failures, []);
   console.log(
-    "WebGL OK: 40 tiles, desktop + mobile, all four scenes, picker, dice, houses, cards, quality, motion and 2D",
+    "WebGL OK: 40 tiles, 5 layouts, 4 scenes, wheel, pan, pinch, reset, desktop + mobile, dice, houses, cards, audio and 2D",
   );
 } finally {
   await browser.close();

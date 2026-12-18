@@ -21,7 +21,16 @@ const paint = new T.ShaderMaterial({
     }`,
 });
 // Shared by runtime pawns and the offline portrait renderer.
-const costumes = ["", "#e02b46", "#078fa4", "#6531ca"].map((tint) => {
+const costumes = [
+  "",
+  "#df264c",
+  "#039eb8",
+  "#7235ce",
+  "#196e43",
+  "#ff8948",
+  "#273056",
+  "#d43783",
+].map((tint) => {
   if (!tint) return paint;
   const material = paint.clone();
   material.uniforms = { tint: { value: new T.Color(tint) } };
@@ -29,15 +38,26 @@ const costumes = ["", "#e02b46", "#078fa4", "#6531ca"].map((tint) => {
     "uniform vec3 tint;\n" +
     material.fragmentShader.replace(
       "vec3 c=rgb*mix",
-      "float l=max(rgb.r,max(rgb.g,rgb.b)); vec3 fabric=mix(tint*l,vec3(1.,.75,.36),smoothstep(.89,1.,l)*.32);vec3 c=fabric*mix",
+      `float l=max(rgb.r,max(rgb.g,rgb.b));
+       float trim = max(step(.86,l),1.-smoothstep(.05,.15,l));
+       vec3 fabric=mix(tint*(.35+.8*l),rgb,trim);
+       vec3 c=fabric*mix`,
     );
   return material;
 });
 const sphere = new T.SphereGeometry(1, 16, 10);
 const gem = new T.OctahedronGeometry(1);
-const decorations = ["#ffe48d", "#ef1741", "#65f9ed", "#dba0ff", "#fff8ea"].map(
-  (color) => new T.MeshBasicMaterial({ color }),
-);
+const decorations = [
+  "#ffe48d",
+  "#ef1741",
+  "#65f9ed",
+  "#dba0ff",
+  "#fff8ea",
+  "#56e487",
+  "#ff9642",
+  "#36406b",
+  "#ff80ba",
+].map((color) => new T.MeshBasicMaterial({ color }));
 function dress(body: T.Mesh, style: number) {
   const part = (
     color: number,
@@ -59,7 +79,7 @@ function dress(body: T.Mesh, style: number) {
   for (const side of [-1, 1]) {
     if (style === 1) {
       part(1, side * 0.18, 0.224, -0.13, 0.14, 0.214, 0.064, side * 0.39);
-      part(0, side * 0.174, 0.36, 0.073, 0.081, 0.033, 0.093, side * -0.23);
+      part(0, side * 0.138, 0.46, 0.044, 0.055, 0.026, 0.066, side * -0.23);
     } else if (style === 2) {
       for (let j = 0; j < 3; j++)
         part(
@@ -72,7 +92,7 @@ function dress(body: T.Mesh, style: number) {
           0.034,
           side * (0.72 - j * 0.24),
         );
-    } else {
+    } else if (style === 3) {
       for (let j = 0; j < 3; j++)
         part(
           j === 1 ? 0 : 3,
@@ -85,10 +105,74 @@ function dress(body: T.Mesh, style: number) {
           side * -0.72,
           true,
         );
+    } else if (style === 4) {
+      for (let j = 0; j < 4; j++)
+        part(
+          j % 2 ? 5 : 0,
+          side * (0.19 + 0.048 * j),
+          0.26 + 0.013 * j,
+          -0.08,
+          0.046,
+          0.126 - j * 0.012,
+          0.024,
+          -side * (0.4 + 0.21 * j),
+          true,
+        );
+    } else if (style === 5) {
+      part(6, 0.15 * side, 0.387, 0.082, 0.053, 0.124, 0.03, -side * 0.5);
+      part(4, side * 0.14, 0.46, 0.052, 0.056, 0.035, 0.06);
+      part(0, 0.21 * side, 0.291, 0.094, 0.033, 0.045, 0.028, 0, true);
+    } else if (style === 6) {
+      part(7, 0.174 * side, 0.277, -0.105, 0.105, 0.21, 0.058, 0.38 * side);
+      for (let j = 0; j < 3; j++)
+        part(
+          2,
+          side * (0.24 + j * 0.047),
+          0.321 + j * 0.049,
+          -0.08,
+          0.026,
+          0.109,
+          0.032,
+          -side * 0.82,
+          true,
+        );
+    } else {
+      for (let j = 0; j < 2; j++) {
+        part(
+          j ? 8 : 4,
+          side * (0.24 + 0.05 * j),
+          0.248 + j * 0.115,
+          -0.084,
+          0.091,
+          0.174,
+          0.052,
+          -side * (j ? 0.61 : 1.87),
+        );
+        part(
+          8,
+          side * (0.25 + 0.05 * j),
+          0.248 + j * 0.115,
+          -0.046,
+          0.049,
+          0.113,
+          0.032,
+          -side * (j ? 0.61 : 1.87),
+        );
+      }
     }
   }
-  part(0, 0, 0.345, 0.212, 0.057, 0.064, 0.025, 0, true);
-  part(style, 0, 0.345, 0.234, 0.035, 0.041, 0.014, 0, true);
+  part(0, 0, 0.395, 0.152, 0.039, 0.047, 0.021, 0, true);
+  part(
+    style > 3 ? style + 1 : style,
+    0,
+    0.395,
+    0.172,
+    0.022,
+    0.03,
+    0.012,
+    0,
+    true,
+  );
 }
 export function cel(scene: T.Object3D, outfit = 0) {
   const parts: T.Mesh[] = [];

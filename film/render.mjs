@@ -50,7 +50,7 @@ try {
   if (portraits) {
     await mkdir("public/art/looks", { recursive: true });
     for (const gender of ["default", "male", "female"])
-      for (let outfit = 0; outfit < 4; outfit++)
+      for (let outfit = 0; outfit < 8; outfit++)
         for (let i = 0; i < 4; i++) {
           if (gender === "default" && !outfit) {
             await writeFile(

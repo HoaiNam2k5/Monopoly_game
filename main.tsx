@@ -3,7 +3,14 @@ import { vnd } from "./currency";
 import { AlbumProvider } from "./Album";
 import { SkyCover } from "./SkyCover";
 import { Chat, Standings } from "./Club";
-import { canStart, stakes, limits, type ChatLine } from "./shared";
+import {
+  canStart,
+  stakes,
+  limits,
+  defaultLook,
+  type Appearance,
+  type ChatLine,
+} from "./shared";
 import { assetBase } from "./assetBase";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -20,6 +27,7 @@ import {
   X,
   ArrowLeft,
   Dices,
+  Zap,
   Crown,
 } from "lucide-react";
 import "@fontsource-variable/nunito";
@@ -27,12 +35,13 @@ import "./site.css";
 import "./comic.css";
 import "./world.css";
 import Board from "./Board";
+import { QuickMatch } from "./MatchOpening";
 import { tracks } from "./layout";
 import { boardShapes, type BoardShape, worlds } from "./shared";
 import rules from "./RULES.md?raw";
 import { FacePicker, faceUrl } from "./FacePicker";
-import { colors, avatar, names } from "./ui";
-import { Account, Characters, accountApi } from "./Account";
+import { colors, avatar } from "./ui";
+import { Account, accountApi } from "./Account";
 import type { State, Reply, Action, Command } from "./shared";
 const socket = io(import.meta.env.VITE_SERVER_URL || location.origin, {
   autoConnect: false,
@@ -43,6 +52,7 @@ const room = () =>
 import { Mixer } from "./Mixer";
 import { sound } from "./audio";
 function App() {
+  const [style, wear] = useState<Appearance>();
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [capital, setCapital] = useState(1500),
     [minutes, setMinutes] = useState(0);
@@ -91,6 +101,7 @@ function App() {
     return "seat-" + nick + "-" + key;
   }
   function signOut() {
+    wear(undefined);
     set(undefined);
     identify("");
     name(null);
@@ -110,7 +121,7 @@ function App() {
       lock(false);
     }
   }
-  function enter(code?: string, token?: string) {
+  function enter(code?: string, token?: string, quick = false) {
     if (busy) return;
     if (!socket.connected) return tell("Đang kết nối lại…");
     lock(true);
@@ -120,10 +131,9 @@ function App() {
         code,
         token,
         expectedName: nick,
-        shape: code ? undefined : shape,
-        capital: code ? undefined : capital,
-        minutes: code ? undefined : minutes,
-        world: code ? undefined : preferred.id,
+        quick,
+        ...(!code &&
+          !quick && { shape, capital, minutes, world: preferred.id }),
       },
       (err: Error, r: Reply) => {
         lock(false);
@@ -141,6 +151,10 @@ function App() {
             if (r.invalidSession) {
               localStorage.removeItem(seat(code!));
               localStorage.removeItem("seat-" + code);
+              if (history.state?.quick) {
+                home();
+                return tell("Lượt ghép đã kết thúc. Anh em mình tìm lại nhé!");
+              }
             }
           }
           return tell(r.error || "Chưa vào được phòng.");
@@ -148,7 +162,13 @@ function App() {
         const key = r.state.code;
         localStorage.setItem(seat(key), r.token || token!);
         localStorage.removeItem("seat-" + key);
-        history.replaceState(null, "", "?phong=" + key);
+        history.replaceState(
+          { quick: r.state.matchUntil !== undefined },
+          "",
+          "?phong=" + key,
+        );
+        // The last seat can receive a running game in the entry acknowledgement.
+        if (quick) rememberLobby(key);
         identify(r.me);
         sync(r.state, r.now!);
         tell("");
@@ -159,6 +179,7 @@ function App() {
     action: Action,
     index?: number,
     details?: Pick<Command, "offer" | "amount" | "look">,
+    finish?: (error?: string) => void,
   ) {
     if (!g || busy || !socket.connected || replaced) return;
     lock(true);
@@ -173,6 +194,7 @@ function App() {
       },
       (err: Error, r: Reply) => {
         lock(false);
+        finish?.(err ? "Chưa lưu được tủ đồ. Thử lại nhé." : r.error);
         if (err)
           return tell("Chưa nhận được phản hồi. Hãy tải lại để đồng bộ.");
         if (r.authRequired) {
@@ -196,6 +218,26 @@ function App() {
     history.replaceState(null, "", location.pathname);
     change("");
     join(false);
+  }
+  useEffect(() => {
+    if (!online || !nick || state?.code || joining) return;
+    let current = true;
+    socket.timeout(8000).emit("wardrobe", {}, (err: Error, r: Reply) => {
+      if (current && !err && r.appearance) wear(r.appearance);
+    });
+    return () => {
+      current = false;
+    };
+  }, [online, nick, state?.code, joining]);
+  function saveStyle(choice: Appearance, finish: (error?: string) => void) {
+    lock(true);
+    socket.timeout(8000).emit("wardrobe", choice, (err: Error, r: Reply) => {
+      lock(false);
+      if (err || !r.appearance)
+        return finish(r?.error || "Chưa lưu được tủ đồ. Thử lại nhé.");
+      wear(r.appearance);
+      finish();
+    });
   }
   useEffect(() => {
     accountApi("me")
@@ -273,12 +315,13 @@ function App() {
   }, [g?.turn, g?.deadline, me]);
   const player = g?.players.find((p) => p.id === me);
   const waiting = !g || g.phase === "lobby";
+  const searching = g?.phase === "lobby" && g.matchUntil !== undefined;
   // A restored session should open directly on the current board.
   const [lobbyCode, rememberLobby] = useState<string>();
   useEffect(() => {
     if (waiting) rememberLobby(g?.code);
   }, [waiting, g?.code]);
-  const [shape, setShape] = useState<BoardShape>("diamond");
+  const [shape, setShape] = useState<BoardShape>("rectangle");
   const [preferred, setWorld] = useState(
     () => worlds.find((w) => w.id === localStorage.world) ?? worlds[0],
   );
@@ -309,7 +352,7 @@ function App() {
         if ((e.target as Element).closest("button")) sound();
       }}
     >
-      {waiting && <SkyCover theme={world.id} />}
+      {waiting && !searching && <SkyCover theme={world.id} />}
       {g?.phase === "finished" && (
         <div className="scene comic-scene" aria-hidden>
           <div className="hills" />
@@ -318,7 +361,7 @@ function App() {
           <i />
         </div>
       )}
-      {(waiting || g?.phase === "finished") && (
+      {((waiting && !searching) || g?.phase === "finished") && (
         <header className="top">
           <div className="brand">
             <Dices size={27} />
@@ -351,7 +394,7 @@ function App() {
             <GameLogo />
             <p>
               {nick
-                ? "Vào phòng, chọn mặt, thu tiền thuê!"
+                ? "Lên đồ, vào phòng, thu tiền thuê!"
                 : "Tiền thì ảo, tình bạn mất là thật."}
             </p>
           </section>
@@ -378,11 +421,23 @@ function App() {
                   <LogOut size={16} /> Đăng xuất
                 </button>
               </div>
+              {!joining && (
+                <button
+                  type="button"
+                  className="quick-start"
+                  aria-label="Ghép nhanh"
+                  disabled={busy || !online}
+                  onClick={() => enter(undefined, undefined, true)}
+                >
+                  <Zap aria-hidden fill="currentColor" /> Ghép nhanh
+                  <span>4 ghế · 10 giây</span>
+                </button>
+              )}
               <div className="pick-title">
                 {joining ? "Tham gia bằng mã" : "Mở phòng mới"}
               </div>
               <small className="room-hint">
-                Bạn sẽ chọn nhân vật trong phòng chờ.
+                Đổi diện mạo bất cứ lúc nào trong phòng chờ.
               </small>
               {!joining && (
                 <>
@@ -493,24 +548,43 @@ function App() {
                   </>
                 )}
               </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => (joining ? home() : join(true))}
-              >
-                {joining ? (
-                  <>
-                    <ArrowLeft /> Quay lại
-                  </>
-                ) : (
-                  <>
-                    <LogIn /> Vào phòng
-                  </>
+              <div className="join-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => (joining ? home() : join(true))}
+                >
+                  {joining ? (
+                    <>
+                      <ArrowLeft /> Quay lại
+                    </>
+                  ) : (
+                    <>
+                      <LogIn /> Vào phòng
+                    </>
+                  )}
+                </button>
+                {!joining && (
+                  <Wardrobe
+                    p={{
+                      piece: style?.piece ?? 0,
+                      look: style?.look ?? defaultLook,
+                      color: 0,
+                    }}
+                    world={world.id}
+                    disabled={busy || !online || !style}
+                    save={saveStyle}
+                  />
                 )}
-              </button>
+              </div>
             </form>
           )}
         </main>
+      ) : searching && player ? (
+        <QuickMatch
+          {...{ g, me, now, send }}
+          disabled={busy || !online || replaced}
+        />
       ) : g.phase === "lobby" && player ? (
         <main className="comic-room">
           <section className="comic-title">
@@ -622,36 +696,21 @@ function App() {
                 </section>
               </div>
               <div>
-                {player.piece < 0
-                  ? "Chọn nhân vật để sẵn sàng"
-                  : "Nhân vật · " + names[player.piece]}
-                <Characters
+                <Wardrobe
+                  p={player}
+                  world={world.id}
+                  disabled={busy || !online || replaced}
+                  save={({ piece, look }, finish) =>
+                    send("dress", piece, { look }, finish)
+                  }
+                />
+                <FacePicker
+                  piece={player.piece}
                   look={player.look}
                   face={player.face}
-                  selected={player.piece}
-                  choose={(i) => {
-                    if (i !== player.piece) send("piece", i);
-                  }}
-                  taken={g.players
-                    .filter((p) => p.id !== me)
-                    .map((p) => p.piece)}
+                  save={updateFace}
+                  disabled={busy || !online || replaced}
                 />
-                {player.piece >= 0 && (
-                  <>
-                    <Wardrobe
-                      key={player.piece}
-                      p={player}
-                      disabled={busy || !online || replaced}
-                      save={(look) => send("dress", undefined, { look })}
-                    />
-                    <FacePicker
-                      piece={player.piece}
-                      face={player.face}
-                      save={updateFace}
-                      disabled={busy || !online || replaced}
-                    />
-                  </>
-                )}
               </div>
             </div>
             <div className="lobbyActions">
@@ -701,10 +760,16 @@ function App() {
         </button>
         <h2>Cách chơi</h2>
         <p>
+          Ghép nhanh tìm tối đa 4 người trên một bàn ngẫu nhiên. Chọn trang phục
+          trước khi ghép. Đủ người là vào trận ngay, sau 10 giây bot sẽ lấp các
+          ghế trống.
+        </p>
+        <p>
           Sau khi đăng nhập, tạo phòng hoặc vào phòng bằng mã hay liên kết mời.
           Chủ phòng chọn bản đồ lúc tạo phòng và có thể thêm bot để chơi một
-          mình. Trong phòng chờ, chọn một nhân vật còn trống rồi bấm Sẵn sàng.
-          Khi có 2–4 người và tất cả đều sẵn sàng, chủ phòng bấm Bắt đầu.
+          mình. Dùng Tủ đồ ở sảnh hoặc phòng chờ để đổi nhân vật và skin. Nhiều
+          người có thể dùng chung skin. Khi vào phòng, bấm Sẵn sàng. Khi có 2–4
+          người và tất cả đều sẵn sàng, chủ phòng bấm Bắt đầu.
         </p>
         <p>
           Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay

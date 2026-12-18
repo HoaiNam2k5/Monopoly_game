@@ -15,6 +15,9 @@ import {
   stakes,
   limits,
   openingMs,
+  quickMatchMs,
+  defaultLook,
+  type Appearance,
   type ChatLine,
   type Look,
   type Score,
@@ -42,7 +45,7 @@ function lobby(code: string, host = "", version = 0): Game {
   return {
     code,
     world: worlds[0].id,
-    shape: "diamond",
+    shape: "rectangle",
     host,
     version,
     players: [],
@@ -72,6 +75,58 @@ function removeGuest({ game: g, keys, owners }: Room, id: string) {
     g.host = (humans.find((p) => p.online) ?? humans[0])?.id ?? "";
 }
 
+function addBot(g: Game) {
+  check(g.players.length < 4, "Phòng đã đầy.");
+  const color = [0, 1, 2, 3].find(
+    (i) => !g.players.some((x) => x.color === i),
+  )!;
+  const piece = [7, 6, 5, 4, 3, 2, 1, 0].find(
+    (i) => !g.players.some((x) => x.piece === i),
+  )!;
+  const name = ["Bot Báo", "Bot Móm", "Bot Lươn", "Bot Hề"].find(
+    (n) => !g.players.some((x) => x.name === n),
+  )!;
+  g.players.push({
+    id: randomUUID(),
+    bot: true,
+    name,
+    piece,
+    color,
+    ready: true,
+    online: true,
+    offlineAt: null,
+    cash: 0,
+    pos: 0,
+    jail: null,
+    rank: null,
+  });
+}
+
+function begin(g: Game, now: number) {
+  if (g.matchUntil !== undefined) while (g.players.length < 4) addBot(g);
+  // Reserve the opening for every client before starting the clocks.
+  start(g, now + openingMs);
+  g.openingEndsAt = now + openingMs;
+}
+
+function appearance(piece: number, look: Look): Appearance {
+  check(
+    Number.isInteger(piece) &&
+      piece >= 0 &&
+      piece < 8 &&
+      look &&
+      ["male", "female"].includes(look.gender) &&
+      Number.isInteger(look.house) &&
+      look.house >= 0 &&
+      look.house <= 4 &&
+      [look.outfit, look.dice].every(
+        (n) => Number.isInteger(n) && n >= 0 && n < 8,
+      ),
+    "Bộ đồ không hợp lệ.",
+  );
+  const { gender, outfit, dice, house } = look;
+  return { piece, look: { gender, outfit, dice, house } };
+}
 function command(room: Room, p: Player, c: Command, now: number) {
   const g = room.game;
   if (c.action === "world")
@@ -151,33 +206,15 @@ function command(room: Room, p: Player, c: Command, now: number) {
     return;
   }
   const { action, index } = c;
+  if (g.matchUntil !== undefined)
+    check(
+      action === "leave" || action === "piece",
+      "Đang ghép nhanh, ván sẽ tự bắt đầu.",
+    );
   switch (action) {
     case "addBot": {
       check(p.id === g.host, "Chỉ chủ phòng được thêm bot.");
-      check(g.players.length < 4, "Phòng đã đầy.");
-      const color = [0, 1, 2, 3].find(
-        (i) => !g.players.some((x) => x.color === i),
-      )!;
-      const piece = [7, 6, 5, 4, 3, 2, 1, 0].find(
-        (i) => !g.players.some((x) => x.piece === i),
-      )!;
-      const name = ["Bot Báo", "Bot Móm", "Bot Lươn", "Bot Hề"].find(
-        (n) => !g.players.some((x) => x.name === n),
-      )!;
-      g.players.push({
-        id: randomUUID(),
-        bot: true,
-        name,
-        piece,
-        color,
-        ready: true,
-        online: true,
-        offlineAt: null,
-        cash: 0,
-        pos: 0,
-        jail: null,
-        rank: null,
-      });
+      addBot(g);
       break;
     }
     case "removeBot": {
@@ -192,21 +229,7 @@ function command(room: Room, p: Player, c: Command, now: number) {
       p.ready = !p.ready;
       break;
     case "dress": {
-      check(p.piece >= 0, "Hãy chọn nhân vật trước khi thay đồ.");
-      const look = c.look;
-      check(
-        look &&
-          ["default", "male", "female"].includes(look.gender) &&
-          Number.isInteger(look.house) &&
-          look.house >= 0 &&
-          look.house <= 4 &&
-          [look.outfit, look.dice].every(
-            (n) => Number.isInteger(n) && n >= 0 && n < 4,
-          ),
-        "Bộ đồ không hợp lệ.",
-      );
-      const { gender, outfit, dice, house } = look;
-      p.look = { gender, outfit, dice, house };
+      Object.assign(p, appearance(index ?? p.piece, c.look!));
       p.ready = false;
       break;
     }
@@ -215,18 +238,16 @@ function command(room: Room, p: Player, c: Command, now: number) {
       check(
         index !== undefined &&
           index < (action === "piece" ? 8 : 4) &&
-          !g.players.some((x) => x !== p && x[action] === index),
+          (action === "piece" ||
+            !g.players.some((x) => x !== p && x.color === index)),
         "Đã có người chọn.",
       );
       p[action] = index;
-      p.ready = false;
+      p.ready = g.matchUntil !== undefined;
       break;
     case "start":
       check(g.host === p.id, "Chỉ chủ phòng được bắt đầu ván.");
-      // Start both clocks after the presentation. Skipping is local and
-      // never requires waiting for acknowledgements from other clients.
-      start(g, now + openingMs);
-      g.openingEndsAt = now + openingMs;
+      begin(g, now);
       break;
     case "leave":
       removeGuest(room, p.id);
@@ -332,6 +353,30 @@ export function createGameServer(
     const row = readLook.get(account, piece);
     return row ? JSON.parse(String(row.look)) : undefined;
   }
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS equipped_skin(account INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, piece INTEGER NOT NULL)",
+  );
+  const equip = db.prepare(
+    "INSERT INTO equipped_skin VALUES (?,?) ON CONFLICT(account) DO UPDATE SET piece=excluded.piece",
+  );
+  const currentSkin = db.prepare(
+    "SELECT piece FROM equipped_skin WHERE account=?",
+  );
+  function equipped(account: number): Appearance {
+    const piece = Number(currentSkin.get(account)?.piece ?? 0);
+    const look = outfitFor(account, piece) ?? defaultLook;
+    return {
+      piece,
+      look:
+        look.gender === "default"
+          ? { ...look, gender: piece === 0 || piece === 3 ? "female" : "male" }
+          : look,
+    };
+  }
+  function storeLook(account: number, piece: number, look: Look) {
+    saveLook.run(account, piece, JSON.stringify(look));
+    equip.run(account, piece);
+  }
   // Handlers are synchronous. Publish a new snapshot only after its receipt commits.
   // Keep the last verified snapshot outside the HTTP root, including WAL changes.
   function backup() {
@@ -368,6 +413,7 @@ export function createGameServer(
   let nextBackup = clock() + 86_400_000;
   let timer: ReturnType<typeof setInterval> | undefined;
   const botDue = new Map<string, number>();
+  const searches = new Map<string, ReturnType<typeof setTimeout>>();
   function commit(room: Room, player?: string, id?: string, dressed?: Player) {
     const g = room.game;
     g.version++;
@@ -388,11 +434,7 @@ export function createGameServer(
             score.run(room.owners[p.id], Number(p.rank === 1));
         }
         if (dressed?.look)
-          saveLook.run(
-            room.owners[dressed.id],
-            dressed.piece,
-            JSON.stringify(dressed.look),
-          );
+          storeLook(room.owners[dressed.id], dressed.piece, dressed.look);
         save.run(g.code, JSON.stringify(room));
         if (player && id) record.run(g.code, player, id, g.version);
       }
@@ -408,6 +450,16 @@ export function createGameServer(
       rooms.delete(g.code);
       chats.delete(g.code);
     } else rooms.set(g.code, room);
+    if (g.matchUntil !== undefined && g.phase === "lobby" && g.players.length) {
+      if (!searches.has(g.code))
+        searches.set(
+          g.code,
+          setTimeout(() => tick(g.code), Math.max(0, g.matchUntil - clock())),
+        );
+    } else if (searches.has(g.code)) {
+      clearTimeout(searches.get(g.code));
+      searches.delete(g.code);
+    }
     if (!rooms.size && timer) {
       clearInterval(timer);
       timer = undefined;
@@ -428,6 +480,14 @@ export function createGameServer(
     const room = rooms.get(code);
     if (!room) return;
     const now = clock();
+    if (room.game.matchUntil !== undefined && room.game.phase === "lobby") {
+      if (now >= room.game.matchUntil) {
+        const next = structuredClone(room);
+        begin(next.game, now);
+        commit(next);
+      }
+      return;
+    }
     const overdue = (p: Player) =>
       p.offlineAt !== null && now - p.offlineAt >= GRACE;
     const due = (g: Game) =>
@@ -484,11 +544,17 @@ export function createGameServer(
 
   for (const row of db.prepare("SELECT body FROM rooms").all()) {
     const room: Room = JSON.parse(String(row.body));
+    // A pending search has no connected participants after a restart.
+    if (room.game.phase === "lobby" && room.game.matchUntil !== undefined) {
+      drop.run(room.game.code);
+      continue;
+    }
     room.owners ??= {};
     room.game.shape ??= "diamond";
     room.game.world ??= worlds[0].id;
     for (const p of room.game.players) {
       if (p.bot) continue;
+      if (p.piece < 0) Object.assign(p, equipped(room.owners[p.id]));
       p.online = false;
       p.offlineAt ??= clock();
     }
@@ -514,7 +580,7 @@ export function createGameServer(
     let until = 0,
       count = 0;
     function handle(
-      event: "enter" | "command" | "face" | "chat" | "standings",
+      event: "enter" | "command" | "face" | "chat" | "standings" | "wardrobe",
       run: (data: any, user: { id: number; name: string }) => Reply,
     ) {
       socket.on(event, (data, ack) => {
@@ -549,6 +615,20 @@ export function createGameServer(
         }
       });
     }
+    handle("wardrobe", (data, user) => {
+      check(!me, "Hãy đổi đồ trong phòng chờ.");
+      if (data.look === undefined) return { appearance: equipped(user.id) };
+      const choice = appearance(data.piece, data.look);
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        storeLook(user.id, choice.piece, choice.look);
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      return { appearance: choice };
+    });
     handle(
       "enter",
       (
@@ -558,6 +638,7 @@ export function createGameServer(
           code: input,
           token,
           expectedName,
+          quick = false,
           world,
           shape,
           capital,
@@ -587,9 +668,32 @@ export function createGameServer(
         );
         let key = (input || "").trim().toUpperCase();
         let room: Room;
+        check(typeof quick === "boolean", "Chế độ ghép không hợp lệ.");
+        if (quick) {
+          check(
+            !key &&
+              [token, face, world, shape, capital, minutes].every(
+                (x) => x === undefined,
+              ),
+            "Ghép nhanh dùng thiết lập chung.",
+          );
+          const now = clock();
+          for (const { game, owners } of rooms.values()) {
+            if (game.matchUntil === undefined || game.phase === "finished")
+              continue;
+            check(
+              !game.players.some(
+                (p) => owners[p.id] === user.id && p.rank === null,
+              ),
+              "Bạn đang ghép hoặc chơi một ván nhanh ở cửa sổ khác.",
+            );
+            if (game.phase === "lobby" && now < game.matchUntil)
+              key = game.code;
+          }
+        }
         if (key) {
           check(/^[A-Z0-9]{6}$/.test(key), "Mã phòng gồm 6 ký tự.");
-          tick(key);
+          if (!quick) tick(key);
           const old = rooms.get(key);
           if (!old) throw new InvalidSession("Không tìm thấy phòng.");
           room = structuredClone(old);
@@ -599,6 +703,14 @@ export function createGameServer(
             key = newCode();
           } while (rooms.has(key));
           room = { game: lobby(key), keys: {}, owners: {} };
+          if (quick) {
+            const shapes = Object.keys(
+              boardShapes,
+            ) as (keyof typeof boardShapes)[];
+            room.game.matchUntil = clock() + quickMatchMs;
+            room.game.world = worlds[randomInt(worlds.length)].id;
+            room.game.shape = shapes[randomInt(shapes.length)];
+          }
           if (capital !== undefined) {
             check(stakes.includes(capital), "Vốn không hợp lệ.");
             room.game.capital = capital;
@@ -649,6 +761,10 @@ export function createGameServer(
           player.offlineAt = null;
         } else {
           check(
+            quick || g.matchUntil === undefined,
+            "Hãy dùng Ghép nhanh để tìm trận.",
+          );
+          check(
             g.phase === "lobby" && g.players.length < 4,
             "Phòng đã đầy hoặc ván đã bắt đầu.",
           );
@@ -661,21 +777,20 @@ export function createGameServer(
               (Number.isInteger(piece) && piece >= 0 && piece < 8),
             "Hãy chọn nhân vật.",
           );
-          // Older clients still send their selection on entry. New seats start unclaimed.
-          const occupied = g.players.map((p) => p.piece).filter((i) => i >= 0);
-          if (occupied.includes(piece))
-            return { error: "Nhân vật này đã có người chọn.", occupied };
+          const choice =
+            piece === undefined || quick
+              ? equipped(user.id)
+              : { piece, look: outfitFor(user.id, piece) };
           const color = [0, 1, 2, 3].find(
             (v) => !g.players.some((p) => p.color === v),
           )!;
           player = {
             id: randomUUID(),
             name: user.name,
-            piece: piece ?? -1,
-            look: piece === undefined ? undefined : outfitFor(user.id, piece),
+            ...choice,
             color,
             online: true,
-            ready: false,
+            ready: quick,
             offlineAt: null,
             cash: 0,
             pos: 0,
@@ -687,6 +802,7 @@ export function createGameServer(
           token = randomBytes(32).toString("base64url");
           room.keys[player.id] = hash(token);
           room.owners[player.id] = user.id;
+          if (quick && g.players.length === 4) begin(g, clock());
         }
         commit(room);
         code = key;
@@ -752,7 +868,8 @@ export function createGameServer(
         room &&
           live.get(me) === socket &&
           room.owners[me] === user.id &&
-          room.game.phase === "lobby",
+          room.game.phase === "lobby" &&
+          room.game.matchUntil === undefined,
         "Chỉ đổi ảnh trong phòng chờ.",
       );
       check(
@@ -786,19 +903,11 @@ export function createGameServer(
       check(room && p && room.owners[me] === user.id, "Bạn đã rời phòng.");
       if (receipt.get(code, me, c.id))
         return { state: snapshot(room.game), now: clock() };
-      if (
-        room.game.phase === "lobby" &&
-        c.action === "piece" &&
-        room.game.players.some(
-          (other) => other.id !== me && other.piece === c.index,
-        )
-      ) {
-        throw new Error(
-          "Nhân vật này đã có người chọn. Bạn chọn nhân vật khác nhé!",
-        );
-      }
       check(
-        c.version === room.game.version,
+        c.version === room.game.version ||
+          (room.game.matchUntil !== undefined &&
+            room.game.phase === "lobby" &&
+            (c.action === "leave" || c.action === "piece")),
         "Ván vừa thay đổi, vui lòng thử lại.",
       );
       command(room, p, c, clock());
@@ -817,8 +926,12 @@ export function createGameServer(
       const room = structuredClone(rooms.get(code));
       const p = room?.game.players.find((x) => x.id === me);
       if (room && p) {
-        p.online = false;
-        p.offlineAt = clock();
+        if (room.game.phase === "lobby" && room.game.matchUntil !== undefined)
+          removeGuest(room, me);
+        else {
+          p.online = false;
+          p.offlineAt = clock();
+        }
         commit(room);
       }
     });
@@ -830,6 +943,7 @@ export function createGameServer(
     async close() {
       clearInterval(sweep);
       await io.close();
+      for (const alarm of searches.values()) clearTimeout(alarm);
       clearInterval(timer);
       db.close();
     },

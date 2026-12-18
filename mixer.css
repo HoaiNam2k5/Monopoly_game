@@ -66,7 +66,7 @@ dialog.mix-panel {
 .top dialog.mix-panel .audio {
   background: white;
 }
-.j97-player {
+.music-player {
   width: min(420px, 95vw);
   padding: 0;
   border: 3px solid #271739;
@@ -75,38 +75,27 @@ dialog.mix-panel {
   background: #fff9e9;
   color: #271739;
 }
-.j97-player::backdrop {
+.music-player::backdrop {
   background: #19082fb0;
 }
-.j97-player section {
+.music-player section {
   padding: 15px;
   display: grid;
   gap: 10px;
 }
-.j97-player header,
-.j97-player footer,
+.music-player header,
+.music-player footer,
 .album-buttons {
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 950;
 }
-.j97-player header button {
+.music-player header button {
   margin-left: auto;
   padding: 5px;
 }
-.j97-player iframe {
-  border: 0;
-  width: 100%;
-  height: min(54dvh, 460px);
-  border-radius: 12px;
-  background: #eee5da;
-}
-.j97-player a {
-  color: #9a104d;
-  font-weight: 900;
-}
-.j97-player button,
+.music-player button,
 .mix-panel .album-buttons button {
   font-size: 13px;
   padding: 9px 6px;
@@ -117,7 +106,7 @@ dialog.mix-panel {
   font-weight: 900;
   box-shadow: 0 2px;
 }
-.j97-player footer button,
+.music-player footer button,
 .album-buttons button {
   flex: 1;
 }
@@ -142,19 +131,19 @@ dialog.mix-panel {
     line-height: 1.1;
   }
 }
-.j97-player .local-library {
+.music-player .local-library {
   display: grid;
   gap: 8px;
   min-width: 0;
 }
-.j97-player .local-actions {
+.music-player .local-actions {
   display: flex;
   gap: 6px;
 }
-.j97-player .local-actions button {
+.music-player .local-actions button {
   flex: 1;
 }
-.j97-player section {
+.music-player section {
   grid-template-columns: minmax(0, 1fr);
 }
 .local-library select {
@@ -173,9 +162,7 @@ dialog.mix-panel {
   text-decoration: underline;
   padding: 3px;
 }
-.j97-player:has(.local-library) iframe {
-  height: clamp(220px, 43dvh, 400px);
-}
+
 .mix-panel p {
   overflow-wrap: anywhere;
 }

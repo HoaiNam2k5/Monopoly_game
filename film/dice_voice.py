@@ -3,35 +3,23 @@ import asyncio
 from pathlib import Path
 import edge_tts
 
-lines = [
-    "Hai điểm! Đi bộ cho khỏe.",
-    "Ba điểm! Nhích nhẹ thôi.",
-    "Bốn điểm! Ví còn ổn chứ?",
-    "Năm điểm! Đất ơi, anh tới!",
-    "Sáu điểm! Lộc tới, lộc tới!",
-    "Bảy điểm! Né tiền thuê nào!",
-    "Tám điểm! Chuẩn bị chốt đơn!",
-    "Chín điểm! Đại gia xuất phát!",
-    "Mười điểm! Bay luôn!",
-    "Mười một điểm! Phanh đâu rồi?",
-    "Mười hai điểm! Hết ga, hết số!",
-]
+lines = ["Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín.",
+         "Mười", "Mười một", "Mười hai"]
 dest = Path("public/voice")
 dest.mkdir(parents=True, exist_ok=True)
 
 async def render(total, line, limit):
     async with limit:
         target = dest / f"{total}.mp3"
-        if target.exists() and target.stat().st_size > 3000:
-            return
         for attempt in range(3):
             try:
-                speech = edge_tts.Communicate(line, "vi-VN-NamMinhNeural", rate="+12%")
+                speech = edge_tts.Communicate(line, "vi-VN-NamMinhNeural")
                 await speech.save(str(target.with_suffix(".tmp")))
                 target.with_suffix(".tmp").replace(target)
                 print(total, flush=True)
                 return
             except Exception:
+                target.with_suffix(".tmp").unlink(missing_ok=True)
                 if attempt == 2:
                     raise
                 await asyncio.sleep(2)

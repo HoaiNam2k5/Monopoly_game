@@ -1,7 +1,7 @@
 import { createElement } from "react";
 export const colors = ["#19b89f", "#ff7165", "#418af5", "#9962ed"];
 export const names = [
-  "Mơ",
+  "Nguyên bản",
   "Phi công",
   "Nhiếp ảnh gia",
   "Mèo tím",
@@ -58,6 +58,10 @@ export const diceStyles = [
   ["#bd1744", "#fff1ce"],
   ["#126bbf", "#cbffff"],
   ["#221939", "#ffd36a"],
+  ["#036f5a", "#afffcf"],
+  ["#ffac29", "#632515"],
+  ["#5636bd", "#ffeaff"],
+  ["#ff9cc0", "#720844"],
 ];
 export function diceSkin(g: import("./shared").State) {
   return (

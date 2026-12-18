@@ -1,0 +1,312 @@
+@media (min-width: 921px) {
+  .playing:not(.playground)
+    main.bp-game[data-shape="rectangle"]:has(.arena-menu) {
+    min-height: 100dvh;
+  }
+}
+/* One scene with room for two pairs of full-size chibis outside the playing area. */
+.playing
+  .bp-game.three-game[data-shape="rectangle"]
+  .arena-play
+  .table-stage:not(.enlarged) {
+  width: min(75%, calc(var(--size) * var(--fit)));
+  margin: auto;
+}
+.playing .bp-game[data-companions] .camera-frame,
+.playing .bp-game[data-companions] .bp-scroll,
+.playing .bp-game[data-companions] .bp-board.hex-flat {
+  overflow: visible;
+}
+.playing .bp-game[data-companions] .game-scene {
+  position: absolute !important;
+  inset: 0 -16% !important;
+  width: 132% !important;
+  pointer-events: none;
+}
+.playing .bp-game[data-shape="rectangle"] .bp-board.hex-flat {
+  width: min(75%, calc(var(--size) - 14px));
+  margin: auto;
+}
+.playing .bp-game[data-shape="rectangle"] {
+  background:
+    radial-gradient(ellipse at 50% 35%, #7465a459, #27234b8c), #282f55;
+}
+.playing .bp-game[data-shape="rectangle"] .map-film {
+  opacity: 0.56;
+}
+.playing .bp-game[data-shape="rectangle"] .street-track button.street-card {
+  border-radius: 0.38cqw;
+  box-shadow: inset 0 0 0 0.115cqw #473655;
+}
+.playing
+  .bp-game[data-shape="rectangle"]
+  .street-track
+  button.street-card:is(:hover, :focus-visible, [data-active]) {
+  box-shadow:
+    inset 0 0 0 0.23cqw #f99e37,
+    0 0 0.7cqw #ffcd30;
+}
+.playing .bp-game[data-companions] .stage-hud .turn-label {
+  top: 2.7%;
+  padding: 0.55cqw 1.5cqw;
+  color: #472743;
+  border: 0.19cqw solid #603758;
+  background: linear-gradient(#fffef8, #ffefd1);
+  box-shadow:
+    inset 0 -0.26cqw #ffcc8e,
+    0 0.32cqw #603758;
+  border-radius: 3cqw;
+  font-size: 1.42cqw;
+}
+.playing .bp-game[data-companions] .stage-hud .turn-label small {
+  color: #864671;
+}
+.playing .bp-game[data-companions] .corner-cast article.bp-player {
+  position: absolute;
+  inset: 29% auto auto -14.7%;
+  width: 14.4cqw;
+  padding: 0.5cqw 0.35cqw 0.62cqw;
+  border: 0.2cqw solid #563451;
+  border-radius: 1.45cqw;
+  box-shadow:
+    0 0.32cqw #563451,
+    0 0.55cqw 0.85cqw #26154644,
+    inset 0 0 0 0.23cqw white,
+    inset 0 -0.48cqw color-mix(in srgb, var(--player) 72%, white);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--player) 29%, #fff),
+    #fffdf7 52%
+  );
+  text-align: center;
+  color: #46243f;
+}
+.playing
+  .bp-game[data-companions]
+  .corner-cast
+  article.bp-player:is([data-seat="1"], [data-seat="2"]) {
+  left: auto;
+  right: -14.7%;
+}
+.playing
+  .bp-game[data-companions]
+  .corner-cast
+  article.bp-player:is([data-seat="2"], [data-seat="3"]) {
+  top: 77%;
+}
+.playing .bp-game[data-companions] .corner-cast article.bp-active {
+  box-shadow:
+    0 0.3cqw #663b50,
+    0 0 1.5cqw #ffd486,
+    inset 0 0 0 0.24cqw white,
+    inset 0 -0.5cqw #ffb351;
+  outline: 0.24cqw solid #ffcb4e;
+  background: linear-gradient(#ffdc81, #fff6d7);
+}
+.playing .bp-game[data-companions] .bp-player > div {
+  min-width: 0;
+  margin: 0;
+}
+.playing .bp-game[data-companions] .bp-player b {
+  color: #47233e;
+  font-weight: 1000;
+  font-size: 1.26cqw;
+  justify-content: center;
+}
+.playing .bp-game[data-companions] .bp-player b span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.playing .bp-game[data-companions] .corner-cast article.bp-player strong {
+  font-size: 1.64cqw;
+  color: #8c3959;
+}
+.playing .bp-game[data-companions] .corner-cast article.bp-player small {
+  color: #66465d;
+  font-size: 1.08cqw;
+}
+.hero-glints {
+  display: none;
+}
+.bp-game[data-companions] .hero-glints {
+  display: block;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: 14cqw;
+  filter: drop-shadow(0 0.13cqw 0.12cqw #42225285);
+}
+.hero-glints span {
+  position: absolute;
+  top: 37%;
+  left: 4%;
+  color: #ffdf6f;
+  font-size: 2.25cqw;
+  animation: hero-twinkle 2.6s ease-in-out infinite;
+}
+.hero-glints span:nth-child(2) {
+  top: 57%;
+  left: 83%;
+  font-size: 1.7cqw;
+  color: #fff4f6;
+  animation-delay: -1s;
+}
+.hero-glints span:nth-child(3) {
+  top: 7%;
+  left: 75%;
+  font-size: 2.35cqw;
+  rotate: 16deg;
+  color: #ff6488;
+  -webkit-text-stroke: 0.13cqw #fff7dc;
+  animation-delay: -1.6s;
+}
+@keyframes hero-twinkle {
+  0%,
+  100% {
+    scale: 0.84;
+    translate: 0 5%;
+  }
+  50% {
+    scale: 1.12;
+    translate: 0 -9%;
+  }
+}
+.playing .bp-game[data-companions] .corner-cast article.bp-player i {
+  inset: auto auto 110% 50%;
+  translate: -50% 0;
+  width: 12.15cqw;
+  height: 12.15cqw;
+}
+.playing .bp-game[data-companions] .corner-cast .prize {
+  display: none;
+}
+.playing .bp-game[data-companions] .corner-cast .figurine {
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 921px) {
+  .playing .bp-game[data-shape="rectangle"] .camera-tools {
+    display: flex;
+    top: 46%;
+    left: 6.6%;
+    transform: translate(-50%, -50%);
+  }
+  .playing .bp-game[data-shape="rectangle"] .camera-tools button {
+    width: clamp(27px, 2.8vw, 37px);
+    padding: 4px;
+  }
+  .playing .bp-game[data-shape="rectangle"] .camera-tools output {
+    width: 3.5ch;
+    font-size: 10px;
+  }
+  .playing .bp-game[data-shape="rectangle"] .camera-tools button:last-child {
+    border-top: none;
+    border-left: 1px solid #ffffff35;
+    border-radius: 0 14px 14px 0;
+  }
+  .playing .bp-game[data-shape="rectangle"] .menu-toggle {
+    top: 46%;
+    right: 6.6%;
+    translate: 50% -50%;
+  }
+}
+@media (max-width: 920px) and (orientation: portrait) {
+  .playing
+    .bp-game.three-game[data-shape="rectangle"]
+    .arena-play
+    .table-stage:not(.enlarged),
+  .playing .bp-game[data-shape="rectangle"] .bp-board.hex-flat {
+    width: min(100%, calc((100dvh - 166px) / 1.33));
+    margin: 0 auto;
+  }
+  .playing .bp-game[data-shape="rectangle"] .bp-board.hex-flat {
+    width: min(100%, calc((100dvh - 166px) / 1.52));
+  }
+  .playing
+    .bp-game[data-shape="rectangle"]
+    .arena-play
+    > :is(.table-scroll, .bp-scroll) {
+    padding-block: min(23vw, calc((100dvh - 166px) * 0.17));
+    max-height: none;
+  }
+  .playing .bp-game[data-companions] .game-scene {
+    inset: -23cqw 0 !important;
+    width: 100% !important;
+    height: calc(100% + 46cqw) !important;
+  }
+  .playing .bp-game[data-companions] .corner-cast article.bp-player {
+    inset: -18cqw auto auto 18cqw;
+    width: 30.5cqw;
+    padding: 1.2cqw 0.45cqw;
+    border-radius: 3.2cqw;
+    border-width: 0.48cqw;
+  }
+  .playing
+    .bp-game[data-companions]
+    .corner-cast
+    article.bp-player:is([data-seat="1"], [data-seat="2"]) {
+    left: auto;
+    right: 18cqw;
+  }
+  .playing
+    .bp-game[data-companions]
+    .corner-cast
+    article.bp-player:is([data-seat="2"], [data-seat="3"]) {
+    top: calc(100% + 3cqw);
+  }
+  .playing .bp-game[data-companions] .corner-cast article.bp-player b {
+    font-size: 2.92cqw;
+  }
+  .playing .bp-game[data-companions] .corner-cast article.bp-player strong {
+    font-size: 3.6cqw;
+  }
+  .playing .bp-game[data-companions] .corner-cast article.bp-player small {
+    font-size: 2.42cqw;
+  }
+  .playing
+    .bp-game[data-companions]
+    .corner-cast
+    article.bp-player
+    :is(i, .hero-glints) {
+    position: absolute;
+    inset: 50% auto auto -9cqw;
+    translate: -50% -50%;
+    width: 16cqw;
+    height: 16cqw;
+  }
+  .playing
+    .bp-game[data-companions]
+    .corner-cast
+    article.bp-player:is([data-seat="1"], [data-seat="2"])
+    :is(i, .hero-glints) {
+    left: calc(100% + 9cqw);
+  }
+  .playing .bp-game[data-companions] .stage-hud .turn-label {
+    font-size: 2.45cqw;
+    top: 1%;
+  }
+}
+
+@media (max-width: 920px) and (orientation: landscape) {
+  .playing .bp-game[data-companions] .corner-cast article.bp-player b {
+    font-size: 1.85cqw;
+  }
+  .playing .bp-game[data-companions] .corner-cast article.bp-player strong {
+    font-size: 2.02cqw;
+  }
+  .playing .bp-game[data-companions] .corner-cast article.bp-player small {
+    font-size: 1.55cqw;
+  }
+  .playing .bp-game[data-companions] .stage-hud .turn-label {
+    font-size: 2.1cqw;
+  }
+  .playing
+    .bp-game[data-shape="rectangle"]
+    .arena-play
+    > .bp-scroll
+    .bp-board.hex-flat {
+    width: min(75%, var(--size));
+  }
+}

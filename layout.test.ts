@@ -5,7 +5,7 @@ import { tracks, anchors, anchor, slot, viewerSeats } from "./layout";
 import { tiles } from "./data";
 import { plotLayout } from "./plotLayout";
 
-test("40 nhãn đất không chồng nhau khi xoay cả bốn kiểu bàn 2D và 3D", () => {
+test("40 nhãn đất không chồng nhau khi xoay các kiểu bàn 2D và 3D", () => {
   for (const shape of Object.keys(tracks) as BoardShape[]) {
     for (const tilt of [undefined, 34, 47, 52]) {
       const aspect = tilt === undefined ? 1 : frameHeight(tilt) / frameWidth;
@@ -41,7 +41,12 @@ test("40 ô trên viền, thứ tự và đường đi khép kín", () => {
     anchors.forEach(({ x, z }, i) => {
       const before = anchor((i + 39) % 40),
         next = anchor((i + 1) % 40);
-      assert.ok(Math.abs(Math.hypot(next.x - x, next.z - z) - 1) < 0.05);
+      const step = Math.hypot(next.x - x, next.z - z);
+      if (anchors === tracks.rectangle.anchors)
+        assert.ok(
+          Math.abs(step - (Math.floor(i / 10) % 2 === 0 ? 1.21 : 1.01)) < 1e-6,
+        );
+      else assert.ok(Math.abs(step - 1) < 0.05);
       if (
         Math.abs(
           (x - before.x) * (next.z - z) - (z - before.z) * (next.x - x),

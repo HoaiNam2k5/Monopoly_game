@@ -13,6 +13,7 @@ function track(
   sceneryYaw = 0,
   depth = 1,
   gardens = false,
+  initialYaw = 0,
 ) {
   const span = 40 / corners.length;
   const anchors = Array.from({ length: 40 }, (_, i) => {
@@ -36,9 +37,23 @@ function track(
     sceneryYaw,
     depth,
     gardens,
+    initialYaw,
   };
 }
 export const tracks = {
+  rectangle: track(
+    [
+      [6.05, 5.05],
+      [-6.05, 5.05],
+      [-6.05, -5.05],
+      [6.05, -5.05],
+    ],
+    1.12,
+    0,
+    0.86,
+    false,
+    0.085,
+  ),
   diamond: track(
     [
       [0, 6.55],
@@ -81,8 +96,26 @@ export function boardScale(
   const near =
     Math.max(...corners.map(([x, z]) => rotate({ x, z }, yaw).z)) * 1.104;
   const limit = frameHeight(tilt) * 0.405;
+  // Solve the projected width constraint for each outer corner as it rotates.
+  const widthLimit = frameWidth * 0.495;
+  const fitX =
+    shape === "rectangle"
+      ? Math.min(
+          ...corners.map(([x, z]) => {
+            const p = rotate({ x, z }, yaw);
+            return (
+              widthLimit /
+              (1.105 *
+                (Math.abs(p.x) +
+                  (widthLimit * Math.max(0, p.z) * Math.sin(a)) /
+                    cameraDistance))
+            );
+          }),
+        )
+      : 1;
   return Math.min(
     1,
+    fitX,
     limit / (near * (Math.cos(a) + (limit * Math.sin(a)) / cameraDistance)),
   );
 }

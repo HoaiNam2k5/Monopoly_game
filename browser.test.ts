@@ -53,21 +53,7 @@ try {
       if (!i || i === 3)
         await p.screenshot({ path: "test-results/auth" + i + ".png" });
       if (!i) {
-        await p.route("https://embed.music.apple.com/**", (route) =>
-          route.fulfill({ contentType: "text/html", body: "<p>Album</p>" }),
-        );
-        await p.getByRole("button", { name: "Nghe album J97" }).click();
-        const player = p.locator(".j97-player iframe");
-        assert.match((await player.getAttribute("src"))!, /6808542758$/);
-        await p.getByRole("button", { name: "Thu gọn", exact: true }).click();
-        assert.equal(await player.count(), 1);
-        await p.getByRole("button", { name: "Nghe album J97" }).click();
-        await p
-          .getByRole("button", { name: "Nhạc theo map", exact: true })
-          .click();
-        assert.equal(await player.count(), 0);
-        assert.equal(await p.evaluate(() => localStorage.soundtrack), "maps");
-        const j97 = p.getByRole("button", { name: "Nghe album J97" });
+        const music = p.getByRole("button", { name: "Chọn nhạc nền" });
         const audio = p.locator("audio[data-local-music]");
         const playing = () =>
           p.waitForFunction(() => {
@@ -76,12 +62,12 @@ try {
             );
             return a && !a.paused && a.currentTime > 0.05;
           });
-        await j97.click();
+        await music.click();
         await p
           .locator(".local-library input")
           .setInputFiles(["public/music/lobby.mp3", "public/music/dragon.mp3"]);
         await playing();
-        assert.equal(await player.count(), 0);
+
         await audio.evaluate(
           (a: HTMLAudioElement) => (a.currentTime = a.duration - 0.15),
         );
@@ -130,10 +116,13 @@ try {
         await p.getByRole("button", { name: "Bật âm", exact: true }).click();
         await playing();
         await p.keyboard.press("Escape");
-        await j97.click();
+        await music.click();
         await p.getByRole("button", { name: "Xóa nhạc đã lưu" }).click();
         await p.locator(".local-library select").waitFor({ state: "detached" });
-        await p.locator(".j97-player").getByText("Nhạc theo map").click();
+        await p
+          .locator(".music-player")
+          .getByRole("button", { name: "Nhạc cổ điển", exact: true })
+          .click();
         assert.equal(await audio.getAttribute("src"), null);
         const password = p.locator('input[name="password"]');
         await password.focus();
@@ -229,7 +218,7 @@ try {
         await p.locator('[data-sky="hoian"] video').waitFor();
         assert.equal(
           await p.locator(".shape-choice [aria-pressed=true]").textContent(),
-          "Hình thoi",
+          "Chữ nhật",
         );
         await p.getByRole("button", { name: "Bát giác" }).click();
         await p
@@ -248,24 +237,20 @@ try {
       assert(
         await p
           .getByRole("button", { name: "Sẵn sàng", exact: true })
-          .isDisabled(),
+          .isEnabled(),
       );
-      assert.equal(await p.locator(".roster [aria-pressed=true]").count(), 0);
-      assert.equal(await p.getByText("Chụp hoặc tải ảnh mặt").count(), 0);
-      if (i) assert(await p.locator(".roster button").nth(4).isDisabled());
+      assert.equal(await p.locator(".roster").count(), 0);
+      assert.equal(await p.getByText("Chụp hoặc tải ảnh mặt").count(), 1);
+      assert.equal(
+        await p.locator(".seats .figurine[data-piece='0']").count(),
+        i || 1,
+      );
       if (!i)
         await p.screenshot({
           path: "test-results/choose-in-lobby.png",
           animations: "disabled",
           fullPage: true,
         });
-      await p.locator(".roster").waitFor();
-      assert.equal(await p.locator(".roster button").count(), 8);
-      await p
-        .locator(".roster button")
-        .nth(4 + i)
-        .click();
-      await p.locator(".roster [aria-pressed=true]").waitFor();
       if (i === 0 || i === 3) {
         await p.getByText("Chụp hoặc tải ảnh mặt").click();
         if (i === 0) {
@@ -354,39 +339,24 @@ try {
         }
         await p.screenshot({ path: "test-results/face" + i + ".png" });
         await p.getByText("Gắn mặt vào nhân vật").click();
-        await p.locator(".roster .pawn-face").waitFor();
+        await p
+          .locator(".seats .pawn-face")
+          .nth(i === 0 ? 0 : 1)
+          .waitFor();
         if (!i) {
-          await p.evaluate(() => {
-            const grid = document.createElement("div");
-            grid.id = "faceGrid";
-            grid.style.cssText =
-              "position:fixed;left:0;top:0;display:grid;grid-template-columns:repeat(4,1fr);background:#ffeece;z-index:9999;pointer-events:none";
-            document.body.append(grid);
-          });
+          await p.locator(".open-closet").click();
+          await p.locator(".closet canvas").waitFor();
           for (const n of [0, 1, 2, 3, 5, 6, 7, 4]) {
-            const choice = p.locator(".roster button").nth(n);
+            const choice = p.locator(".skin-grid button").nth(n);
             await choice.click();
-            await choice.locator(".pawn-face").waitFor();
-            await choice.locator(".figurine").evaluate((el) => {
-              const clone = el.cloneNode(true) as HTMLElement;
-              clone.style.width = "164px";
-              clone.style.order = clone.dataset.piece!;
-              document.getElementById("faceGrid")!.append(clone);
-            });
+            assert.equal(await choice.getAttribute("aria-pressed"), "true");
           }
+          await p.getByRole("button", { name: "Lưu tủ đồ" }).click();
           await p
-            .locator("#faceGrid")
-            .screenshot({ path: "test-results/faces.png" });
-          await p.locator("#faceGrid").evaluate((el) => el.remove());
+            .locator('.seats .figurine[data-piece="4"] .pawn-face')
+            .waitFor();
         }
       }
-      assert.equal(
-        await p
-          .locator(".roster button")
-          .nth(4 + i)
-          .getAttribute("aria-pressed"),
-        "true",
-      );
       const lobby = pages[0];
       if (!i) {
         await p.getByText("Thêm bot", { exact: true }).click();
@@ -414,7 +384,16 @@ try {
       assert.ok(await startButton.isDisabled());
       if (i === 0) {
         await p.locator(".open-closet").click();
-        for (const name of ["Nữ", "Thiên sứ", "Hắc kim", "Đảo Rồng"])
+        for (const name of [
+          "Nữ",
+          "Trang phục",
+          "Thiên sứ",
+          "Xúc xắc",
+          "Hắc kim",
+          "Nhà",
+          "Đảo Rồng",
+          "Skin",
+        ])
           await p
             .locator(".closet")
             .getByRole("button", { name, exact: true })

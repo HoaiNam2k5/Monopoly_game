@@ -10,7 +10,16 @@ import {
 } from "./layout";
 import type { BoardShape } from "./shared";
 
-export const flatScale = 6.35;
+export function flatScale(shape: BoardShape = "diamond", yaw = 0) {
+  if (shape !== "rectangle") return 6.35;
+  const extent = Math.max(
+    ...tracks.rectangle.corners.map(([x, z]) => {
+      const p = rotate({ x, z }, yaw);
+      return Math.max(Math.abs(p.x), Math.abs(p.z));
+    }),
+  );
+  return Math.min(6.35, 44.8 / extent);
+}
 
 // In units of 1% of the stage width (including vertical distances).
 // Keep text level while the board rotates. Each caption and its landmark
@@ -22,7 +31,8 @@ export function plotLayout(
 ) {
   const height =
     tilt === undefined ? 100 : (frameHeight(tilt) * 100) / frameWidth;
-  const scale = tilt === undefined ? flatScale : boardScale(tilt, yaw, shape);
+  const scale =
+    tilt === undefined ? flatScale(shape, yaw) : boardScale(tilt, yaw, shape);
   function at(i: number, r: number) {
     const anchor = tracks[shape].anchors[i];
     const a = { x: anchor.x * r, z: anchor.z * r };

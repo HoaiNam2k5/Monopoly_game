@@ -58,7 +58,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     piece: number | null = 0,
     world?: string,
     shape?: string,
-    options?: { capital: number; minutes: number },
+    options?: { capital?: number; minutes?: number; quick?: boolean },
   ) {
     const addr = server.http.address();
     assert.ok(addr && typeof addr === "object");
@@ -78,6 +78,10 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       timeout: 2000,
     });
     connections.push(s);
+    // Another seat can join before the first acknowledgement resolves.
+    let latest: State | undefined;
+    const capture = (state: State) => (latest = state);
+    s.on("state", capture);
     const r: Reply = await s.timeout(3000).emitWithAck("enter", {
       name: "Tên giả",
       code,
@@ -90,12 +94,13 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     const client = {
       name,
       s,
-      state: r.state!,
+      state: latest ?? r.state!,
       me: r.me!,
       token: r.token!,
       error: r.error,
       invalidSession: r.invalidSession,
     };
+    s.off("state", capture);
     s.on("state", (state: State) => (client.state = state));
     return client;
   }
@@ -119,40 +124,32 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     return reply.state!;
   };
   await t.test(
-    "Chọn trong phòng, hai người tranh cùng một nhân vật",
+    "Vào phòng có sẵn nhân vật và dùng trùng skin, màu ghế vẫn riêng",
     async () => {
       const a = await enter("Na", undefined, undefined, null);
       const b = await enter("Nhi", a.state.code, undefined, null);
-      assert.equal(b.state.shape, "diamond");
-      const v = b.state.version;
+      assert.equal(b.state.shape, "rectangle");
       assert.deepEqual(
         b.state.players.map((p) => p.piece),
-        [-1, -1],
+        [0, 0],
       );
-      assert.match(
-        (await request(a, "ready", undefined, v)).error!,
-        /chọn nhân vật/,
-      );
-      const result = await Promise.all(
-        [a, b].map((c) => request(c, "piece", undefined, v, 3)),
-      );
-      assert.equal(result.filter((r) => r.state).length, 1);
-      const state = result.find((r) => r.state)!.state!;
-      assert.equal(state.players.filter((p) => p.piece === 3).length, 1);
-      assert.match(
-        result.find((r) => r.error)!.error!,
-        /Nhân vật này đã có người chọn/,
-      );
-      const loser = result[0].error ? a : b;
+      assert.ok(b.state.players.every((p) => p.look?.gender === "male"));
+      const aReady = await run(a, "ready", b.state.version);
+      assert.ok(aReady.players[0].ready);
       assert.ok(
-        (await request(loser, "piece", undefined, state.version, 3)).error,
+        (await request(b, "color", undefined, aReady.version, 0)).error,
       );
-      const chosen = await request(loser, "piece", undefined, state.version, 2);
+      const one = await request(a, "piece", undefined, aReady.version, 3);
+      const two = await request(b, "piece", undefined, one.state!.version, 3);
       assert.deepEqual(
-        chosen.state!.players.map((p) => p.piece).sort(),
-        [2, 3],
+        two.state!.players.map((p) => p.piece),
+        [3, 3],
       );
-      await run(b, "leave", chosen.state!.version);
+      assert.deepEqual(
+        two.state!.players.map((p) => p.color),
+        [0, 1],
+      );
+      await run(b, "leave", two.state!.version);
       await until(() => a.state.players.length === 1);
       await run(a, "leave", a.state.version);
     },
@@ -168,13 +165,14 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
         action: "dress",
         look: style,
       });
-    assert.match((await dress(b.state.version)).error!, /chọn nhân vật/);
+
     const selected = await request(a, "piece", undefined, b.state.version, 0);
     const ready = await run(a, "ready", selected.state!.version);
     for (const patch of [
       { gender: "x" },
       { outfit: -1 },
-      { dice: 4 },
+      { dice: 8 },
+      { outfit: 8 },
       { house: 0.5 },
       { house: 5 },
     ])
@@ -199,6 +197,21 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     const next = await enter("Na");
     assert.deepEqual(next.state.players[0].look, look);
     await run(next, "leave", next.state.version);
+    const choice = {
+      piece: 6,
+      look: { gender: "female", outfit: 7, dice: 7, house: 4 },
+    };
+    const change = (data: object): Promise<Reply> =>
+      next.s.timeout(3000).emitWithAck("wardrobe", data);
+    assert.ok((await change({ ...choice, piece: 8 })).error);
+    assert.deepEqual((await change(choice)).appearance, choice);
+    const restored = await enter("Na", undefined, undefined, null);
+    assert.equal(restored.state.players[0].piece, 6);
+    assert.deepEqual(restored.state.players[0].look, choice.look);
+    assert.ok(
+      (await restored.s.timeout(3000).emitWithAck("wardrobe", choice)).error,
+    );
+    await run(restored, "leave", restored.state.version);
   });
   await t.test("Bot, quyền chủ phòng, đồng bộ cảnh và khôi phục", async () => {
     assert.match(
@@ -471,7 +484,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
   assert.ok(!mismatch.invalidSession);
   assert.ok((await enter("Mèo", code, undefined, 2)).error);
   assert.ok((await enter("Gà", code, undefined, 8)).error);
-  assert.ok((await enter("Gà", code, undefined, 0)).error);
+
   for (const name of ["Gà", "Vịt", "Cá"])
     clients.push(await enter(name, code, undefined, clients.length));
   let state = clients.at(-1)!.state;
@@ -489,7 +502,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
   assert.ok((await enter("Thỏ", code)).error);
   assert.ok((await enter("Mèo", code, other.token)).error);
   assert.ok((await request(first, "start", undefined, state.version)).error);
-  assert.ok((await request(first, "piece", undefined, state.version, 1)).error);
+  assert.ok((await request(first, "piece", undefined, state.version, 8)).error);
   state = (await request(first, "piece", undefined, state.version, 7)).state!;
   assert.equal(state.players[0].piece, 7);
   for (const c of clients) state = await run(c, "ready", state.version);
@@ -615,4 +628,95 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
   await listen();
   assert.ok(saved().deadline > now);
   assert.ok(saved().move);
+
+  const quick = (name: string) =>
+    enter(name, undefined, undefined, null, undefined, undefined, {
+      quick: true,
+    });
+  await t.test(
+    "Ghép nhanh tách phòng mời, hủy và mất kết nối trả ghế ngay",
+    async () => {
+      const a = await quick("Na");
+      const { code, version, matchUntil } = a.state;
+      assert.equal(matchUntil, now + 10000);
+      assert.ok((await quick("Na")).error);
+      assert.ok((await enter("Nhi", code)).error);
+      assert.ok((await request(a, "addBot")).error);
+      assert.ok((await request(a, "ready")).error);
+      now += 3500;
+      const b = await quick("Nhi");
+      assert.equal(b.state.matchUntil, matchUntil);
+      assert.equal(b.state.code, code);
+      assert.ok((await request(a, "start", undefined, b.state.version)).error);
+      await run(a, "leave", version);
+      await until(() => b.state.host === b.me);
+      const c = await quick("Na");
+      c.s.disconnect();
+      await until(() => b.state.players.length === 1);
+      await run(b, "leave", b.state.version);
+      assert.ok((await enter("Nhi", code, b.token)).invalidSession);
+    },
+  );
+  await t.test(
+    "Ghép nhanh chờ đúng 10 giây, bù ba bot, giữ chỗ khi tải lại trong ván",
+    async () => {
+      const a = await quick("Na");
+      const { code } = a.state;
+      now += 9999;
+      server.tick(code);
+      const changed = await request(
+        a,
+        "piece",
+        undefined,
+        a.state.version,
+        (a.state.players[0].piece + 1) % 8,
+      );
+      assert.equal(changed.state?.phase, "lobby");
+      assert.ok(changed.state?.players[0].ready);
+      now++;
+      const late = await quick("Nhi");
+      assert.notEqual(late.state.code, code);
+      await run(late, "leave", late.state.version);
+      server.tick(code);
+      await until(() => a.state.phase === "roll");
+      assert.equal(a.state.openingEndsAt, now + openingMs);
+      assert.equal(a.state.players.filter((p) => p.bot).length, 3);
+      assert.equal(new Set(a.state.players.map((p) => p.piece)).size, 4);
+      assert.ok((await request(a, "leave")).error);
+      const restored = await enter("Na", code, a.token);
+      assert.equal(restored.me, a.me);
+      assert.equal(restored.state.phase, "roll");
+    },
+  );
+  await t.test(
+    "Ghép đủ bốn người vào ngay, người thứ năm sang trận khác",
+    async () => {
+      const clients = await Promise.all(
+        ["Tí", "Tèo", "Tố", "Bạn mới"].map(quick),
+      );
+      for (const c of clients) assert.equal(c.error, undefined);
+      await until(() => clients.every((c) => c.state.phase === "roll"));
+      const g = clients[0].state;
+      assert.ok(
+        clients.every(
+          (c) =>
+            c.state.code === g.code &&
+            c.state.world === g.world &&
+            c.state.shape === g.shape,
+        ),
+      );
+      assert.equal(new Set(g.players.map((p) => p.color)).size, 4);
+      assert.ok(g.players.every((p) => p.piece === 0));
+      assert.ok(g.players.every((p) => !p.bot));
+      assert.equal(g.openingEndsAt, now + openingMs);
+      const fifth = await quick("Nhi");
+      assert.notEqual(fifth.state.code, g.code);
+      assert.equal(fifth.state.phase, "lobby");
+      assert.equal((await quick("Solo")).state.code, fifth.state.code);
+      now += 10000;
+      server.tick(fifth.state.code);
+      await until(() => fifth.state.phase === "roll");
+      assert.equal(fifth.state.players.filter((p) => p.bot).length, 2);
+    },
+  );
 });

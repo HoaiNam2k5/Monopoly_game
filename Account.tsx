@@ -1,14 +1,7 @@
 import { LoginPortrait } from "./LoginPortrait";
 import { useState } from "react";
-import {
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  UserRound,
-  ArrowRight,
-  Check,
-} from "lucide-react";
-import { names, avatar } from "./ui";
+import { Eye, EyeOff, LockKeyhole, UserRound, ArrowRight } from "lucide-react";
+
 import "./account.css";
 
 export async function accountApi(
@@ -194,41 +187,5 @@ export function Account({
           : "Cho mượn tiền, đừng cho mượn mật khẩu."}
       </small>
     </form>
-  );
-}
-export function Characters({
-  selected,
-  look,
-  face,
-  choose,
-  taken,
-}: {
-  selected: number;
-  look?: import("./shared").Look;
-  face?: string;
-  choose: (i: number) => void;
-  taken: number[];
-}) {
-  return (
-    <div className="roster" role="group" aria-label="Chọn nhân vật">
-      {names.map((n, i) => (
-        <button
-          type="button"
-          key={n}
-          aria-label={n}
-          aria-pressed={selected === i}
-          disabled={taken.includes(i)}
-          onClick={() => choose(i)}
-        >
-          {avatar({
-            piece: i,
-            look: selected === i ? look : undefined,
-            face: selected === i ? face : undefined,
-          })}
-          <small>{taken.includes(i) ? "Đã có chủ" : n}</small>
-          {selected === i && <Check size={16} />}
-        </button>
-      ))}
-    </div>
   );
 }

@@ -4,9 +4,15 @@
 
 Game tiếng Việt cho 1–4 người có tài khoản. Chủ phòng có thể thêm tối đa 3 bot, tổng cộng 2–4 ghế khi bắt đầu. Chỉ có máy chủ được đổ xúc xắc, xáo và rút bài, tính tiền hoặc kết thúc lượt.
 
+## Ghép nhanh
+
+Sau khi đăng nhập, bấm **Ghép nhanh** để tìm trận trên bản đồ và kiểu bàn ngẫu nhiên. Máy chủ đếm 10 giây từ người đầu tiên. Tủ đồ ở sảnh cho phép chọn Nam hoặc Nữ, 8 skin kể cả mẫu gốc, 8 trang phục, 8 kiểu xúc xắc và 5 lựa chọn nhà. Game nhớ bộ đồ theo tài khoản. Mọi người có thể dùng trùng skin và phân biệt nhau bằng màu ghế. Đủ 4 người thì vào trận ngay. Hết thời gian, bot lấp các ghế còn trống. **Hủy tìm** hoặc ngắt kết nối khi đang tìm sẽ trả ghế ngay. Khi trận đã bắt đầu, tải lại trang để trở về ghế như phòng thường.
+
+Chạy `npm run build` rồi `npm run test:quick` để thử ghép trên trình duyệt với máy chủ và tài khoản tạm.
+
 ## Ghép mặt
 
-Chọn nhân vật rồi bấm **Chụp hoặc tải ảnh mặt**. Trình duyệt chỉ tải [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) khi xử lý ảnh. Tệp [mô hình float16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) nằm trong `public/models`. Khi ảnh có nhiều mặt, chọn một trong các ảnh nhỏ. Nếu không dò được mặt, dùng ảnh chụp chính diện hoặc kéo và thu phóng trong khung thủ công.
+Trong phòng chờ, bấm **Chụp hoặc tải ảnh mặt**. Trình duyệt chỉ tải [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) khi xử lý ảnh. Tệp [mô hình float16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) nằm trong `public/models`. Khi ảnh có nhiều mặt, chọn một trong các ảnh nhỏ. Nếu không dò được mặt, dùng ảnh chụp chính diện hoặc kéo và thu phóng trong khung thủ công.
 
 Khi vào phòng hoặc xác nhận đổi ảnh trong phòng chờ, trình duyệt gửi phần mặt đã cắt ở dạng RGBA 96 × 96. Máy chủ giữ ảnh theo ghế trong RAM và chia sẻ với người cùng phòng. Ảnh mất khi gỡ ảnh, xóa ghế hoặc khởi động lại máy chủ. Sau khi nâng cấp từ phiên bản RGB, tải lại trang trước khi ghép ảnh.
 
@@ -20,7 +26,7 @@ Chạy `blender -b --factory-startup --python-exit-code 1 --python blender/tile_
 
 Chọn một bản đồ trong màn hình tạo phòng rồi thêm bot nếu muốn thử bàn một mình.
 
-Khi tạo phòng, chủ phòng chọn bản đồ và kiểu bàn (hình thoi mặc định, hình vuông, hình tròn hoặc bát giác). Cả phòng dùng chung bố cục 40 ô trong cả 2D và 3D. Kéo ngang trên sân để xoay, nhấp một ô để xem chi tiết. Hướng xoay chỉ áp dụng cho máy của bạn. Trong **Cài đặt**, chọn **Góc mặc định** để đặt lại hướng.
+Khi tạo phòng, chủ phòng chọn bản đồ và kiểu bàn (hình chữ nhật mặc định, hình thoi, hình vuông, hình tròn hoặc bát giác). Cả phòng dùng chung bố cục 40 ô trong cả 2D và 3D. Kéo ngang trên sân để xoay, nhấp một ô để xem chi tiết. Hướng xoay chỉ áp dụng cho máy của bạn. Trong **Cài đặt**, chọn **Góc mặc định** để đặt lại hướng.
 
 Camera phối cảnh mặc định nghiêng 47° tính từ phương thẳng đứng. Kéo **Góc nhìn** từ 34° đến 52° trong **Cài đặt 3D**. Nhấn **Góc mặc định** để trở về 47°.
 
@@ -79,9 +85,9 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 - Một máy dùng 2–4 hồ sơ trình duyệt độc lập. Nhiều cửa sổ ẩn danh có thể dùng chung dữ liệu. Tab kết nối sau với cùng mã phiên sẽ lấy quyền điều khiển từ tab cũ.
 - Bốn thiết bị cùng mạng tin cậy dùng bản build và npm start. Xem IPv4 của máy chủ bằng ipconfig. Ví dụ nếu địa chỉ là 192.168.1.20 thì cả chủ phòng cũng mở http://192.168.1.20:3000 để liên kết mời dùng đúng địa chỉ. Cổng TCP 3000 phải truy cập được trong LAN. Không chuyển tiếp cổng ra Internet.
-- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Tạo phòng rồi chọn một trong tám nhân vật còn trống trong phòng chờ, gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Chọn màu và quân còn trống trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Bản đồ do chủ phòng chọn lúc tạo phòng và giữ nguyên khi chơi lại. Cả phòng dùng chung cảnh. Mỗi người tự chọn nhạc trên thiết bị của mình.
-- Để tự phát, bấm **J97 → Chọn nhạc J97 từ máy** rồi chọn một hoặc nhiều tệp âm thanh. Trình duyệt giữ danh sách trên thiết bị, dùng chung cho các tài khoản game trong cùng hồ sơ trình duyệt. Nếu bị chặn tự phát, nhạc bắt đầu khi bạn tương tác với trang. Dùng **Xóa nhạc đã lưu** để xóa bản sao trong trình duyệt.
-- Để nghe trực tuyến, bấm **J97** ở sảnh hoặc **Cài đặt → Mở album J97** trong ván, chọn Play trong Apple Music rồi **Thu gọn**. Album Tam Thái Tử có thể chỉ phát bản nghe thử. Chọn **Nhạc theo map** để trở về nhạc gốc và thanh âm lượng trong game.
+- Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Tạo phòng rồi gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Bạn có thể đổi màu ghế trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Bản đồ do chủ phòng chọn lúc tạo phòng và giữ nguyên khi chơi lại. Cả phòng dùng chung cảnh. Mỗi người tự chọn nhạc trên thiết bị của mình.
+- Sảnh và bốn bản đồ tự phát năm bản phối cổ điển riêng. Nếu trình duyệt chặn, nhạc bắt đầu sau lần tương tác đầu tiên. Có thể chọn nhạc cá nhân trong **Chọn nhạc nền**. Tệp được lưu trong hồ sơ trình duyệt trên thiết bị. Chọn **Nhạc cổ điển** để quay lại nhạc mặc định.
+- Phòng mới mặc định dùng bàn chữ nhật. Mỗi ô hiển thị số thứ tự, tên và giá hoặc quy tắc. Bấm ô để xem chi tiết. Kéo ngang để xoay, lăn chuột hoặc chụm hai ngón để thu phóng từ 100% đến 350%. Khi phóng to, kéo để di chuyển và giữ Shift khi kéo để xoay. Dùng nút đặt lại để về góc ban đầu.
 - Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn. Sau kết quả, chủ phòng mở lại phòng chờ, cả nhóm sẵn sàng lại.
 
 ## Luật và dữ liệu
@@ -160,9 +166,9 @@ Mỗi map phát một video 1920 × 1080, 24 hình/giây, dài 12 giây, không 
 
 Trong phần Âm thanh, bật hoặc tắt **Đọc điểm xúc xắc**. Giọng nam tổng hợp Nam Minh đọc tổng hai viên theo âm lượng hiệu ứng. Tệp MP3 từ 2 đến 12 nằm trong `public/voice`. Game phát tệp có sẵn, không gửi dữ liệu người chơi đi tổng hợp giọng. Khi muốn tạo lại tệp bị thiếu, chạy `python film/dice_voice.py` với gói `edge-tts` và kết nối mạng.
 
-## Tủ đồ trong phòng chờ
+## Tủ đồ ở sảnh và phòng chờ
 
-Chọn nhân vật, mở **Tủ đồ**, chọn giới tính, trang phục, xúc xắc và nhà rồi bấm **Lưu**. Sau khi đổi đồ cần bấm **Sẵn sàng** lại. Máy chủ lưu lựa chọn vào bảng SQLite `wardrobe` theo tài khoản và nhân vật. Kiểu nhà **Theo map** tự đổi theo bản đồ. Bốn kiểu còn lại giữ nguyên kiến trúc đã chọn và dùng màu chủ đất.
+Mở **Tủ đồ**, chọn Nam hoặc Nữ, skin, trang phục, xúc xắc và nhà rồi bấm **Lưu tủ đồ**. Sau khi đổi đồ cần bấm **Sẵn sàng** lại. Máy chủ lưu lựa chọn vào bảng SQLite `wardrobe` theo tài khoản và skin, cùng skin đang mặc trong bảng `equipped_skin`. Kiểu nhà **Theo map** tự đổi theo bản đồ. Bốn kiểu còn lại giữ nguyên kiến trúc đã chọn và dùng màu chủ đất.
 
 Bàn chơi dùng chung một khung WebGL cho các nhân vật 3D ở bốn góc và các quân đang di chuyển. Trên máy của mỗi người, nhân vật của mình đứng dưới trái. Khi đấu tay đôi, đối thủ đứng trên phải. Khi có ba người, hai đối thủ đứng ở hai góc trên. Ván bốn người dùng cả bốn góc. Vị trí hiển thị không ảnh hưởng đến màu sở hữu hay thứ tự lượt. Mỗi nhân vật ở góc dùng cùng trang phục, khuôn mặt và hoạt ảnh phản ứng với quân cờ của người chơi. Chế độ 2D dùng ảnh nền trong suốt. Bấm nút ☰ cạnh sân để xem mã phòng, thời gian còn lại, tin nhắn, tài sản, nhật ký, phóng to, cài đặt và đầu hàng. Trên màn hình hẹp, nút này nằm cạnh phần thao tác theo lượt. Bảng tên tại mỗi góc hiển thị số dư và số tài sản. Nền vàng đánh dấu lượt hiện tại. Quân nhỏ trên đường phía trong chỉ ô đang đứng ở cả hai chế độ 2D và 3D. Khi xoay bàn, nhân vật lớn vẫn giữ góc của mình. Các lựa chọn chỉ thay đổi hình ảnh.
 
@@ -170,7 +176,7 @@ Bàn chơi dùng chung một khung WebGL cho các nhân vật 3D ở bốn góc 
 
 Cả bốn kiểu bàn đều có 40 ô. Vạch màu ở mép ngoài cho biết nhóm đất. Khung màu quanh tên và giá cho biết ai sở hữu ô đó. Ô vàng đánh dấu vị trí người đang tới lượt. Giá 200K tương ứng 200.000 ₫. Chạm tên hoặc hình minh họa để xem chi tiết, hoặc chọn **☰ → Phóng to** trên màn hình nhỏ.
 
-Mặt bàn 2D và 3D dùng chung bản vẽ trong `boardPaint.ts`. Lớp chữ trong `plotLayout.ts` luôn hướng về người xem khi kéo xoay. Mỗi chủ đề Đà Lạt, Hội An, Vũ trụ và Đảo Rồng đều dùng được với cả bốn hình dạng.
+Mặt bàn 2D và 3D dùng chung bản vẽ trong `boardPaint.ts`. Bàn chữ nhật dùng `StreetTrack.tsx` để chiếu chữ theo góc máy, các bàn khác dùng `plotLayout.ts`. Mỗi chủ đề Đà Lạt, Hội An, Vũ trụ và Đảo Rồng đều dùng được với cả năm hình dạng.
 
 ### Phân cảnh vào ván
 

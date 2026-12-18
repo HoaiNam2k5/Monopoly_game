@@ -1,64 +1,176 @@
-import { useRef, useState, type PointerEvent, type MouseEvent } from "react";
+import {
+  useRef,
+  useState,
+  useCallback,
+  type PointerEvent,
+  type MouseEvent,
+} from "react";
 
+type Point = { x: number; y: number };
+const center = { x: 0, y: 0 };
+const initial = { ...center, scale: 1 };
+const clamp = (v: number, bound: number) =>
+  Math.min(bound, Math.max(-bound, v));
+const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Points are relative to the stage center. Hold the board under the fingers
+// even while their midpoint moves. A normal drag rotates at the default zoom.
 export function useBoardSpin() {
   const [yaw, setYaw] = useState(0);
-  const start = useRef<{
-    id: number;
-    x: number;
-    yaw: number;
-    dragged: boolean;
-  } | null>(null);
-  const blockClick = useRef(false);
+  const [view, update] = useState(initial);
+  const current = useRef(initial);
+  const points = useRef(new Map<number, Point>());
+  const dragged = useRef(false);
+  const stage = useRef<HTMLDivElement | null>(null);
+  const focus = useCallback((factor: number, from = center, to = from) => {
+    const el = stage.current;
+    if (!el) return;
+    const prev = current.current;
+    const scale = Math.min(3.5, Math.max(1, prev.scale * factor));
+    const ratio = scale / prev.scale;
+    const next = {
+      scale,
+      x: clamp(
+        to.x + (prev.x - from.x) * ratio,
+        (el.clientWidth * (scale - 1)) / 2,
+      ),
+      y: clamp(
+        to.y + (prev.y - from.y) * ratio,
+        (el.clientHeight * (scale - 1)) / 2,
+      ),
+    };
+    current.current = next;
+    update(next);
+  }, []);
+  const bind = useCallback(
+    (el: HTMLDivElement | null) => {
+      stage.current = el;
+      if (!el) return;
+      const wheel = (e: WheelEvent) => {
+        if (
+          !e.deltaY ||
+          (e.target as Element).closest(".stage-hud,.bp-controls")
+        )
+          return;
+        e.preventDefault();
+        const r = el.getBoundingClientRect();
+        focus(
+          Math.exp(-clamp(e.deltaY * (e.deltaMode ? 16 : 1), 240) * 0.0021),
+          {
+            x: e.clientX - r.left - r.width / 2,
+            y: e.clientY - r.top - r.height / 2,
+          },
+        );
+      };
+      el.addEventListener("wheel", wheel, { passive: false });
+      const observer = new ResizeObserver(() => focus(1));
+      observer.observe(el);
+      return () => {
+        el.removeEventListener("wheel", wheel);
+        observer.disconnect();
+        points.current.clear();
+        stage.current = null;
+      };
+    },
+    [focus],
+  );
+  function reset() {
+    setYaw(0);
+    current.current = initial;
+    update(initial);
+  }
+  function position(e: PointerEvent<HTMLDivElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    return {
+      x: e.clientX - r.left - r.width / 2,
+      y: e.clientY - r.top - r.height / 2,
+    };
+  }
   function down(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
-    blockClick.current = false;
+    if (e.button !== 0 || points.current.size >= 2) return;
     const button = (e.target as Element).closest("button");
     if (button && !button.matches(".square3,.bp-tile")) return;
-    start.current = { id: e.pointerId, x: e.clientX, yaw, dragged: false };
+    if (!points.current.size) dragged.current = false;
+    points.current.set(e.pointerId, position(e));
+    if (points.current.size === 2) {
+      dragged.current = true;
+      for (const id of points.current.keys())
+        e.currentTarget.setPointerCapture(id);
+    }
   }
   function move(e: PointerEvent<HTMLDivElement>) {
-    const first = start.current;
-    if (!first || first.id !== e.pointerId) return;
+    const active = points.current;
+    const prev = active.get(e.pointerId);
+    if (!prev) return;
     if (!e.buttons) {
-      start.current = null;
+      active.delete(e.pointerId);
       return;
     }
-    const dx = e.clientX - first.x;
-    if (!first.dragged) {
-      if (Math.abs(dx) < 6) return;
-      first.dragged = blockClick.current = true;
+    const next = position(e);
+    if (!dragged.current) {
+      if (dist(prev, next) < 5) return;
+      dragged.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    setYaw(
-      (first.yaw +
-        (dx * Math.PI) / Math.min(820, e.currentTarget.clientWidth)) %
-        (2 * Math.PI),
-    );
+    active.set(e.pointerId, next);
+    const other = [...active.values()].find((p) => p !== next);
+    if (other) {
+      const mid = (p: Point) => ({
+        x: (p.x + other.x) / 2,
+        y: (p.y + other.y) / 2,
+      });
+      focus(
+        dist(next, other) / Math.max(1, dist(prev, other)),
+        mid(prev),
+        mid(next),
+      );
+    } else if (current.current.scale > 1 && !e.shiftKey) focus(1, prev, next);
+    else {
+      const dx =
+        ((next.x - prev.x) * Math.PI) /
+        Math.min(820, e.currentTarget.clientWidth);
+      setYaw((y) => (y + dx) % (2 * Math.PI));
+    }
   }
   function end(e: PointerEvent<HTMLDivElement>) {
-    if (start.current?.id === e.pointerId) start.current = null;
+    points.current.delete(e.pointerId);
   }
   function click(e: MouseEvent<HTMLDivElement>) {
-    if (blockClick.current && e.detail) {
+    if (
+      dragged.current &&
+      e.detail &&
+      (e.target as Element).closest(".square3,.bp-tile")
+    ) {
       e.preventDefault();
       e.stopPropagation();
     }
-    blockClick.current = false;
   }
   return {
     yaw,
-    reset: () => setYaw(0),
+    reset,
+    focus,
+    scale: view.scale,
+    transform: {
+      transform:
+        "translate(" +
+        view.x +
+        "px," +
+        view.y +
+        "px) scale(" +
+        view.scale +
+        ")",
+    },
     handlers: {
+      ref: bind,
       onPointerDown: down,
       onPointerMove: move,
       onPointerUp: end,
       onPointerCancel: end,
       onLostPointerCapture: (e: PointerEvent<HTMLDivElement>) => {
-        // A touch initially captured by a tile transfers to the board on drag.
         if (e.target === e.currentTarget) end(e);
       },
       onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
-        if (!start.current?.dragged) end(e);
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) end(e);
       },
       onClickCapture: click,
     },

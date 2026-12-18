@@ -12,11 +12,11 @@ import {
 import "./mixer.css";
 
 const titles: Record<string, string> = {
-  lobby: "Sảnh chờ · Ví rỗng vẫn vui",
-  dalat: "Đà Lạt · Hẹn nhau trên đồi",
-  hoian: "Hội An · Đèn lồng lắc lư",
-  space: "Vũ Trụ · Trôi khỏi ngân hà",
-  dragon: "Đảo Rồng · Cưỡi mây săn vàng",
+  lobby: "Pachelbel · Canon cung Rê trưởng",
+  dalat: "Beethoven · Für Elise",
+  hoian: "Mozart · Ah, vous dirai-je, maman",
+  space: "Bach · Prelude cung Đô trưởng",
+  dragon: "Beethoven · Ode to Joy",
 };
 export function Mixer({
   track,
@@ -26,15 +26,18 @@ export function Mixer({
   inline?: boolean;
 }) {
   const album = useAlbum();
-  const selected = album?.selected;
+  const local = album?.local;
   const dialog = useRef<HTMLDialogElement>(null);
   const [volume, set] = useState({ ...levels });
   useEffect(() => {
+    unlock();
+    document.addEventListener("pointerup", unlock, true);
     document.addEventListener("pointerdown", unlock, true);
     document.addEventListener("keydown", unlock, true);
     document.addEventListener("click", unlock, true);
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      document.removeEventListener("pointerup", unlock, true);
       document.removeEventListener("pointerdown", unlock, true);
       document.removeEventListener("keydown", unlock, true);
       document.removeEventListener("click", unlock, true);
@@ -42,9 +45,8 @@ export function Mixer({
       changeTrack("");
     };
   }, []);
-  useEffect(() => changeTrack(selected ? "" : track), [track, selected]);
+  useEffect(() => changeTrack(local ? "" : track), [track, local]);
   function update(patch: Partial<typeof levels>) {
-    if (patch.muted) album?.stop();
     adjust(patch);
     album?.sync();
     set({ ...levels });
@@ -55,9 +57,7 @@ export function Mixer({
         <Music2 size={18} />
         {album?.local
           ? (album.title ?? "Nhạc đã lưu")
-          : selected
-            ? "Tam Thái Tử · Jack – J97"
-            : (titles[track] ?? "Kết quả ván chơi")}
+          : (titles[track] ?? "Kết quả ván chơi")}
       </p>
       {album && (
         <div className="album-buttons">
@@ -67,18 +67,12 @@ export function Mixer({
               set({ ...levels });
             }}
           >
-            {album.local ? "Danh sách J97" : "Mở album J97"}
+            Chọn nhạc nền
           </button>
-          {selected && <button onClick={album.maps}>Nhạc theo map</button>}
+          {local && <button onClick={album.classical}>Nhạc cổ điển</button>}
         </div>
       )}
       {(["music", "effects"] as const).map((k) => {
-        if (selected && !album?.local && k === "music")
-          return (
-            <small key={k}>
-              Chỉnh âm lượng nhạc trong Apple Music hoặc trên thiết bị.
-            </small>
-          );
         const label = k === "music" ? "Nhạc nền" : "Hiệu ứng";
         return (
           <label key={k}>
@@ -124,14 +118,14 @@ export function Mixer({
       {album && (
         <button
           className="album-launch"
-          aria-label="Nghe album J97"
+          aria-label="Chọn nhạc nền"
           onClick={() => {
             album.open();
             set({ ...levels });
           }}
         >
           <Music2 size={17} />
-          J97
+          Nhạc
         </button>
       )}
       <button

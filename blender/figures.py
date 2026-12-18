@@ -143,146 +143,177 @@ variant = sys.argv[-1] if __name__ == "__main__" and sys.argv[-1] in ("male", "f
 def feminine(k):
     return variant == "female" or (not variant and k in (0,3))
 
+def fabric(rings, pleat=0, cx=0, cy=0, n=32):
+    """Closed tailored contour with hand-painted edges and optional folded hem."""
+    base = len(verts)
+    for row,(z,rx,ry,c) in enumerate(rings):
+        rgb = tuple(int(c[i:i+2],16)/255 for i in (0,2,4))
+        for j in range(n):
+            a = j*2*pi/n
+            fold = cos(a*10)
+            f = 1 + pleat*fold*max(0,1-row/(len(rings)-1))
+            verts.append((cx+rx*cos(a)*f,cy+ry*sin(a)*f,z))
+            colors.append(tuple(v*(1-pleat*(1-fold)*.8) for v in rgb)+(1,))
+            if row:
+                v = base+(row-1)*n+j
+                w = base+(row-1)*n+(j+1)%n
+                faces.append((v,w,w+n,v+n))
+    faces.append(tuple(reversed(range(base,base+n))))
+    faces.append(tuple(range(len(verts)-n,len(verts))))
+
+
 def body(k):
-    suit = ["f94697", AQUA, GOLD, LILAC, "1cc7ca", "7312b7", "ff9c1b", "fc6499"][k]
+    girl = feminine(k)
+    suit = ["db375f" if girl else "356bea", "179984", "df7523", "8250d6",
+            "188e96","713399","3a9d44","ec5262"][k]
     skin = [SKIN]*4 + ["b67845", CREAM, "80cb34", "ff9526"]
-    shirt = [CREAM, "243642", BROWN, CREAM, CREAM, CREAM, "84d035", "ffa947"][k]
-    shape(suit, (0,0,.287), (.202,.156,.217), taper=.24 if k in (0,3,5,7) else 0)
-    shape(shirt, (0,-.105,.295), (.123,.068,.147))
-    band(GOLD,(0,0,.198),(.191,.154),.013)
-    if feminine(k):
-        # Scalloped dress with contrast piping and a lantern-shaped skirt.
-        shape(suit,(0,0,.21),(.228,.178,.108),taper=.32)
-        band(CREAM,(0,0,.177),(.229,.181),.013)
-        for i in range(7):
-            t = pi*i/6
-            bead("ffc0d9" if k==0 else "e3beff",(.206*cos(t),-.158*sin(t),.158),.034)
+    navy = "251c46"
+    w = .113 if girl else .139
+    # Tailored jacket with a fitted waist, miniature lapels and enamel brooch.
+    fabric([(.249,w,.082,navy),(.326,w*.85,.078,suit),(.408,w,.095,suit),
+            (.467,w*1.04,.098,suit),(.494,w*.61,.065,CREAM),(.504,.047,.043,SKIN),(.553,.044,.041,SKIN)])
+    shape(CREAM,(0,-.085,.412),(.062,.02,.089),taper=-.5)
+    for s in SIDES:
+        swoop(navy,(s*.089,-.083,.495),(s*.07,-.124,.42),(0,-.104,.343),.023)
+        swoop(GOLD,(s*.087,-.098,.475),(s*.043,-.128,.39),(0,-.114,.346),.007)
+        shape(suit if girl else navy,(s*.036,-.123,.437),(.043,.019,.026),(0,s*-18,0))
+    bead(GOLD,(0,-.142,.436),.02)
+    bead("67f7ef",(0,-.158,.439),.012)
+    if girl:
+        fabric([(.195,.178,.143,navy),(.202,.189,.149,CREAM),(.215,.186,.146,CREAM),
+                (.221,.184,.143,GOLD),(.229,.182,.14,suit),(.26,.158,.125,suit),
+                (.323,.097,.082,navy)],.082,n=60)
+    else:
+        fabric([(.207,.139,.11,navy),(.258,.137,.112,navy),(.31,.119,.089,navy)])
+        for s in SIDES:
+            shape(suit,(s*.092,.013,.283),(.068,.099,.081),(0,-s*14,0))
+    fabric([(.298,w,.093,navy),(.315,w,.095,navy),(.321,w,.093,GOLD)])
+    shape(GOLD,(0,-.097,.31),(.024,.009,.02),(0,45,0),n=6,m=4)
     if k==1:
-        band(RED,(0,0,.397),(.198,.174),.048)
-        swoop(RED,(.09,-.17,.414),(.28,-.24,.29),(.345,-.17,.377),.047)
-        swoop("ff6337",(.095,-.2,.421),(.18,-.236,.297),(.13,-.22,.181),.047)
+        band(RED,(0,0,.481),(.123,.102),.026)
+        swoop(RED,(.068,-.095,.478),(.205,-.156,.349),(.292,-.11,.433),.034)
     if k==2:
         for s in SIDES:
-            swoop(BROWN,(s*.142,-.125,.46),(s*.15,-.225,.38),(s*.086,-.231,.285),.018)
-    if k==7:
-        band("d91f50",(0,0,.361),(.195,.151),.034)
-        bead(GOLD,(0,-.194,.291),.067)
-        bead(BROWN,(0,-.256,.28),.016)
-    for s in SIDES:
-        shape(CREAM,(s*.076,-.149,.372),(.054,.024,.082),(0,s*41,0))
-        if feminine(k) or (not variant and k==6):
-            shape(RED if k == 6 else "ff5289", (.057*s,-.173,.364), (.066,.032,.046), (0,s*-12,0))
-    if k == 2:
-        band(GOLD,(0,-.258,.286),(.063,.063),.01,True)
-        shape(INK, (0,-.189,.286), (.139,.048,.088))
-        shape("98c7d0",(0,-.224,.286),(.073,.032,.073))
-        bead("182341", (0,-.229,.286), .055)
-        bead(CREAM, (.015,-.281,.309), .013)
-    elif k == 4:
+            swoop(BROWN,(s*.09,-.09,.471),(s*.113,-.14,.388),(s*.054,-.159,.338),.011)
+        shape(INK,(0,-.14,.33),(.087,.034,.055))
+        band(GOLD,(0,-.175,.33),(.036,.036),.008,True)
+        bead("368797",(0,-.169,.33),.032)
+        bead(CREAM,(.01,-.201,.34),.009)
+    if k in (4,7):
         for i in range(-4,5):
-            bead(GOLD,(i*.035,-.184+i*i*.003,.274+i*i*.006),.026)
-        bead(GOLD,(0,-.192,.242),.042)
-    elif k == 5:
-        for s in SIDES:
-            shape("b33aea",(.168*s,.043,.249),(.135,.106,.216),(0,-s*31,0))
-            shape(CREAM,(.214*s,-.019,.248),(.032,.041,.19),(0,-s*31,0))
-        bead(RED,(0,-.185,.31),.048)
-    else:
-        for z in (.233,.302,.365):
-            bead(GOLD,(0,-.174,z),.021)
-
-
-    if variant=="male":
-        for s in SIDES:
-            shape("23223e",(.048*s,-.185,.372),(.057,.026,.043),(0,-18*s,0))
-        bead(GOLD,(0,-.208,.371),.025)
-        shape(suit,(0,0,.18),(.194,.144,.077))
+            bead(GOLD,(i*.022,-.115+i*i*.002,.363+i*i*.003),.011)
     torso=finish(NAMES[k]+"_Body")
     for s,side in zip(SIDES,"LR"):
-        shape(suit, (.22*s,-.065,.298), (.078,.086,.084))
-        shape(GOLD,(s*.25,-.097,.268),(.071,.072,.046),(0,-s*27,0))
-        shape(suit, (.202*s,-.029,.327), (.076,.075,.124), (0,-s*32,0))
-        bead(skin[k], (.266*s,-.132,.233), .065)
-        if k==6:
-            for d in range(-1,2):
-                bead("a6ee42",(s*.275+d*.036,-.175,.215-.014*(d==0)),.026)
-        pivot("Arm"+side,torso,(s*.183,-.017,.37))
-        shape(CREAM,(s*.095,-.145,.085),(.054,.021,.012))
-        shape(shirt, (.091*s,0,.116), (.072,.075,.111))
-        shape(CREAM, (.095*s,-.048,.046), (.087,.115,.042))
-        shape(suit, (.095*s,-.05,.076), (.087,.113,.053))
-        pivot("Leg"+side,torso,(s*.091,0,.194))
+        x = w*s
+        sleeve=.048 if girl else .059
+        shape(suit,(x*1.23,-.009,.417),(sleeve,sleeve,.083),(0,-s*22,0))
+        shape(CREAM if girl else suit,(x*1.55,-.039,.36),(sleeve*.85,sleeve*.88,.076),(-28,-s*24,0))
+        shape(GOLD,(x*1.67,-.063,.329),(sleeve*.88,sleeve*.89,.014),(-22,-s*22,0))
+        bead(skin[k],(x*1.76,-.082,.304),sleeve*.86)
+        bead(skin[k],(x*1.76-s*.029,-.103,.316),.016)
+        pivot("Arm"+side,torso,(x,0,.463))
+        lx=(.064 if girl else .071)*s
+        r=.041 if girl else .052
+        fabric([(.045,r,.046,navy),(.12,r*.88,.042,navy),(.157,r,.046,navy),
+                (.163,r,.046,GOLD),(.166,r,.046,CREAM),(.253,r*1.14,.052,CREAM if girl else navy)],cx=lx,n=16)
+        shape(navy,(lx,-.024,.033),(r*1.36,.082,.032))
+        shape(suit,(lx,-.024,.053),(r*1.35,.081,.04))
+        shape(CREAM,(lx,-.062,.079),(r,.033,.013))
+        bead(GOLD,(lx,-.069,.086),.013)
+        pivot("Leg"+side,torso,(lx,0,.238))
     return torso
 
 
 def anime_head(k):
+    girl = feminine(k)
     hair, sheen, iris, spark = [
-        ('772145','fa5a81','a51d58','ffae65'),
+        ('52213f','d95679','9a2053','ffbf78') if girl else ('182142','5481dd','1256b9','45f6ff'),
         ('153059','37b5c8','04667f','38ffdc'),
-        ('ab3920','ffb931','903312','ffcd35'),
-        ('552679','d783ff','5722ae','fa90ff')][k]
-    shape('ffe1cf',(0,0,0),(.318,.261,.277),n=36,m=24,taper=-.1)
-    shape(hair,(0,.065,.077),(.361,.309,.29),n=32,m=20)
-    shape(INK,(0,-.245,-.101),(.051,.012,.036))
-    shape('ff6278',(0,-.255,-.114),(.036,.006,.018))
-    for s in [-1,1]:
-        shape('ff968c',(s*.184,-.197,-.066),(.052,.013,.023),(0,0,33*s))
-        bead(GOLD,(s*.312,-.045,-.075),.026)
-        swoop(INK,(s*.06,-.241,.113),(s*.14,-.244,.115),(s*.197,-.192,.143),.009)
+        ('99351e','ffad38','903312','ffcd35'),
+        ('482168','c375f2','5722ae','fa90ff')][k]
+    shape('ffe1cf',(0,0,0),(.307,.257,.257) if girl else (.31,.258,.249),n=36,m=24,taper=-.16)
+    shape(hair,(0,.056,.076),(.343,.298,.29),n=32,m=20)
+    # Smile, blush, rim of ear and wispy side fringe.
+    shape('61243a',(0,-.235,-.098),(.04,.01,.022),taper=-.4)
+    shape('fd7a87',(0,-.243,-.104),(.028,.005,.01))
+    for s in SIDES:
+        shape('ff998e' if girl else 'ffc4ae',(s*.177,-.193,-.061),(.044,.01,.017) if girl else (.027,.008,.011),(0,0,33*s))
+        for j in range(3 if girl else 0):
+            shape("ffdbcd",(s*(.161+j*.014),-.208+j*.006,-.06),(.003,.004,.009),(0,21,0),n=6,m=4)
+        bead(SKIN,(s*.292,-.029,-.033),.043)
+        bead(GOLD,(s*.302,-.067,-.072),.019)
+        swoop(INK,(s*.071,-.239,.108),(s*.144,-.245,.144),(s*.2,-.193,.135),.009)
         for j in range(3):
-            swoop(hair,(s*.14,.01,.31),(s*(.43-.05*j),-.09*j,.15),
-                  (s*(.34-.039*j),-.104*j,(-.22 if feminine(k) else -.094)+.035*j),.08)
-        if feminine(k):
-            shape(hair,(s*.347,.09,.117),(.136,.137,.154))
-            swoop(sheen,(s*.367,.09,.147),(s*.51,.14,-.06),(s*.395,.22,-.344),.115)
-            if k==3:
-                shape(hair,(s*.24,0,.376),(.107,.068,.165),(0,s*19,0),taper=.54)
-                shape('ff93b7',(s*.24,-.048,.382),(.074,.032,.119),(0,s*19,0),taper=.54)
+            swoop(hair,(s*.11,.018,.331),(s*(.44-.046*j),-.119*j,.143),
+                  (s*(.339-.041*j),-.123*j,(-.225 if girl else -.042)+.035*j),.074)
+        if girl:
+            # Long curled locks in two planes; tapered streaks follow each ribbon.
+            for j in range(3):
+                a=(s*(.239+j*.033),.126,.207-j*.032)
+                b=(s*(.452-j*.022),.055+j*.059,-.174)
+                c=(s*(.234+j*.08),.064+j*.089,-.426+j*.042)
+                swoop(hair,a,b,c,.095,flat=.88,steps=14)
+                swoop(sheen,(a[0],a[1]-.046,a[2]),(b[0]+s*.035,b[1]-.118,b[2]),c,.023)
+            if s>0:
+                for j in range(3):
+                    bead('ffce5d',(.313,-.169,.095-j*.029),.01)
         else:
             for j in range(3):
-                swoop(hair,(s*.04,0,.212),(s*.26,-.073,.218),(s*.403,-.04,.305-j*.115),.088)
-            if k==3:
-                shape(hair,(s*.24,0,.376),(.107,.068,.165),(0,s*19,0),taper=.54)
-                shape('ff93b7',(s*.24,-.048,.382),(.074,.032,.119),(0,s*19,0),taper=.54)
-        if variant=="male":
-            swoop(INK,(s*.041,-.254,.092),(s*.134,-.26,.137),(s*.212,-.195,.125),.016)
-            shape(GOLD,(s*.287,-.213,.14),(.013,.017,.053),(0,-s*39,0))
-        if variant=="female":
-            for j in [-1,1]:
-                shape("ff477d",(.34*s+j*.04,-.127,.165),(.062,.043,.052),(0,-j*25,0))
-            bead(CREAM,(.34*s,-.169,.165),.027)
+                swoop(hair,(s*.037,.05,.23),(s*.31,-.015,.255-j*.049),(s*.415,-.075,.305-j*.124),.06)
+            swoop(INK,(s*.048,-.26,.084),(s*.129,-.252,.117),(s*.204,-.197,.13),.017)
+            for j in range(2):
+                shape('ffcb54',(s*(.268+j*.031),-.217,.153-j*.022),(.009,.014,.046),(0,-s*38,0))
+        if k==3:
+            shape(hair,(s*.24,0,.376),(.107,.068,.165),(0,s*19,0),taper=.54)
+            shape('ff93b7',(s*.24,-.048,.382),(.074,.032,.119),(0,s*19,0),taper=.54)
+    # Asymmetric, swept fringe with small painted specular ribbons.
     for j in range(-3,4):
-        x=j*.079
-        y=-.29+.077*(j/3)**2
-        end=(x+.052,y,.128-.057*cos(j*2+k))
-        swoop(hair,(x*.43,0,.329),(x-.069,y*1.26,.318-.009*j*j),end,.092)
-        swoop(sheen,(x*.48,-.057,.335),(x-.067,y*1.55,.32-.008*j*j),end,.016)
-    for j in range(5 if feminine(k) else 0):
-        a=j*2*pi/5
-        bead('fff2b1',(.277+.044*sin(a),-.222,.173+.044*cos(a)),.031)
-    if feminine(k):
-        bead(GOLD,(.277,-.25,.173),.03)
+        x=j*.077
+        y=-.287+.069*(j/3)**2
+        end=(x+.026,y,.123-.064*cos(j*2+k)) if girl else (x-.055,y,.121-.078*cos(j*2+k))
+        start=(x*.5+.031,-.011,.34)
+        mid=(x-.095 if girl else x+.074,y*1.39,.329-.009*j*j)
+        swoop(hair,start,mid,end,.084,flat=.77,steps=14)
+        swoop(sheen,(start[0],-.036,.34),(mid[0]-.026,y*1.8,.333-.009*j*j),end,.013,flat=.5)
+    if girl:
+        swoop(hair,(0,0,.315),(.036,-.1,.497),(.158,-.05,.395),.031)
+    else:
+        for j in range(4):
+            x=.068*j-.145
+            swoop(hair,(x,0,.27),(x+.083,-.065,.41),(x+.163,-.06,.425-.018*j),.059)
+            swoop(sheen,(x,-.065,.314),(x+.083,-.116,.41),(x+.148,-.078,.416-.018*j),.009)
+    if girl:
+        for j in range(5):
+            a=j*2*pi/5
+            shape('fff2bc',(.286+.043*sin(a),-.215,.147+.043*cos(a)),(.024,.022,.04),(0,a*180/pi,0))
+        bead(GOLD,(.286,-.24,.147),.026)
     if k==2:
         shape('ed9633',(0,.01,.31),(.394,.355,.166),n=28)
         band('813129',(0,.01,.31),(.398,.354),.021)
         shape('ffcb57',(0,.001,.282),(.458,.417,.036),n=32)
     if k==1:
         for s in [-1,1]:
-            shape(GOLD,(s*.14,-.245,.262),(.122,.053,.108))
-            shape('166394',(s*.14,-.272,.262),(.101,.05,.088))
-            shape('a8faff',(s*.14,-.32,.28),(.068,.01,.018),(0,-32,0))
-        shape(GOLD,(0,-.271,.265),(.061,.02,.017))
+            shape(GOLD,(s*.14,-.302,.262),(.122,.053,.108))
+            shape('166394',(s*.14,-.327,.262),(.101,.05,.088))
+            shape('a8faff',(s*.14,-.375,.28),(.068,.01,.018),(0,-32,0))
+        shape(GOLD,(0,-.329,.265),(.061,.02,.017))
     face=finish(NAMES[k]+'_Head')
     for s in [-1,1]:
-        x=s*.127
-        shape('ffffff',(x,-.232,.01),(.081,.026,.081),(0,0,24*s),n=24)
+        eye_start=len(verts)
+        x=s*.121
+        shape('ffffff',(x,-.232,.01),(.081,.026,.085),(0,0,24*s),n=24)
         for c,y,z,w,h in [(INK,-.256,.015,.061,.079),(iris,-.262,.009,.054,.069),
                            (spark,-.266,-.027,.044,.028),(INK,-.27,.027,.033,.051)]:
             shape(c,(x,y,z),(w,.009,h),n=20)
         bead('ffffff',(x-.02,-.279,.05),.02)
-        bead(CREAM,(x+.023,-.277,-.022),.009)
+        bead(CREAM,(x+.023,-.277,-.022),.011)
+        bead(CREAM,(x+.013,-.281,.062),.006)
         swoop(INK,(s*.048,-.263,.05),(s*.139,-.3,.141),(s*.215,-.22,.029),.015)
-        swoop(INK,(s*.16,-.272,.076),(s*.212,-.255,.067),(s*.238,-.227,.105),.012)
+        if girl: swoop(INK,(s*.16,-.272,.076),(s*.212,-.255,.067),(s*.238,-.227,.105),.012)
+        if not girl:
+            # More angular eye silhouette and a flatter upper lash on the boy.
+            for pt in verts[eye_start:]:
+                pt.z = pt.z*.81+.003
         o=bpy.data.objects.new('Tear'+('L' if s<0 else 'R'),None)
         scene.collection.objects.link(o)
         o.parent=face
@@ -547,7 +578,7 @@ if __name__ == "__main__":
             face = finish(name+"_Head")
             expressions(k,face)
         pieces=[*torso.children,*face.children]
-        face.location.z = .698 if k < 4 else .639
+        face.location.z = .756 if k < 4 else .719
         face.location.y = .078
         for frame, nod, turn in [(1,40,0),(25,44,6),(49,40,0),(73,44,-6),(97,40,0)]:
             face.rotation_euler = (-radians(nod),0,radians(turn))

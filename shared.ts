@@ -1,4 +1,5 @@
 export const boardShapes = {
+  rectangle: "Chữ nhật",
   diamond: "Hình thoi",
   square: "Hình vuông",
   circle: "Hình tròn",
@@ -20,6 +21,13 @@ export type Look = {
   dice: number;
   house: number;
 };
+export type Appearance = { piece: number; look: Look };
+export const defaultLook: Look = {
+  gender: "male",
+  outfit: 0,
+  dice: 0,
+  house: 0,
+};
 export type Player = {
   look?: Look;
   bot?: boolean;
@@ -27,7 +35,7 @@ export type Player = {
   id: string;
   name: string;
   color: number;
-  piece: number; // -1 while choosing in the lobby
+  piece: number; // cosmetic skin, independent of the unique player color
   ready: boolean;
   online: boolean;
   offlineAt: number | null;
@@ -76,6 +84,7 @@ export type Tile = {
 export const stakes = [1000, 1500, 2000, 3000, 5000];
 export const limits = [0, 20, 30, 60];
 export const openingMs = 5200;
+export const quickMatchMs = 10_000;
 export type ChatLine = {
   id: string;
   name: string;
@@ -85,6 +94,8 @@ export type ChatLine = {
 export type Score = { name: string; played: number; wins: number };
 export type State = {
   openingEndsAt?: number;
+  /** Shared search deadline. Retained during the match to identify quick games. */
+  matchUntil?: number;
   capital?: number;
   minutes?: number;
   endsAt?: number;
@@ -164,11 +175,11 @@ export type Command = {
   offer?: Offer;
 };
 export type Reply = {
+  appearance?: Appearance;
   chat?: ChatLine[];
   standings?: { mine: Score; top: Score[] };
   invalidSession?: boolean;
   authRequired?: boolean;
-  occupied?: number[];
   error?: string;
   token?: string;
   me?: string;

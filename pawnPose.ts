@@ -68,6 +68,7 @@ export function bindPawn(model: T.Object3D) {
     t: number,
     reduced = false,
     jumpHeight = 0.48,
+    waveSide = 0,
   ) {
     const running = stride !== null && !reduced;
     if (running || reduced || (kind && t >= duration[kind])) kind = null;
@@ -75,6 +76,11 @@ export function bindPawn(model: T.Object3D) {
     const envelope = Math.min(1, u * 9, (1 - u) * 7);
     const cheer = kind === "cheer" ? envelope : 0;
     const cry = kind === "cry" ? envelope : 0;
+    // A brief two-beat wave. Dice movement and transaction poses take priority.
+    const hello =
+      !kind && !running && !reduced && waveSide ? (clock % 5.2) / 1.45 : 0;
+    const wave =
+      hello > 0 && hello < 1 ? Math.min(1, hello * 5, (1 - hello) * 5) : 0;
     const step = running ? Math.PI * stride! : 0;
     const swing = Math.sin(step),
       hop = Math.abs(swing);
@@ -99,7 +105,10 @@ export function bindPawn(model: T.Object3D) {
     actor.rotation.set(
       running ? 0.12 * hop : 0.085 * cry,
       running ? heading * 0.61 : cheer * 0.46 * Math.sin(t * 10),
-      0.095 * swing + 0.16 * bounce * Math.sin(t * 10) + 0.115 * sob,
+      waveSide * wave * 0.075 +
+        0.095 * swing +
+        0.16 * bounce * Math.sin(t * 10) +
+        0.115 * sob,
     );
     const stretch =
       hop * 0.09 + breathe + 0.11 * bounce - 0.14 * cry + 0.05 * sob;
@@ -112,6 +121,9 @@ export function bindPawn(model: T.Object3D) {
           (0.09 +
             cheer * (1.5 + 0.3 * Math.sin(t * 19)) +
             cry * (0.56 + 0.22 * sob) +
+            (side === waveSide
+              ? wave * (1.66 + 0.26 * Math.sin(hello * tau * 2))
+              : 0) +
             0.21 * hop),
       );
       leg.rotation.set(

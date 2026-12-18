@@ -1,4 +1,6 @@
 import "./arena.css";
+import "./companions.css";
+import StreetTrack, { plotDetails } from "./StreetTrack";
 import { MatchOpening, useOpening, openingStyle } from "./MatchOpening";
 import { vnd as money } from "./currency";
 import { assetBase } from "./assetBase";
@@ -14,6 +16,9 @@ import {
   ScrollText,
   Maximize2,
   Minimize2,
+  Plus,
+  Minus,
+  Scan,
   Wallet,
   X,
   Radio,
@@ -44,6 +49,7 @@ import { colors, avatar, names, diceStyles, diceSkin } from "./ui";
 import { tiles, config } from "./data";
 import { tradable, legal, worth, redeemCost, effectText } from "./engine";
 import "./board.css";
+import "./streets.css";
 import {
   Crown,
   Dices,
@@ -88,7 +94,10 @@ function FlatSurface({
       className="flat-surface"
       width={1024}
       height={1024}
-      style={{ width: boardSpan * flatScale + "%", rotate: -yaw + "rad" }}
+      style={{
+        width: boardSpan * flatScale(shape, yaw) + "%",
+        rotate: -yaw + "rad",
+      }}
     />
   );
 }
@@ -126,6 +135,13 @@ function PlayerPanel({
       data-out={!!p.rank}
       style={tint(p)}
     >
+      {g.shape === "rectangle" && (
+        <span className="hero-glints" aria-hidden="true">
+          <span>✦</span>
+          <span>✧</span>
+          {p.id === g.turn && <span>♥</span>}
+        </span>
+      )}
       {flat && (
         <i title={names[p.piece]}>
           {avatar(p)}
@@ -436,22 +452,25 @@ export default function Board(props: Props) {
   const settings = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<{ id: string; pos: number } | null>(null);
-  const [zoom, setZoom] = useState(false);
+  const { spin } = display;
+  const zoom = spin.scale > 1;
+  const streets = g.shape === "rectangle";
   const [dismissed, setDismissed] = useState<number>();
   const move = g.move;
   const skin = diceSkin(g);
   const plots = useMemo(
-    () => (display.mode ? [] : plotLayout(g.shape, display.spin.yaw)),
+    () =>
+      display.mode || g.shape === "rectangle"
+        ? []
+        : plotLayout(g.shape, display.spin.yaw),
     [g.shape, display.mode, display.spin.yaw],
   );
+  const laneScale = flatScale(g.shape, display.spin.yaw) * laneRadius;
   const lane = display.mode
     ? []
     : tracks[g.shape ?? "diamond"].anchors.map((a) => {
         const p = rotate(a, display.spin.yaw);
-        return [
-          50 + p.x * flatScale * laneRadius,
-          50 + p.z * flatScale * laneRadius,
-        ];
+        return [50 + p.x * laneScale, 50 + p.z * laneScale];
       });
   const card = g.card;
   const lastMove = useRef(move?.seq);
@@ -653,7 +672,7 @@ export default function Board(props: Props) {
         {g.players.map((p, i) => (
           <PlayerPanel
             seat={seats[i]}
-            flat={!display.mode}
+            flat={!display.mode || zoom}
             key={p.id}
             p={p}
             g={g}
@@ -668,6 +687,9 @@ export default function Board(props: Props) {
       className={"bp-game" + (display.mode ? " three-game" : "")}
       data-opening={opening.start !== null || undefined}
       style={opening.start !== null ? openingStyle(g) : undefined}
+      data-zoom={spin.scale}
+      data-compact={zoom || undefined}
+      data-companions={(streets && !zoom) || undefined}
       data-theme={theme}
       data-shape={g.shape ?? "diamond"}
     >
@@ -718,7 +740,10 @@ export default function Board(props: Props) {
               <ScrollText />
               Nhật ký
             </button>
-            <button aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
+            <button
+              aria-pressed={zoom}
+              onClick={() => spin.focus(zoom ? 1 / spin.scale : 1.55)}
+            >
               {zoom ? <Minimize2 /> : <Maximize2 />}
               {zoom ? "Thu nhỏ" : "Phóng to"}
             </button>
@@ -776,11 +801,42 @@ export default function Board(props: Props) {
         >
           <Menu size={22} strokeWidth={2.6} />
         </button>
+        <div
+          className="camera-tools"
+          role="group"
+          aria-label="Điều khiển bàn cờ"
+        >
+          <button
+            aria-label="Phóng to bàn cờ"
+            title="Phóng to"
+            disabled={spin.scale >= 3.5}
+            onClick={() => spin.focus(1.28)}
+          >
+            <Plus />
+          </button>
+          <output>{Math.round(spin.scale * 100)}%</output>
+          <button
+            aria-label="Thu nhỏ bàn cờ"
+            title="Thu nhỏ"
+            disabled={!zoom}
+            onClick={() => spin.focus(1 / 1.28)}
+          >
+            <Minus />
+          </button>
+          <button
+            aria-label="Đặt lại bàn cờ"
+            title="Về góc ban đầu"
+            onClick={spin.reset}
+          >
+            <Scan />
+          </button>
+        </div>
         {display.mode ? (
           <TableView
             openingStart={opening.start}
             seats={seats}
             arena={arena}
+            arrest={arrest}
             preview={props.preview}
             g={g}
             tiles={tiles}
@@ -789,7 +845,6 @@ export default function Board(props: Props) {
             display={display}
             view={typeof view === "number" ? view : null}
             select={setView}
-            zoom={zoom}
           >
             <div className="turn-label" style={tint(active)} role="status">
               <strong>
@@ -804,124 +859,153 @@ export default function Board(props: Props) {
             </div>
             {controls}
             {popup}
-            {arrest}
           </TableView>
         ) : (
           <div className="bp-scroll">
             <div
               {...display.spin.handlers}
               data-yaw={display.spin.yaw}
-              className={"bp-board hex-flat" + (zoom ? " bp-zoom" : "")}
+              className="bp-board hex-flat"
             >
-              <FlatSurface
-                theme={theme}
-                shape={g.shape}
-                yaw={display.spin.yaw}
-              />
-              {arena}
-              {lane.map(([x, y], id) => (
-                <div
-                  className="tokens lane-chips"
-                  key={id}
-                  style={{ left: x + "%", top: y + "%" }}
-                >
-                  {g.players
-                    .filter(
-                      (p) =>
-                        !p.rank &&
-                        (step?.id === p.id ? step.pos : p.pos) === id,
-                    )
-                    .map((p) => (
-                      <i
-                        key={p.id}
-                        style={tint(p)}
-                        title={p.name}
-                        className={p.id === g.turn ? "current-token" : ""}
-                      >
-                        {avatar(p)}
-                      </i>
-                    ))}
-                </div>
-              ))}
-              {tiles.map((t) => {
-                const item = g.properties[t.id];
-                const owner = g.players.find((p) => p.id === item?.owner);
-                const here = g.players.filter(
-                  (p) =>
-                    !p.rank && (step?.id === p.id ? step.pos : p.pos) === t.id,
-                );
-                return (
-                  <button
-                    key={t.id}
-                    className={
-                      "bp-tile plot-label bp-" +
-                      t.kind +
-                      (owner ? " owned-plot" : "") +
-                      (active.pos === t.id ? " turn3" : "")
-                    }
-                    style={{
-                      ...plots[t.id],
-                      ...(owner ? { "--owner": colors[owner.color] } : {}),
-                      ...Object.fromEntries(
-                        here.map((p, i) => ["--occupant" + i, colors[p.color]]),
-                      ),
-                    }}
-                    data-kind={t.kind}
-                    data-occupied={!!here.length || undefined}
-                    data-long={t.name.split(" ").length > 2 || undefined}
-                    data-filled={!!here.length || !!owner}
-                    onClick={() => setView(t.id)}
-                    aria-label={t.name}
-                    title={
-                      t.name +
-                      (owner ? " · Chủ đất " + owner.name : "") +
-                      (here.length
-                        ? " · Đang đứng " + here.map((p) => p.name).join(", ")
-                        : "")
-                    }
-                  >
-                    <span key={item?.level}>
-                      {owner && (
-                        <i title={"Chủ · " + owner.name} style={tint(owner)}>
-                          {avatar(owner)}
-                        </i>
-                      )}
-                      {item?.mortgaged ? (
-                        "🔒"
-                      ) : item?.level ? (
-                        <em className="plot-level">
-                          {owner?.look?.house ? (
-                            <u
-                              className={
-                                "house-sample fig-" + (owner.look.house - 1)
-                              }
-                            />
-                          ) : item.level === 5 ? (
-                            <Hotel />
-                          ) : (
-                            <House />
+              <div className="camera-frame">
+                <div className="board-camera" style={spin.transform}>
+                  <FlatSurface
+                    theme={theme}
+                    shape={g.shape}
+                    yaw={display.spin.yaw}
+                  />
+                  {lane.map(([x, y], id) => (
+                    <div
+                      className="tokens lane-chips"
+                      key={id}
+                      style={{ left: x + "%", top: y + "%" }}
+                    >
+                      {g.players
+                        .filter(
+                          (p) =>
+                            !p.rank &&
+                            (step?.id === p.id ? step.pos : p.pos) === id,
+                        )
+                        .map((p) => (
+                          <i
+                            key={p.id}
+                            style={tint(p)}
+                            title={p.name}
+                            className={p.id === g.turn ? "current-token" : ""}
+                          >
+                            {avatar(p)}
+                          </i>
+                        ))}
+                    </div>
+                  ))}
+                  {streets ? (
+                    <StreetTrack
+                      {...{ g, tiles, theme }}
+                      yaw={spin.yaw}
+                      select={setView}
+                      selected={typeof view === "number" ? view : null}
+                    />
+                  ) : (
+                    tiles.map((t) => {
+                      const item = g.properties[t.id];
+                      const owner = g.players.find((p) => p.id === item?.owner);
+                      const here = g.players.filter(
+                        (p) =>
+                          !p.rank &&
+                          (step?.id === p.id ? step.pos : p.pos) === t.id,
+                      );
+                      return (
+                        <button
+                          key={t.id}
+                          className={
+                            "bp-tile plot-label bp-" +
+                            t.kind +
+                            (owner ? " owned-plot" : "") +
+                            (active.pos === t.id ? " turn3" : "")
+                          }
+                          style={{
+                            ...plots[t.id],
+                            ...{ "--strip": plotDetails(t, g).tone },
+                            ...(owner
+                              ? { "--owner": colors[owner.color] }
+                              : {}),
+                            ...Object.fromEntries(
+                              here.map((p, i) => [
+                                "--occupant" + i,
+                                colors[p.color],
+                              ]),
+                            ),
+                          }}
+                          data-kind={t.kind}
+                          data-occupied={!!here.length || undefined}
+                          data-long={t.name.split(" ").length > 2 || undefined}
+                          data-filled={!!here.length || !!owner}
+                          onClick={() => setView(t.id)}
+                          aria-label={t.name}
+                          title={
+                            t.name +
+                            (owner ? " · Chủ đất " + owner.name : "") +
+                            (here.length
+                              ? " · Đang đứng " +
+                                here.map((p) => p.name).join(", ")
+                              : "")
+                          }
+                        >
+                          <span key={item?.level}>
+                            {owner && (
+                              <i
+                                title={"Chủ · " + owner.name}
+                                style={tint(owner)}
+                              >
+                                {avatar(owner)}
+                              </i>
+                            )}
+                            {item?.mortgaged ? (
+                              "🔒"
+                            ) : item?.level ? (
+                              <em className="plot-level">
+                                {owner?.look?.house ? (
+                                  <u
+                                    className={
+                                      "house-sample fig-" +
+                                      (owner.look.house - 1)
+                                    }
+                                  />
+                                ) : item.level === 5 ? (
+                                  <Hotel />
+                                ) : (
+                                  <House />
+                                )}
+                                {item.level === 5 ? "★" : item.level}
+                              </em>
+                            ) : (
+                              ""
+                            )}
+                          </span>
+                          <TileArt theme={theme} tile={t} compact />
+                          <b>{t.name}</b>
+                          <small>
+                            {t.price
+                              ? t.price + "K"
+                              : t.tax
+                                ? "−" + t.tax + "K"
+                                : t.kind === "start"
+                                  ? "+" + config.salary + "K"
+                                  : plotDetails(t, g).info}
+                          </small>
+                          {spin.scale >= 1.45 && t.price && (
+                            <strong className="plot-extra">
+                              {plotDetails(t, g).info}
+                            </strong>
                           )}
-                          {item.level === 5 ? "★" : item.level}
-                        </em>
-                      ) : (
-                        ""
-                      )}
-                    </span>
-                    <TileArt theme={theme} tile={t} compact />
-                    <b>{t.name}</b>
-                    <small>
-                      {t.price
-                        ? t.price + "K"
-                        : t.tax
-                          ? "−" + t.tax + "K"
-                          : t.kind === "start"
-                            ? "+" + config.salary + "K"
-                            : ""}
-                    </small>
-                  </button>
-                );
-              })}
-              {arrest}
+                        </button>
+                      );
+                    })
+                  )}
+                  {arrest}
+                </div>
+              </div>
+              {arena}
               <div className="bp-middle" style={tint(active)}>
                 <div className="bp-badge">PHÒNG {g.code}</div>
                 <h2>

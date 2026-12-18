@@ -7,4 +7,5 @@ import Demo from "./Demo";
 import "./gameComic.css";
 import "./match.css";
 import "./hex.css";
+import "./closet.css";
 createRoot(document.getElementById("root")!).render(<Demo />);

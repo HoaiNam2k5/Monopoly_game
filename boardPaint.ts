@@ -137,6 +137,96 @@ export function paintBoard(theme: string, shape: BoardShape, size: number) {
     }
   }
   c.restore();
+  if (shape === "rectangle") {
+    // Inlaid asphalt loop and gold curb on the inside of the property deeds.
+    function road(x: number, z: number, r: number) {
+      c.beginPath();
+      c.roundRect(-x, -z, 2 * x, 2 * z, r);
+    }
+    ring(1.105, "#132237", gold, 0.024);
+    road(5.45, 4.55, 0.18);
+    c.fillStyle = "#37475b";
+    c.fill();
+    road(5.25, 4.34, 0.57);
+    c.strokeStyle = "#e4c892";
+    c.lineWidth = 0.043;
+    c.stroke();
+    c.fillStyle = "#202a38";
+    c.fill();
+    road(4.62, 3.73, 0.49);
+    c.fillStyle = center;
+    c.fill();
+    c.strokeStyle = "#b4c0b0";
+    c.lineWidth = 0.09;
+    c.stroke();
+    c.save();
+    c.setLineDash([0.17, 0.19]);
+    c.lineWidth = 0.035;
+    c.strokeStyle = "#ffe094";
+    road(4.94, 4.04, 0.54);
+    c.stroke();
+    c.restore();
+    // Waterfront paths, plazas and pedestrian crossings around the map.
+    for (const side of [-1, 1]) {
+      for (let i = -5; i <= 5; i++) {
+        c.fillStyle = "#fff1cb";
+        c.fillRect(i * 0.069, side * 4.04 - 0.244, 0.038, 0.488);
+        c.fillRect(side * 4.94 - 0.244, i * 0.069, 0.488, 0.038);
+      }
+      for (let i = 0; i < 11; i++) {
+        const x = (i - 5) * 1.12;
+        dot(x, side * 5.554, 0.027, gold);
+        dot(side * 6.647, (i - 5) * 0.917, 0.028, gold);
+      }
+      for (let i = 0; i < 7; i++) {
+        const x = (i - 3) * 1.28;
+        const z = side * 3.14;
+        c.fillStyle = "#fdf0bc66";
+        c.beginPath();
+        c.roundRect(x - 0.58, z - 0.43, 1.16, 0.86, 0.105);
+        c.fill();
+        c.fillStyle = deep;
+        c.beginPath();
+        c.roundRect(x - 0.52, z - 0.37, 1.04, 0.74, 0.09);
+        c.fill();
+        for (const k of [-1, 1]) {
+          dot(x + k * 0.33, z, 0.21, light);
+          dot(x + k * 0.33, z, 0.13, i % 2 === 0 ? accent : deep);
+          dot(x + k * 0.33 - 0.04, z - 0.04, 0.063, gold);
+        }
+        c.fillStyle = "#ffeed286";
+        c.fillRect(x - 0.07, z - 0.37, 0.14, 0.74);
+      }
+    }
+    for (const side of [-1, 1]) {
+      const x = side * 3.98;
+      c.fillStyle = "#162b41";
+      c.fillRect(x - 0.51, -2.6, 1.02, 5.2);
+      for (let i = 0; i < 6; i++) {
+        const z = (i - 2.5) * 0.84;
+        c.fillStyle = gold;
+        c.fillRect(x - 0.42, z - 0.33, 0.84, 0.66);
+        c.fillStyle = i % 2 ? deep : edge;
+        c.fillRect(x - 0.38, z - 0.29, 0.76, 0.58);
+        // Top-down roofs and chimneys below the 3D facades.
+        c.fillStyle = i % 2 ? accent : light;
+        c.beginPath();
+        c.moveTo(x - 0.38, z - 0.29);
+        c.lineTo(x + 0.38, z - 0.29);
+        c.lineTo(x + 0.19, z);
+        c.lineTo(x - 0.19, z);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#fff1cc";
+        c.fillRect(x - 0.21, z - 0.025, 0.42, 0.05);
+        c.fillStyle = edge;
+        c.fillRect(x + 0.11, z - 0.21, 0.1, 0.11);
+        dot(x - 0.31, z + 0.23, 0.14, "#208366");
+        dot(x - 0.35, z + 0.2, 0.075, light);
+      }
+    }
+    return canvas;
+  }
   // A boundary is shared by both neighbours, even at a polygon corner.
   anchors.forEach((a, i) => {
     const tile = tiles[i];

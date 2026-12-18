@@ -1,4 +1,3 @@
-import { assetBase } from "./assetBase";
 export const levels = {
   music: read("musicVolume", 35),
   effects: read("effectsVolume", 80),
@@ -17,10 +16,24 @@ function createMixer() {
   const ctx = new AudioContext();
   const music = ctx.createGain(),
     effects = ctx.createGain();
-  music.connect(ctx.destination);
-  effects.connect(ctx.destination);
+  // Keep speech clear over the board. The limiter catches simultaneous hits,
+  // without changing the player's saved volume or muting the narrator.
+  const master = ctx.createDynamicsCompressor();
+  master.threshold.value = -9;
+  master.knee.value = 8;
+  master.ratio.value = 8;
+  master.attack.value = 0.003;
+  master.release.value = 0.14;
+  master.connect(ctx.destination);
+  const backing = ctx.createGain(),
+    speech = ctx.createGain();
+  music.connect(backing);
+  effects.connect(backing);
+  backing.connect(master);
+  speech.connect(master);
+  speech.gain.value = 0;
   music.gain.value = effects.gain.value = 0;
-  return { ctx, music, effects };
+  return { ctx, music, effects, backing, speech };
 }
 let track = "",
   current:
@@ -50,7 +63,7 @@ async function playTrack() {
   const id = track;
   const request = (loading = new AbortController());
   try {
-    const response = await fetch(assetBase + "/music/" + id + ".mp3", {
+    const response = await fetch("/music/" + id + ".mp3?v=classical", {
       signal: request.signal,
     });
     if (!response.ok) throw Error("Không tải được nhạc " + id);
@@ -81,10 +94,11 @@ export function changeTrack(id: string) {
 }
 function applyLevels() {
   if (!mix) return;
-  const { ctx, music, effects } = mix;
+  const { ctx, music, effects, speech } = mix;
   for (const [gain, value] of [
     [music, levels.music],
     [effects, levels.effects],
+    [speech, levels.effects],
   ] as const)
     gain.gain.setTargetAtTime(
       levels.muted ? 0 : value / 100,
@@ -111,10 +125,9 @@ export function unlock() {
   if (mix.ctx.state === "suspended") void mix.ctx.resume().catch(() => {});
 }
 export function visibility() {
-  if (!mix) return;
   if (document.hidden) {
     stopVoice();
-    void mix.ctx.suspend();
+    void mix?.ctx.suspend();
   } else {
     unlock();
     void playTrack();
@@ -127,7 +140,14 @@ export function stopSiren() {
   siren = undefined;
 }
 function channel() {
-  if (!mix || levels.muted || !levels.effects || document.hidden) return;
+  // Do not queue stale rolls or effects behind a browser autoplay lock.
+  if (
+    mix?.ctx.state !== "running" ||
+    levels.muted ||
+    !levels.effects ||
+    document.hidden
+  )
+    return;
   return mix;
 }
 const voices = new Map<number, AudioBuffer>();
@@ -137,6 +157,11 @@ export function stopVoice() {
   generation++;
   voice?.stop();
   voice = undefined;
+  if (mix) {
+    const now = mix.ctx.currentTime;
+    mix.backing.gain.cancelScheduledValues(now);
+    mix.backing.gain.setTargetAtTime(1, now, 0.08);
+  }
 }
 export async function announceDice(dice: number[]) {
   stopVoice();
@@ -154,7 +179,7 @@ export async function announceDice(dice: number[]) {
   try {
     let clip = voices.get(total);
     if (!clip) {
-      const res = await fetch(assetBase + "/voice/" + total + ".mp3");
+      const res = await fetch("/voice/" + total + ".mp3?v=number");
       if (!res.ok) return;
       clip = await bus.ctx.decodeAudioData(await res.arrayBuffer());
       voices.set(total, clip);
@@ -163,14 +188,18 @@ export async function announceDice(dice: number[]) {
       return;
     const node = bus.ctx.createBufferSource();
     node.buffer = clip;
-    node.connect(bus.effects);
+    node.connect(bus.speech);
     voice = node;
     node.onended = () => {
       if (voice === node) voice = undefined;
     };
-    node.start(Math.max(bus.ctx.currentTime, start));
+    const when = Math.max(bus.ctx.currentTime, start);
+    const duck = bus.backing.gain;
+    duck.setTargetAtTime(0.48, when, 0.032);
+    duck.setTargetAtTime(1, when + (total >= 11 ? 0.83 : 0.55), 0.105);
+    node.start(when, 0.12);
   } catch {
-    // Missing commentary should never interrupt the turn.
+    // Missing audio should never interrupt the turn.
   }
 }
 function tone(
@@ -226,7 +255,11 @@ function noise(
 }
 export function sound(hz = 600) {
   const bus = channel()?.effects;
-  if (bus) tone(bus, 0, 0.19, hz, hz * 1.06, 0.1);
+  if (bus) {
+    tone(bus, 0, 0.055, 440, 155, 0.07, "triangle");
+    tone(bus, 0.01, 0.21, hz, hz * 1.04, 0.095);
+    tone(bus, 0.019, 0.15, hz * 2, hz * 2.04, 0.022);
+  }
 }
 export function arrestSound(catchMs: number) {
   stopSiren();
@@ -243,6 +276,11 @@ export function arrestSound(catchMs: number) {
   tone(bus, t, 0.09, 1400, 680, 0.12, "triangle");
   tone(bus, t + 0.08, 0.17, 280, 90, 0.21, "triangle");
   tone(bus, t + 0.08, 0.22, 2050, 1930, 0.07, "triangle");
+  noise(bus, t + 0.07, 0.11, 620, 0.38);
+  for (const shift of [0, 0.066]) {
+    tone(bus, t + 0.13 + shift, 0.16, 3510, 3280, 0.084);
+    noise(bus, t + 0.13 + shift, 0.038, 4950, 0.23);
+  }
 }
 export type Cue =
   "dice" | "step" | "buy" | "build" | "gain" | "cry" | "card" | "broke" | "win";
@@ -259,33 +297,60 @@ export function effect(cue: Cue, at = 0) {
   ) => tone(bus, at + offset, len, hz, end, gain, type);
   const rustle = (offset: number, duration: number, hz: number, gain: number) =>
     noise(bus, at + offset, duration, hz, gain);
+  // Inharmonic partials and short reflections give coins a metallic ring.
+  const coin = (offset: number, hz: number, strength: number) => {
+    rustle(offset, 0.032, 3900, strength * 0.86);
+    hit(offset, hz, hz, 0.51, strength, "sine");
+    hit(offset + 0.003, hz * 2.31, hz * 2.31, 0.17, strength * 0.46, "sine");
+    hit(offset + 0.085, hz * 0.99, hz * 0.99, 0.27, strength * 0.24, "sine");
+  };
   switch (cue) {
     case "dice":
-      for (const [i, t] of [0, 0.035, 0.076, 0.12, 0.19, 0.28].entries()) {
-        rustle(t, 0.055, 2400, 0.39);
-        hit(t, 790 - i * 83, 230, 0.065, 0.19);
+      // Two dice settle at different times on opposite sides of the tray.
+      for (const side of [-1, 1]) {
+        const pan = bus.context.createStereoPanner();
+        const die = bus.context.createGain();
+        die.connect(pan).connect(bus);
+        const start = bus.context.currentTime + at;
+        pan.pan.setValueAtTime(-0.24 * side, start);
+        pan.pan.linearRampToValueAtTime(0.42 * side, start + 0.42);
+        for (const [i, offset] of [
+          0.01, 0.061, 0.125, 0.217, 0.337, 0.418,
+        ].entries()) {
+          const t =
+            at + offset * (side === 1 ? 1.09 : 0.94) + Math.random() * 0.009;
+          const energy = (i === 3 ? 1 : 0.79) * (i > 3 ? 0.56 : 1);
+          const pitch = 1 + Math.random() * 0.2;
+          noise(die, t, 0.047, 2250 * pitch, energy * 0.35);
+          tone(die, t, 0.06, 913 * pitch, 633, 0.14 * energy, "triangle");
+          tone(die, t + 0.002, 0.084, 279 * pitch, 123, 0.21 * energy);
+          tone(die, t + 0.002, 0.035, 2446 * pitch, 1836, 0.071 * energy);
+        }
       }
       break;
     case "step":
-      hit(0, 214, 82, 0.084, 0.15);
+      hit(0, 206 + Math.random() * 72, 82, 0.084, 0.15);
       rustle(0, 0.041, 1320, 0.15);
+      hit(0.018, 521 + Math.random() * 90, 362, 0.06, 0.05, "sine");
       break;
     case "buy":
       rustle(0, 0.16, 1600, 0.49);
       hit(0.02, 320, 110, 0.14);
-      hit(0.12, 1244, 1244, 0.54, 0.16, "sine");
-      hit(0.13, 1866, 1866, 0.4, 0.08, "sine");
+      coin(0.12, 1244, 0.16);
+      coin(0.205, 1866, 0.092);
       break;
     case "build":
       for (const t of [0, 0.16, 0.36]) {
         rustle(t, 0.095, 1800, 0.46);
         hit(t, 330, 106, 0.15, 0.32);
+        hit(t + 0.014, 157, 77, 0.21, 0.165, "sine");
+        hit(t + 0.022, 725, 623, 0.13, 0.069);
       }
       hit(0.46, 740, 980, 0.2);
       break;
     case "gain":
       for (const [i, n] of [988, 1319, 1976].entries())
-        hit(i * 0.092, n, n, 0.38, 0.14, "sine");
+        coin(i * 0.092, n, 0.135);
       break;
     case "cry":
       for (const t of [0, 0.32]) {
@@ -295,6 +360,8 @@ export function effect(cue: Cue, at = 0) {
       }
       break;
     case "card":
+      for (let i = 0; i < 5; i++)
+        rustle(0.017 * i, 0.037, 1700 + i * 485, 0.17);
       rustle(0, 0.23, 4100, 0.32);
       rustle(0.085, 0.18, 1150, 0.48);
       hit(0.14, 512, 210, 0.1);
@@ -316,7 +383,7 @@ export function effect(cue: Cue, at = 0) {
         hit(i * 0.135, n, n, i === 6 ? 1.1 : 0.34, 0.19);
       for (const t of [0.38, 0.89, 1.3]) {
         hit(t, 610, 2060, 0.28, 0.1, "sine");
-        rustle(t + 0.23, 0.68, 780, 0.48);
+        rustle(t + 0.23, 0.42, 780, 0.48);
         for (let j = 0; j < 9; j++)
           rustle(t + 0.25 + j * 0.035, 0.1, 3400, 0.19);
       }

@@ -236,7 +236,7 @@
   --in: 0.45cqw;
 }
 .playing
-  :is(.bp-game[data-shape="square"], .bp-game [data-yaw]:not([data-yaw="0"]))
+  :is(.bp-game:not([data-compact])[data-shape="square"], .bp-game:not([data-compact]) [data-yaw]:not([data-yaw="0"]))
   .corner-cast
   article.bp-player
   i {

@@ -12,6 +12,7 @@ import {
   Suspense,
 } from "react";
 import * as T from "three";
+import { StreetDistrict } from "./StreetDistrict";
 import { paintBoard, boardSpan } from "./boardPaint";
 import {
   boardOffset,
@@ -39,6 +40,7 @@ import { cel } from "./pawnStyle";
 import { bindPawn, duration } from "./pawnPose";
 export type Quality = "low" | "medium" | "high";
 type SceneProps = {
+  hideCast?: boolean;
   openingStart: number | null;
   seats: number[];
   yaw: number;
@@ -53,6 +55,23 @@ type SceneProps = {
   onReady: () => void;
 };
 const path = (name: string) => assetBase + "/models/" + name + ".glb";
+function pawnPath(p: Pick<Player, "look" | "piece">) {
+  return path(
+    "pawn" +
+      p.piece +
+      (p.look && p.look.gender !== "default" ? p.look.gender : ""),
+  );
+}
+// Warm the same loader cache that the scene will read after matchmaking.
+export function preloadMatch(g: State) {
+  if (g.world) {
+    useGLTF.preload(path(g.world));
+    if (tracks[g.shape ?? "diamond"].gardens)
+      useGLTF.preload(path(g.world + "-garden"));
+  }
+  for (const name of ["chance", "luck", "die"]) useGLTF.preload(path(name));
+  for (const p of g.players) useGLTF.preload(pawnPath(p));
+}
 function Camera({
   tilt,
   openingStart,
@@ -70,7 +89,13 @@ function Camera({
     const angle = (tilt * Math.PI) / 180;
     const d = cfg.cameraDistance;
     cam.zoom = 1;
-    cam.fov = T.MathUtils.radToDeg(2 * Math.atan(frameHeight(tilt) / (2 * d)));
+    // Portrait phones extend the canvas vertically for the two rows of heroes.
+    // Preserve the original projection of the central board and its DOM labels.
+    const boardHeight = frameHeight(tilt);
+    const tall =
+      shape === "rectangle" && height / width > boardHeight / frameWidth + 0.15;
+    const viewHeight = tall ? (frameWidth * height) / width : boardHeight;
+    cam.fov = T.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * d)));
     cam.position.set(0, d * Math.cos(angle), d * Math.sin(angle));
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
@@ -85,13 +110,20 @@ function Camera({
       (el) => {
         const x = parseFloat(el.style.left) / 100;
         const y = parseFloat(el.style.top) / 100;
-        ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam);
+        const nx = ((x * 2 - 1) * frameWidth) / (viewHeight * cam.aspect);
+        const ny = ((1 - y * 2) * boardHeight) / viewHeight;
+        ray.setFromCamera(new T.Vector2(nx, ny), cam);
         const level = el.classList.contains("deck3")
           ? 0.45 * boardScale(tilt, 0, shape)
           : 0;
         const plane = new T.Plane(new T.Vector3(0, 1, 0), -level);
         const point = ray.ray.intersectPlane(plane, new T.Vector3())!;
-        return { el, point, x: x * width, y: y * height };
+        return {
+          el,
+          point,
+          x: ((1 + nx) * width) / 2,
+          y: ((1 - ny) * height) / 2,
+        };
       },
     );
     return () => {
@@ -132,7 +164,7 @@ function Camera({
 const dieMaterials = diceStyles.map((pair) =>
   pair.map((color) => new T.MeshStandardMaterial({ color, roughness: 0.37 })),
 );
-function Model({ name, skin = 0 }: { name: string; skin?: number }) {
+export function Model({ name, skin = 0 }: { name: string; skin?: number }) {
   const { scene } = useGLTF(path(name));
   const obj = useMemo(() => {
     const copy = scene.clone();
@@ -149,7 +181,7 @@ function Model({ name, skin = 0 }: { name: string; skin?: number }) {
   }, [scene, name, skin]);
   return <primitive object={obj} dispose={null} />;
 }
-function Building({
+export function Building({
   theme,
   level,
   color,
@@ -260,14 +292,12 @@ function Foot({ color, size }: { color: string; size: number }) {
 function residents(g: State, i: number) {
   return g.players.filter((p) => !p.rank && p.pos === i);
 }
-function usePawnModel(p: Player, reduced: boolean, onStage = false) {
-  const { scene, animations } = useGLTF(
-    path(
-      "pawn" +
-        p.piece +
-        (p.look && p.look.gender !== "default" ? p.look.gender : ""),
-    ),
-  );
+export function usePawnModel(
+  p: Pick<Player, "look" | "piece" | "face">,
+  reduced: boolean,
+  onStage = false,
+) {
+  const { scene, animations } = useGLTF(pawnPath(p));
   const model = useMemo(() => {
     const copy = scene.clone();
     copy.traverse((o) => {
@@ -347,6 +377,12 @@ function Seat({
   const active = p.id === g.turn;
   const right = seat === 1 || seat === 2;
   const top = seat < 2;
+  const edge = g.shape === "rectangle";
+  const tall = useThree(
+    (state) =>
+      state.size.height / state.size.width >
+      frameHeight(tilt) / frameWidth + 0.15,
+  );
   const turn = cornerTuck(yaw);
   const tuck = g.shape === "square" ? 1 : g.shape === "diamond" ? turn : 0;
   const wide = g.shape === "octagon" || g.shape === "circle";
@@ -355,13 +391,20 @@ function Seat({
     0.059,
     tuck,
   );
-  const x = (right ? 1 : -1) * (0.5 - inset) * frameWidth;
-  const y =
-    (top ? (mobile ? 0.19 : 0.216) : mobile ? -0.311 : -0.348) *
-    frameHeight(tilt);
-  const size =
-    frameWidth *
-    T.MathUtils.lerp(wide ? 0.09 : mobile ? 0.094 : 0.102, 0.079, tuck);
+  const x =
+    (right ? 1 : -1) * (edge ? (tall ? 0.4 : 0.575) : 0.5 - inset) * frameWidth;
+  const y = edge
+    ? tall
+      ? top
+        ? frameHeight(tilt) / 2 + 0.035 * frameWidth
+        : -frameHeight(tilt) / 2 - 0.173 * frameWidth
+      : (top ? 0.235 : -0.245) * frameHeight(tilt)
+    : (top ? (mobile ? 0.19 : 0.216) : mobile ? -0.311 : -0.348) *
+      frameHeight(tilt);
+  const size = edge
+    ? frameWidth * (tall ? 0.14 : 0.116)
+    : frameWidth *
+      T.MathUtils.lerp(wide ? 0.09 : mobile ? 0.094 : 0.102, 0.079, tuck);
   const reaction = useRef({
     previous: g,
     preview,
@@ -391,7 +434,16 @@ function Seat({
       if (r.t >= duration[r.kind]) r.kind = null;
     }
     // Leave room for the nameplates above the two far pedestals.
-    pose(r.clock, null, 0, r.kind, r.t, reduced, top ? 0.14 : undefined);
+    pose(
+      r.clock,
+      null,
+      0,
+      r.kind,
+      r.t,
+      reduced,
+      edge || top ? 0.14 : undefined,
+      edge && active ? (right ? 1 : -1) : 0,
+    );
   });
   // Bring the layer in front of airborne scenery, preserving its projected size.
   const z = 10,
@@ -403,7 +455,7 @@ function Seat({
         name={"Seat-" + p.color}
         position={[x * k, y * k, z]}
         scale={size * k}
-        rotation-x={top ? 0.46 : 0.37}
+        rotation-x={edge ? (top ? 0.59 : 0.485) : top ? 0.46 : 0.37}
       >
         <mesh rotation-x={-Math.PI / 2} position-y={-0.06}>
           <circleGeometry args={[0.49, 40]} />
@@ -430,12 +482,12 @@ function Seat({
           </mesh>
         )}
         <group
-          rotation-y={(right ? -1 : 1) * (top ? 0.46 : 0.76)}
+          rotation-y={(right ? -1 : 1) * (edge ? 0.46 : top ? 0.46 : 0.76)}
           scale={p.rank ? 0.75 : 1}
         >
           <primitive object={actor} dispose={null} />
         </group>
-        {p.cash > 0 && tuck < 1 && (
+        {!edge && p.cash > 0 && tuck < 1 && (
           <group
             scale={1 - tuck}
             position-x={(right ? 1 : -1) * 0.6}
@@ -665,6 +717,7 @@ function Loaded({ onReady }: { onReady: () => void }) {
   return null;
 }
 function Scene({
+  hideCast,
   openingStart,
   yaw,
   seats,
@@ -689,13 +742,14 @@ function Scene({
     <>
       <Camera tilt={tilt} openingStart={openingStart} shape={shape} />
       <group ref={cast}>
-        {g.players.map((p, i) => (
-          <Seat
-            seat={seats[i]}
-            key={p.id}
-            {...{ p, g, preview, reduced, tilt, yaw }}
-          />
-        ))}
+        {!hideCast &&
+          g.players.map((p, i) => (
+            <Seat
+              seat={seats[i]}
+              key={p.id}
+              {...{ p, g, preview, reduced, tilt, yaw }}
+            />
+          ))}
       </group>
       <hemisphereLight args={["#fffaff", "#c5acff", 1.31]} />
       <directionalLight
@@ -723,6 +777,7 @@ function Scene({
         scale={boardScale(tilt, yaw, shape)}
       >
         <Plinth shape={shape} theme={theme} />
+        {shape === "rectangle" && <StreetDistrict theme={theme} />}
 
         <group rotation-y={sceneryYaw}>
           <group position-y={0.105} position-x={-2.14}>
@@ -770,7 +825,12 @@ function Scene({
             if (!owner) return null;
             const point = anchors[id];
             const shift = rotate({ x: 0, z: 0.24 }, -yaw);
-            const radius = residents(g, id).length ? 0.86 : 0.79;
+            const radius =
+              shape === "rectangle"
+                ? 0.76
+                : residents(g, id).length
+                  ? 0.86
+                  : 0.79;
             return (
               <group
                 key={id}
@@ -810,6 +870,7 @@ export default function Diorama(props: SceneProps) {
   }, []);
   return (
     <Canvas
+      className="game-scene"
       resize={{ offsetSize: true }}
       shadows={props.quality !== "low"}
       camera={{ position: [0, 22, 10], near: 0.1, far: 80 }}

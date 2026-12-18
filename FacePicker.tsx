@@ -25,11 +25,12 @@ export function faceUrl(raw: string) {
 const center = { x: 0, y: 0, zoom: 1 };
 type Props = {
   piece: number;
+  look?: import("./shared").Look;
   face?: string;
   save: (face?: string) => void;
   disabled: boolean;
 };
-export function FacePicker({ piece, face, save, disabled }: Props) {
+export function FacePicker({ piece, look, face, save, disabled }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <div className="face-tools">
@@ -46,6 +47,7 @@ export function FacePicker({ piece, face, save, disabled }: Props) {
         createPortal(
           <Editor
             piece={piece}
+            look={look}
             disabled={disabled}
             save={save}
             close={() => setOpen(false)}
@@ -57,6 +59,7 @@ export function FacePicker({ piece, face, save, disabled }: Props) {
 }
 
 function Editor({
+  look,
   piece,
   save,
   close,
@@ -333,7 +336,7 @@ function Editor({
         )}
         <video hidden={!camera} muted playsInline ref={video} />
         {scanning && <span role="status">Đang tìm khuôn mặt…</span>}
-        {!camera && !scanning && avatar({ piece, face: preview })}
+        {!camera && !scanning && avatar({ piece, look, face: preview })}
       </div>
       {!!faces.length && (
         <div className="face-detected">

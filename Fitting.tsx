@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef, Suspense } from "react";
 import { Box3, Matrix4, Mesh, Vector3, type Group } from "three";
 import { Building, Model, usePawnModel } from "./Diorama";
+import { Vehicle } from "./Vehicle";
 import { houses } from "./ui";
 import type { Appearance } from "./shared";
 
@@ -16,13 +17,21 @@ type Props = Appearance & {
 
 function Hero(props: Props) {
   const { actor, pose } = usePawnModel(props, false, true);
+  const seated = props.tab === "ship";
   useFrame(({ clock }) => {
-    pose(clock.elapsedTime, null, 0, null, 0);
+    pose(clock.elapsedTime, null, 0, null, 0, false, undefined, 0, seated);
     // The in-game head looks up at a high camera. Face the lower fitting mirror.
     const head = actor.getObjectByName("Blink")!.parent!;
     head.rotation.x = -0.3 + Math.sin(clock.elapsedTime * 1.7) * 0.026;
   });
-  return <primitive object={actor} dispose={null} position-y={0.076} />;
+  const pilot = <primitive object={actor} dispose={null} position-y={0.076} />;
+  return seated ? (
+    <Vehicle ship={props.look.ship} trim={props.color}>
+      {pilot}
+    </Vehicle>
+  ) : (
+    pilot
+  );
 }
 
 function Accessory({ tab, look, world, color }: Props) {
@@ -75,28 +84,36 @@ function Turntable(props: Props) {
     model.current!.rotation.y =
       props.yaw.current +
       (hero
-        ? 0.09 * Math.sin(clock.elapsedTime * 1.5)
+        ? (props.tab === "ship" ? 0.55 : 0) +
+          0.09 * Math.sin(clock.elapsedTime * 1.5)
         : 0.42 + clock.elapsedTime * 0.29);
   });
   useLayoutEffect(props.ready, []);
   return (
     <group
-      scale={Math.min(size.height * 0.78, size.width * 0.76)}
+      scale={Math.min(
+        size.height * (props.tab === "ship" ? 0.72 : 0.78),
+        size.width * 0.76,
+      )}
       rotation-x={hero ? 0.245 : 0.38}
     >
       <group position-y={hero ? -0.55 : -0.43}>
-        <mesh position-y={0.02}>
-          <cylinderGeometry args={[0.488, 0.49, 0.086, 64]} />
-          <meshStandardMaterial color="#7249ce" roughness={0.53} />
-        </mesh>
-        <mesh position-y={0.066}>
-          <cylinderGeometry args={[0.49, 0.49, 0.015, 64]} />
-          <meshBasicMaterial color="#ffe483" />
-        </mesh>
-        <mesh position-y={0.076}>
-          <cylinderGeometry args={[0.467, 0.467, 0.008, 64]} />
-          <meshBasicMaterial color="#c3a9ff" />
-        </mesh>
+        {props.tab !== "ship" && (
+          <group>
+            <mesh position-y={0.02}>
+              <cylinderGeometry args={[0.488, 0.49, 0.086, 64]} />
+              <meshStandardMaterial color="#7249ce" roughness={0.53} />
+            </mesh>
+            <mesh position-y={0.066}>
+              <cylinderGeometry args={[0.49, 0.49, 0.015, 64]} />
+              <meshBasicMaterial color="#ffe483" />
+            </mesh>
+            <mesh position-y={0.076}>
+              <cylinderGeometry args={[0.467, 0.467, 0.008, 64]} />
+              <meshBasicMaterial color="#c3a9ff" />
+            </mesh>
+          </group>
+        )}
         <group ref={model}>
           {hero ? (
             <Hero {...props} />

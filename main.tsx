@@ -1,4 +1,5 @@
 import { Wardrobe } from "./Wardrobe";
+import { HeroChoice, SceneFlight } from "./Journey";
 import { vnd } from "./currency";
 import { AlbumProvider } from "./Album";
 import { SkyCover } from "./SkyCover";
@@ -53,6 +54,9 @@ import { Mixer } from "./Mixer";
 import { sound } from "./audio";
 function App() {
   const [style, wear] = useState<Appearance>();
+  const [outfits, remember] = useState<Reply["outfits"]>({});
+  const [picked, setPicked] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [capital, setCapital] = useState(1500),
     [minutes, setMinutes] = useState(0);
@@ -102,6 +106,9 @@ function App() {
   }
   function signOut() {
     wear(undefined);
+    remember({});
+    setPicked(false);
+    setLoadFailed(false);
     set(undefined);
     identify("");
     name(null);
@@ -169,6 +176,8 @@ function App() {
         );
         // The last seat can receive a running game in the entry acknowledgement.
         if (quick) rememberLobby(key);
+        remember(r.outfits);
+        setPicked(true);
         identify(r.me);
         sync(r.state, r.now!);
         tell("");
@@ -178,7 +187,7 @@ function App() {
   function send(
     action: Action,
     index?: number,
-    details?: Pick<Command, "offer" | "amount" | "look">,
+    details?: Pick<Command, "offer" | "look">,
     finish?: (error?: string) => void,
   ) {
     if (!g || busy || !socket.connected || replaced) return;
@@ -202,9 +211,13 @@ function App() {
           return tell(r.error!);
         }
         if (r.error) return tell(r.error);
+        if (action === "dress" && index !== undefined && details?.look)
+          remember((old) => ({ ...old, [index]: details.look }));
         if (action === "leave") {
           localStorage.removeItem(seat(g.code));
           home();
+          // The player might have changed outfits in this room.
+          wear(undefined);
           setFaces({});
           set(undefined);
           identify("");
@@ -219,22 +232,30 @@ function App() {
     change("");
     join(false);
   }
+  // A new invitation still needs a hero. A seat being restored takes priority.
+  const needOutfit = !state && !style && !busy && !loadFailed;
   useEffect(() => {
-    if (!online || !nick || state?.code || joining) return;
+    if (!online || !nick || !needOutfit) return;
     let current = true;
     socket.timeout(8000).emit("wardrobe", {}, (err: Error, r: Reply) => {
-      if (current && !err && r.appearance) wear(r.appearance);
+      if (!current) return;
+      if (r?.authRequired) return signOut();
+      if (err || !r.appearance) return setLoadFailed(true);
+      remember(r.outfits);
+      wear(r.appearance);
     });
     return () => {
       current = false;
     };
-  }, [online, nick, state?.code, joining]);
+  }, [online, nick, needOutfit]);
   function saveStyle(choice: Appearance, finish: (error?: string) => void) {
     lock(true);
     socket.timeout(8000).emit("wardrobe", choice, (err: Error, r: Reply) => {
       lock(false);
+      if (r?.authRequired) return signOut();
       if (err || !r.appearance)
         return finish(r?.error || "Chưa lưu được tủ đồ. Thử lại nhé.");
+      remember((old) => ({ ...old, [choice.piece]: choice.look }));
       wear(r.appearance);
       finish();
     });
@@ -316,6 +337,17 @@ function App() {
   const player = g?.players.find((p) => p.id === me);
   const waiting = !g || g.phase === "lobby";
   const searching = g?.phase === "lobby" && g.matchUntil !== undefined;
+  const scene = g
+    ? searching
+      ? "search"
+      : "room"
+    : nick === null
+      ? "login"
+      : picked
+        ? "rooms"
+        : style
+          ? "hero"
+          : undefined;
   // A restored session should open directly on the current board.
   const [lobbyCode, rememberLobby] = useState<string>();
   useEffect(() => {
@@ -353,6 +385,7 @@ function App() {
       }}
     >
       {waiting && !searching && <SkyCover theme={world.id} />}
+      {waiting && scene && <SceneFlight key={scene} scene={scene} />}
       {g?.phase === "finished" && (
         <div className="scene comic-scene" aria-hidden>
           <div className="hills" />
@@ -393,15 +426,36 @@ function App() {
           <section className="comic-title">
             <GameLogo />
             <p>
-              {nick
-                ? "Lên đồ, vào phòng, thu tiền thuê!"
-                : "Tiền thì ảo, tình bạn mất là thật."}
+              {!nick
+                ? "Tiền thì ảo, tình bạn mất là thật."
+                : picked
+                  ? "Tạo phòng, rủ hội bạn hoặc ghép nhanh!"
+                  : "Chọn tướng, lên đồ, sẵn sàng cất cánh!"}
             </p>
           </section>
           {nick === undefined ? (
             <div role="status">Đang tải…</div>
           ) : !nick ? (
             <Account signedIn={name} invite={room()} />
+          ) : loadFailed ? (
+            <button className="secondary" onClick={() => setLoadFailed(false)}>
+              Chưa tải được tủ đồ. Thử lại
+            </button>
+          ) : !picked && !style ? (
+            <div className="journey-loading" role="status">
+              {busy ? "Đang trở lại phòng…" : "Đang chuẩn bị tướng…"}
+            </div>
+          ) : !picked && style ? (
+            <HeroChoice
+              outfits={outfits}
+              initial={style}
+              nick={nick}
+              world={world.id}
+              logout={logout}
+              disabled={!online || busy}
+              save={saveStyle}
+              next={() => setPicked(true)}
+            />
           ) : (
             <form
               className="paper selection"
@@ -566,6 +620,7 @@ function App() {
                 </button>
                 {!joining && (
                   <Wardrobe
+                    outfits={outfits}
                     p={{
                       piece: style?.piece ?? 0,
                       look: style?.look ?? defaultLook,
@@ -697,6 +752,7 @@ function App() {
               </div>
               <div>
                 <Wardrobe
+                  outfits={outfits}
                   p={player}
                   world={world.id}
                   disabled={busy || !online || replaced}
@@ -736,7 +792,9 @@ function App() {
         <Board
           fromLobby={lobbyCode === g.code}
           {...{ g, me, send, now }}
-          chat={<Chat socket={socket} me={me} lines={lines} />}
+          chat={
+            <Chat socket={socket} me={me} lines={lines} players={g.players} />
+          }
           theme={world.id}
           help={() => help.current?.showModal()}
         />
@@ -765,11 +823,12 @@ function App() {
           ghế trống.
         </p>
         <p>
-          Sau khi đăng nhập, tạo phòng hoặc vào phòng bằng mã hay liên kết mời.
-          Chủ phòng chọn bản đồ lúc tạo phòng và có thể thêm bot để chơi một
-          mình. Dùng Tủ đồ ở sảnh hoặc phòng chờ để đổi nhân vật và skin. Nhiều
-          người có thể dùng chung skin. Khi vào phòng, bấm Sẵn sàng. Khi có 2–4
-          người và tất cả đều sẵn sàng, chủ phòng bấm Bắt đầu.
+          Sau khi đăng nhập, chọn tướng và bấm Vào sảnh. Tạo phòng hoặc vào
+          phòng bằng mã hay liên kết mời. Chủ phòng chọn bản đồ lúc tạo phòng và
+          có thể thêm bot để chơi một mình. Dùng Tủ đồ ở sảnh hoặc phòng chờ để
+          đổi nhân vật và skin. Nhiều người có thể dùng chung skin. Khi vào
+          phòng, bấm Sẵn sàng. Khi có 2–4 người và tất cả đều sẵn sàng, chủ
+          phòng bấm Bắt đầu.
         </p>
         <p>
           Đổ xúc xắc, mua đất và thu tiền thuê. Chạm ô để xem giá, xây nhà hay

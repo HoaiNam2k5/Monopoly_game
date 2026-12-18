@@ -162,3 +162,176 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
+
+.playing .bp-game .arena-play > .club-button {
+  position: absolute;
+  top: calc(50% - 54px);
+  right: max(10px, env(safe-area-inset-right));
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  z-index: 10;
+  border-radius: 50%;
+  border: 2px solid #fff7d2;
+  background: linear-gradient(#ffef9f, #ffb850);
+  box-shadow:
+    0 3px #392243,
+    0 5px 12px #30152d44;
+  color: #351f40;
+  padding: 0;
+}
+.arena-play > .club-button svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 2.5;
+}
+.arena-play > .club-button span {
+  display: none;
+}
+.arena-play > .club-button i {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff4d7;
+}
+.playing .bp-game .arena-play > .club-button:hover {
+  filter: brightness(1.1);
+}
+@media (min-width: 921px) {
+  .playing .bp-game[data-shape="rectangle"] .arena-play > .club-button {
+    top: 46%;
+    right: 6.6%;
+    translate: calc(50% - 27px) -50%;
+  }
+  .playing
+    .bp-game[data-shape="rectangle"]
+    .arena-play:has(> .club-button)
+    > .menu-toggle {
+    translate: calc(50% + 27px) -50%;
+  }
+}
+@media (max-width: 920px) {
+  .playing .bp-game .arena-play > .club-button {
+    position: relative;
+    grid-row: 3;
+    grid-column: 2;
+    top: auto;
+    right: auto;
+    translate: none;
+  }
+}
+@media (max-width: 920px) and (orientation: landscape) {
+  .playing .bp-game .arena-play > .club-button {
+    grid-row: 1;
+    place-self: end center;
+    translate: -28px 0;
+  }
+  .playing .bp-game .arena-play:has(> .club-button) > .menu-toggle {
+    translate: 28px 0;
+  }
+}
+.club.chat-game {
+  position: fixed;
+  inset: 0 max(12px, env(safe-area-inset-right)) 0 auto;
+  margin: auto 0;
+  z-index: 80;
+  max-height: 92dvh;
+  box-shadow:
+    0 5px #331a4c,
+    0 15px 60px #16122880;
+  animation: enter-chat 0.18s ease-out;
+}
+@keyframes enter-chat {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+.chat-game .club-lines {
+  height: clamp(98px, 26dvh, 220px);
+}
+.chat-emoji {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  margin-block: 6px 9px;
+}
+.chat-emoji button {
+  padding: 0;
+  flex: 1;
+  border: 0;
+  box-shadow: none;
+  background: #f9ebda;
+  border-radius: 10px;
+  height: 36px;
+  font-size: clamp(18px, 5vw, 23px);
+  line-height: 1;
+}
+.chat-emoji button:hover {
+  background: #ffe18b;
+  transform: translateY(-2px);
+}
+.chat-toss {
+  margin-top: 14px;
+  border-top: 2px dashed #42295433;
+  padding-top: 10px;
+}
+.chat-toss label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 14px;
+}
+.chat-toss select {
+  min-width: 0;
+  flex: 1;
+  padding: 4px 9px;
+  font: inherit;
+  background: #ece3ff;
+  color: #39234c;
+  border-radius: 10px;
+  border: 2px solid #523965;
+}
+.chat-toss .chat-emoji {
+  margin-bottom: 0;
+  gap: 6px;
+}
+.chat-toss button {
+  background: #ffe095;
+  box-shadow: 0 2px #d48450;
+}
+.chat-game [role="alert"] {
+  color: #ad1740;
+  margin: 6px 0 0;
+}
+.table-throw,
+.table-bubble {
+  position: fixed;
+  z-index: 81;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  pointer-events: none;
+  font:
+    42px/1.3 "Segoe UI Emoji",
+    sans-serif;
+  filter: drop-shadow(0 4px 3px #24194470);
+}
+.table-bubble {
+  font:
+    900 15px/1.25 "Nunito Variable",
+    sans-serif;
+  background: #fff9e4;
+  color: #321d43;
+  max-width: min(240px, 55vw);
+  padding: 7px 14px;
+  border-radius: 17px;
+  border: 2px solid #49305b;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

@@ -2,25 +2,12 @@ import { tiles, config } from "./data.ts";
 import { legal, redeemCost } from "./engine.ts";
 import type { State, Action } from "./shared.ts";
 
-type Move = { actor: string; action: Action; index?: number; amount?: number };
+type Move = { actor: string; action: Action; index?: number };
 
 // Only use public state. Rolls and cards stay inside the game engine.
 export function botMove(g: State): Move | undefined {
   if (g.phase === "lobby" || g.phase === "finished") return;
   const bots = g.players.filter((p) => p.bot && p.rank === null);
-  if (g.auction) {
-    const p = bots.find((b) => legal(g, b.id, "pass"));
-    if (!p) return;
-    const { bid, index } = g.auction;
-    const price = tiles[index].price!;
-    const limit = Math.min(p.cash - 100, Math.floor(price * 0.9));
-    if (limit <= bid) return { actor: p.id, action: "pass" };
-    return {
-      actor: p.id,
-      action: "bid",
-      amount: Math.min(limit, Math.max(bid + 25, Math.floor(price * 0.6))),
-    };
-  }
   if (g.trade) {
     const { to, give, take, cash } = g.trade;
     if (!bots.some((p) => p.id === to)) return;

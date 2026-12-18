@@ -21,7 +21,6 @@ import {
   tracks,
   dieRotation,
   rotate,
-  laneRadius,
   frameWidth,
   frameHeight,
 } from "./layout";
@@ -38,8 +37,11 @@ import {
 } from "./pawnReaction";
 import { cel } from "./pawnStyle";
 import { bindPawn, duration } from "./pawnPose";
+import { Vehicle } from "./Vehicle";
+import type { Trip } from "./useBoardMotion";
 export type Quality = "low" | "medium" | "high";
 type SceneProps = {
+  trip: Trip | null;
   hideCast?: boolean;
   openingStart: number | null;
   seats: number[];
@@ -373,6 +375,7 @@ function Seat({
   seat: number;
 }) {
   const { actor, pose } = usePawnModel(p, reduced, true);
+  const head = useMemo(() => actor.getObjectByName("Blink")!.parent!, [actor]);
   const mobile = useThree((state) => state.size.width <= 600);
   const active = p.id === g.turn;
   const right = seat === 1 || seat === 2;
@@ -433,7 +436,7 @@ function Seat({
       r.t += dt;
       if (r.t >= duration[r.kind]) r.kind = null;
     }
-    // Leave room for the nameplates above the two far pedestals.
+    // Keep the pilot near the cockpit even during celebrations.
     pose(
       r.clock,
       null,
@@ -441,9 +444,12 @@ function Seat({
       r.kind,
       r.t,
       reduced,
-      edge || top ? 0.14 : undefined,
+      0.11,
       edge && active ? (right ? 1 : -1) : 0,
+      true,
     );
+    // Edge pilots face the player directly, unlike pawns on the tilted board.
+    head.rotation.x = -(edge ? 0.49 : 0.39) + Math.sin(r.clock * 1.7) * 0.024;
   });
   // Bring the layer in front of airborne scenery, preserving its projected size.
   const z = 10,
@@ -453,7 +459,7 @@ function Seat({
     <group rotation-x={T.MathUtils.degToRad(tilt - 90)}>
       <group
         name={"Seat-" + p.color}
-        position={[x * k, y * k, z]}
+        position={[x * k, (y + size * 0.08) * k, z]}
         scale={size * k}
         rotation-x={edge ? (top ? 0.59 : 0.485) : top ? 0.46 : 0.37}
       >
@@ -466,15 +472,10 @@ function Seat({
             color="#391734"
           />
         </mesh>
-        <mesh position-y={-0.022}>
-          <cylinderGeometry args={[0.39, 0.44, 0.072, 40]} />
-          <meshStandardMaterial
-            color="#ffd876"
-            roughness={0.38}
-            metalness={0.25}
-          />
+        <mesh rotation-x={-Math.PI / 2} position-y={-0.04}>
+          <ringGeometry args={[0.397, 0.446, 48]} />
+          <meshBasicMaterial color={color} />
         </mesh>
-        <Foot color={color} size={1} />
         {active && (
           <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
             <ringGeometry args={[0.45, 0.478, 48]} />
@@ -485,7 +486,9 @@ function Seat({
           rotation-y={(right ? -1 : 1) * (edge ? 0.46 : top ? 0.46 : 0.76)}
           scale={p.rank ? 0.75 : 1}
         >
-          <primitive object={actor} dispose={null} />
+          <Vehicle ship={p.look?.ship} trim={color} reduced={reduced}>
+            <primitive object={actor} dispose={null} />
+          </Vehicle>
         </group>
         {!edge && p.cash > 0 && tuck < 1 && (
           <group
@@ -527,12 +530,14 @@ function Seat({
   );
 }
 function Pawn({
+  trip,
   yaw,
   p,
   g,
   reduced,
   preview,
 }: {
+  trip: Trip | null;
   yaw: number;
   p: Player;
   g: State;
@@ -543,35 +548,22 @@ function Pawn({
   const group = useRef<T.Group>(null!);
   const at = residents(g, p.pos);
 
-  const anchors = useMemo(
-    () =>
-      tracks[g.shape ?? "diamond"].anchors.map(({ x, z }) => ({
-        x: x * laneRadius,
-        z: z * laneRadius,
-      })),
-    [g.shape],
-  );
+  const { anchors } = tracks[g.shape ?? "diamond"];
   const point = anchors[p.pos];
-  // Raise the far-side pawn a little towards the camera so the face clears the caption.
-  const far = T.MathUtils.smoothstep(-rotate(point, yaw).z, 0, 2.6);
+  // Keep the same foot placement along the route so jumping heads clear the inner labels.
+  const strideOffset = rotate({ x: 0, z: 0.21 }, -yaw);
   const offset = rotate(
     {
-      x: ((at.indexOf(p) + 0.5) / at.length - 0.5) * 0.74,
-      z: 0.07 + far * 0.38,
+      x: ((at.indexOf(p) + 0.5) / at.length - 0.5) * 0.82,
+      z: 0.17,
     },
     -yaw,
   );
   const dest = {
-    x: point.x * 0.973 + offset.x,
-    z: point.z * 0.973 + offset.z,
-    scale: [0, 0.69 - 0.055 * far, 0.47, 0.35, 0.28][at.length],
+    x: point.x + offset.x,
+    z: point.z + offset.z,
+    scale: [0, 0.58, 0.41, 0.3, 0.24][at.length],
   };
-  const travel = useRef({
-    seq: g.move?.seq,
-    time: 0,
-    from: dest,
-    steps: [] as number[],
-  });
   const reaction = useRef({
     previous: g,
     preview,
@@ -582,7 +574,6 @@ function Pawn({
   useEffect(() => {
     const finish = () => {
       if (document.hidden) {
-        travel.current.time = Infinity;
         reaction.current.kind = null;
       }
     };
@@ -603,70 +594,36 @@ function Pawn({
       r.t = 0;
     }
     if (reduced || document.hidden) r.kind = null;
-    const a = travel.current;
-    if (!g.move) {
-      a.steps = [];
-      a.seq = undefined;
-    } else if (g.move.id === p.id && g.move.seq !== a.seq) {
-      a.seq = g.move?.seq;
-      // Preserve unfinished steps on quick bonus turns.
-      a.steps = reduced
-        ? []
-        : [
-            ...a.steps.slice(
-              Math.floor(
-                a.time / Math.min(0.15, 1.8 / Math.max(1, a.steps.length)),
-              ),
-            ),
-            ...g.move.path,
-          ];
-      a.from = {
-        x: group.current.position.x,
-        z: group.current.position.z,
-        scale: dest.scale,
-      };
-      a.time = document.hidden ? Infinity : 0;
-    }
-    if (reduced) a.steps = [];
-    if (!a.steps.length) group.current.position.set(dest.x, 0.035, dest.z);
-  }, [g, p, preview, dest.x, dest.z, reduced]);
+  }, [g, p, preview, reduced]);
   useFrame((_, dt) => {
-    const a = travel.current,
-      step = Math.min(0.15, 1.8 / Math.max(1, a.steps.length));
-    a.time += dt;
-    const index = Math.floor(a.time / step);
+    const time = trip
+      ? Math.max(0, (performance.now() - trip.start) / trip.step)
+      : 0;
+    const index = Math.floor(time);
+    const moving = trip && index + 1 < trip.stops.length;
     let heading = 0;
-    if (index < a.steps.length) {
-      const from = index ? anchors[a.steps[index - 1]] : a.from;
-      const to = index === a.steps.length - 1 ? dest : anchors[a.steps[index]];
-      const f = a.time / step - index;
+    if (moving) {
+      const from = anchors[trip.stops[index]];
+      const to = anchors[trip.stops[index + 1]];
+      const endOffset = index + 2 === trip.stops.length ? offset : strideOffset;
+      const f = time - index;
       heading =
         Math.sign(to.x - from.x) * Math.min(1, Math.abs(to.x - from.x) * 1.5);
       group.current.position.set(
-        T.MathUtils.lerp(from.x, to.x, f),
+        T.MathUtils.lerp(from.x + strideOffset.x, to.x + endOffset.x, f),
         0.035,
-        T.MathUtils.lerp(from.z, to.z, f),
+        T.MathUtils.lerp(from.z + strideOffset.z, to.z + endOffset.z, f),
       );
-    } else if (a.steps.length) {
-      a.steps = [];
-      group.current.position.set(dest.x, 0.035, dest.z);
-    }
+    } else group.current.position.set(dest.x, 0.035, dest.z);
     const r = reaction.current;
     // A purchase or rent can arrive while the pawn is still in transit.
     // Start its timer only after the final landing.
     if (!reduced) r.clock += Math.min(dt, 0.1);
-    if (!a.steps.length && r.kind) {
+    if (!moving && r.kind) {
       r.t += Math.min(dt, 0.1);
       if (r.t >= duration[r.kind]) r.kind = null;
     }
-    pose(
-      r.clock,
-      a.steps.length ? a.time / step : null,
-      heading,
-      r.kind,
-      r.t,
-      reduced,
-    );
+    pose(r.clock, moving ? time : null, heading, r.kind, r.t, reduced);
   });
   return (
     <group ref={group} rotation-y={-yaw} scale={dest.scale}>
@@ -717,6 +674,7 @@ function Loaded({ onReady }: { onReady: () => void }) {
   return null;
 }
 function Scene({
+  trip,
   hideCast,
   openingStart,
   yaw,
@@ -734,22 +692,22 @@ function Scene({
   const cast = useRef<T.Group>(null!);
   useFrame(() => {
     cast.current.visible =
-      openingStart === null ||
-      performance.now() - openingStart > openingMs * 0.71;
+      !hideCast &&
+      (openingStart === null ||
+        performance.now() - openingStart > openingMs * 0.71);
   });
   const { anchors, sceneryScale, sceneryYaw, depth, gardens } = tracks[shape];
   return (
     <>
       <Camera tilt={tilt} openingStart={openingStart} shape={shape} />
       <group ref={cast}>
-        {!hideCast &&
-          g.players.map((p, i) => (
-            <Seat
-              seat={seats[i]}
-              key={p.id}
-              {...{ p, g, preview, reduced, tilt, yaw }}
-            />
-          ))}
+        {g.players.map((p, i) => (
+          <Seat
+            seat={seats[i]}
+            key={p.id}
+            {...{ p, g, preview, reduced, tilt, yaw }}
+          />
+        ))}
       </group>
       <hemisphereLight args={["#fffaff", "#c5acff", 1.31]} />
       <directionalLight
@@ -794,6 +752,7 @@ function Scene({
           .filter((p) => !p.rank)
           .map((p) => (
             <Pawn
+              trip={trip?.id === p.id ? trip : null}
               yaw={yaw}
               preview={preview}
               key={p.id}

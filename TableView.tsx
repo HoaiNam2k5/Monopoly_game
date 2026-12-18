@@ -1,4 +1,5 @@
 import StreetTrack, { plotDetails } from "./StreetTrack";
+import { useBoardMotion } from "./useBoardMotion";
 import { useBoardSpin } from "./useBoardSpin";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
@@ -45,7 +46,7 @@ class Guard extends Component<
     return this.state.failed ? null : this.props.children;
   }
 }
-export function useDisplay(demo = false) {
+export function useDisplay(g: State, demo = false) {
   const [mode, set] = useState(demo || localStorage.viewMode !== "2d");
   const [failure, fail] = useState(false);
   const [quality, setQuality] = useState<Quality>(
@@ -57,6 +58,7 @@ export function useDisplay(demo = false) {
   );
   const spin = useBoardSpin();
   const [tilt, angle] = useState(cameraTilt);
+  const motion = useBoardMotion(g, spin, mode ? tilt : undefined);
   const [environment, fx] = useState(localStorage.environment !== "off");
 
   function switchMode() {
@@ -139,6 +141,7 @@ export function useDisplay(demo = false) {
   );
   return {
     spin,
+    ...motion,
     mode,
     tools,
     failure,
@@ -188,8 +191,9 @@ export function TableView({
   const { sceneryYaw } = tracks[g.shape ?? "diamond"];
   const fit = boardScale(tilt, yaw, g.shape);
   const rects = useMemo(
-    () => (g.shape === "rectangle" ? [] : plotLayout(g.shape, yaw, tilt)),
-    [g.shape, yaw, tilt],
+    () =>
+      g.shape === "rectangle" ? [] : plotLayout(g.shape, yaw, tilt, g.players),
+    [g.shape, yaw, tilt, g.players],
   );
   useEffect(() => {
     const probe = document.createElement("canvas").getContext("webgl2");
@@ -219,7 +223,8 @@ export function TableView({
                   openingStart={openingStart}
                   seats={seats}
                   preview={preview}
-                  hideCast={display.spin.scale > 1}
+                  trip={display.trip}
+                  hideCast={display.spin.scale > 1 || display.following}
                   {...{
                     yaw,
                     g,
@@ -270,6 +275,7 @@ export function TableView({
                     }
                     data-hotel={prop?.level === 5 || undefined}
                     data-gleam={(prop?.level === 5 && !reduced) || undefined}
+                    data-cell={t.id}
                     data-occupied={!!here.length || undefined}
                     data-filled={!!here.length || !!owner}
                     aria-label={t.name}

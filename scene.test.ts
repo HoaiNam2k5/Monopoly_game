@@ -207,7 +207,8 @@ try {
       assert(box);
       await page.screenshot({
         path: "public/preview/" + id + ".jpg",
-        style: ".stage-hud, .corner-cast { visibility: hidden }",
+        style:
+          ".stage-hud,.corner-cast,.camera-tools,.menu-toggle { visibility:hidden }",
         quality: 90,
         clip: {
           x: box.x,
@@ -343,10 +344,11 @@ try {
     await checkEdgePlayers();
     await page.screenshot({ path: "test-results/" + id + "-rectangle.png" });
     if (process.env.PREVIEWS === "1" || process.env.STREET_PREVIEWS === "1") {
-      const box = (await page.locator("canvas").boundingBox())!;
+      const box = (await page.locator(".table-stage").boundingBox())!;
       await page.screenshot({
         path: "public/preview/" + id + "-rectangle.jpg",
-        style: ".stage-hud,.corner-cast,.camera-tools { visibility:hidden }",
+        style:
+          ".stage-hud,.corner-cast,.camera-tools,.menu-toggle { visibility:hidden }",
         quality: 90,
         clip: {
           x: box.x,

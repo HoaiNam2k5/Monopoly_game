@@ -429,10 +429,10 @@
     grid-row: 1/-1;
   }
   .playing .bp-game .arena-play > .bp-scroll {
-    padding-block:0;
+    padding-block: 0;
   }
   .playing .bp-game .arena-play > .bp-scroll .bp-board.hex-flat {
-    width:min(100%,var(--size));
+    width: min(100%, var(--size));
     max-width: var(--size);
     margin: auto;
   }
@@ -471,4 +471,120 @@
     border-left: 1px solid #ffffff35;
     border-radius: 0 14px 14px 0;
   }
+}
+
+/* Let the WebGL pawn show through its button. Put the matching name and
+   price on the inner tab where this property's illustration usually sits. */
+.playing
+  .bp-game
+  .street-track
+  button.street-card:is([data-occupied], [data-crossing]),
+.playing
+  .bp-game
+  :is(.hex-stage, .hex-flat)
+  button.plot-label:is([data-occupied], [data-crossing]) {
+  overflow: visible;
+  background: transparent !important;
+}
+.playing
+  .bp-game
+  .street-track
+  button.street-card:is([data-occupied], [data-crossing])
+  .tile-caption {
+  pointer-events: auto;
+  position: absolute;
+  left: calc(50% + var(--in-x));
+  top: calc(50% + var(--in-y));
+  translate: -50% -50%;
+  width: 81%;
+  height: 74%;
+  padding: 0.11cqw;
+  grid-template-rows: 39% 61%;
+  background: #fffcef;
+  border-radius: 0.34cqw;
+  box-shadow:
+    0 0 0 0.13cqw var(--holder, #392f4c),
+    0 0.2cqw 0.4cqw #151a3366;
+}
+.playing
+  .bp-game
+  .street-track
+  button.street-card:is([data-occupied], [data-crossing])
+  .tile-caption
+  b {
+  font-size: 0.98cqw;
+}
+.playing
+  .bp-game
+  .street-track
+  button.street-card:is([data-occupied], [data-crossing])
+  small {
+  font-size: 0.83cqw;
+  padding-left: 1.13cqw;
+}
+.playing
+  .bp-game
+  .street-track
+  button.street-card:is([data-occupied], [data-crossing])
+  small
+  span {
+  font-size: 0.62cqw;
+}
+.playing
+  .bp-game
+  .street-track
+  button.street-card:is([data-occupied], [data-crossing])
+  .tile-caption
+  > span {
+  display: none;
+}
+.playing
+  .bp-game
+  :is(.hex-stage, .hex-flat)
+  button.plot-label:is([data-occupied], [data-crossing])
+  .tile-caption {
+  position: absolute;
+  pointer-events: auto;
+  translate: var(--tab-x) var(--tab-y);
+  grid-template-columns: minmax(0, 1fr);
+  background: #fffdf3;
+  color: #172d4a;
+  border-radius: 0.35cqw;
+  box-shadow:
+    0 0 0 0.14cqw var(--strip),
+    0 0.2cqw 0.3cqw #151a3366;
+  scale: var(--tab-scale);
+  z-index: 2;
+}
+.playing
+  .bp-game
+  .plot-label:is([data-occupied], [data-crossing])
+  > :is(.owner-flag, span) {
+  top: calc(50% + var(--art-y) + 1.9cqw);
+  z-index: 3;
+}
+.playing .bp-game button[data-crossing] > .tile-art {
+  visibility: hidden;
+}
+.playing .bp-game .street-track button.street-card[data-crossing] {
+  z-index: 4;
+  box-shadow: inset 0 0 0 0.2cqw #efac39;
+}
+.playing .bp-game .hex-flat .tokens.lane-chips:has(i:nth-child(3)) {
+  width: 5.6cqw;
+  justify-content: center;
+}
+.playing .bp-game .hex-flat .tokens.lane-chips:has(i:nth-child(3)) i {
+  width: 1.38cqw;
+  flex-shrink: 0;
+}
+.playing .bp-game .hex-flat .tokens.lane-chips:has(i:nth-child(3)) .figurine {
+  width: 2.4cqw;
+}
+.playing .bp-game[data-following] .board-camera {
+  will-change: transform;
+}
+.playing .bp-game[data-following] .bp-middle {
+  visibility: hidden;
+  pointer-events: none;
 }

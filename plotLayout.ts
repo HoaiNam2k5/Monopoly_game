@@ -8,7 +8,7 @@ import {
   rotate,
   laneRadius,
 } from "./layout";
-import type { BoardShape } from "./shared";
+import type { BoardShape, Player } from "./shared";
 
 export function flatScale(shape: BoardShape = "diamond", yaw = 0) {
   if (shape !== "rectangle") return 6.35;
@@ -28,6 +28,7 @@ export function plotLayout(
   shape: BoardShape = "diamond",
   yaw = 0,
   tilt?: number,
+  players: Player[] = [],
 ) {
   const height =
     tilt === undefined ? 100 : (frameHeight(tilt) * 100) / frameWidth;
@@ -63,7 +64,29 @@ export function plotLayout(
       }
     }
   });
+  // A pawn takes the centre of its deed. Relocate just that label into
+  // the illustration lane, clearing adjacent artwork and labels as we rotate.
+  const occupied = new Set(players.filter((p) => !p.rank).map((p) => p.pos));
+  const boxes = cells.flatMap((cell, i) =>
+    occupied.has(i) ? [] : [cell, { ...cell.art, w: 3.12, h: 3.12 }],
+  );
   return cells.map(({ x, y, art, w, h }, i) => {
+    let tab = art;
+    const shrink = 0.79;
+    if (occupied.has(i)) {
+      for (let r = 0.77; r >= 0.46; r -= 0.015) {
+        tab = at(i, r);
+        if (
+          boxes.every(
+            (b) =>
+              Math.abs(tab.x - b.x) > (b.w + w * shrink) / 2 + 0.09 ||
+              Math.abs(tab.y - b.y) > (b.h + h * shrink) / 2 + 0.09,
+          )
+        )
+          break;
+      }
+      boxes.push({ ...tab, w: w * shrink, h: h * shrink });
+    }
     const free = Math.min(
       ...cells.map(
         (b) =>
@@ -87,6 +110,9 @@ export function plotLayout(
       width: w + "cqw",
       height: h + "cqw",
       "--unit": Math.min(w / 3.31, h / 3.25, 1.44) + "cqw",
+      "--tab-scale": String(shrink),
+      "--tab-x": tab.x - x + "cqw",
+      "--tab-y": tab.y - y + "cqw",
       "--art-x": art.x - x + "cqw",
       "--art-y": art.y - y + "cqw",
       "--icon": size + "cqw",

@@ -144,6 +144,9 @@ export function paintBoard(theme: string, shape: BoardShape, size: number) {
       c.roundRect(-x, -z, 2 * x, 2 * z, r);
     }
     ring(1.105, "#132237", gold, 0.024);
+    // Visible under the transparent button when a pawn occupies the lot.
+    c.fillStyle = "#fff2cb";
+    for (const { x, z } of anchors) c.fillRect(x - 0.59, z - 0.49, 1.18, 0.98);
     road(5.45, 4.55, 0.18);
     c.fillStyle = "#37475b";
     c.fill();

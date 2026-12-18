@@ -2,7 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { MessageCircle, Send, Trophy, X } from "lucide-react";
 import type { Socket } from "socket.io-client";
-import type { Reply, ChatLine } from "./shared";
+import { TableReactions } from "./TableReactions";
+import { throwables, type Player, type Reply, type ChatLine } from "./shared";
 import "./club.css";
 
 export function Standings({ socket }: { socket: Socket }) {
@@ -88,7 +89,9 @@ export function Chat({
   socket,
   me,
   lines,
+  players,
 }: {
+  players?: Player[];
   socket: Socket;
   me: string;
   lines: ChatLine[];
@@ -99,6 +102,39 @@ export function Chat({
     [error, fail] = useState(""),
     [pending, wait] = useState(false);
   const [unread, mark] = useState(false);
+  const [target, aim] = useState("");
+  const others = players?.filter((p) => p.id !== me);
+  const recipient = others?.find((p) => p.id === target) ?? others?.[0];
+  const playerName = (id: string) =>
+    id === me
+      ? "bạn"
+      : (players?.find((p) => p.id === id)?.name ?? "người chơi");
+  function send(text: string, to?: string, clear = false) {
+    if (pending || !text.trim()) return;
+    if (!socket.connected) return fail("Đang kết nối lại…");
+    wait(true);
+    fail("");
+    socket
+      .timeout(5000)
+      .emit(
+        "chat",
+        { text: text.trim(), target: to },
+        (err: Error, r: Reply) => {
+          wait(false);
+          if (err || r?.error) return fail(r?.error || "Chưa gửi được tin.");
+          if (clear) write("");
+          if (to) ref.current?.close();
+        },
+      );
+  }
+  useEffect(() => {
+    if (!players) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") ref.current?.close();
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [!!players]);
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
     if (!ref.current?.open && lines.length && lines.at(-1)?.sender !== me)
@@ -109,17 +145,28 @@ export function Chat({
       <button
         type="button"
         className="club-button"
+        aria-label="Trò chuyện"
+        title="Trò chuyện"
         onClick={() => {
-          ref.current?.showModal();
+          const dialog = ref.current!;
+          if (dialog.open) return dialog.close();
+          if (players) dialog.show();
+          else dialog.showModal();
           mark(false);
           if (list.current) list.current.scrollTop = list.current.scrollHeight;
         }}
       >
         <MessageCircle size={16} />
-        Trò chuyện{unread && <i aria-label="Có tin mới" />}
+        <span>Trò chuyện</span>
+        {unread && <i aria-label="Có tin mới" />}
       </button>
+      {players && <TableReactions socket={socket} />}
       {createPortal(
-        <dialog ref={ref} className="club" aria-label="Trò chuyện trong phòng">
+        <dialog
+          ref={ref}
+          className={players ? "club chat-game" : "club"}
+          aria-label="Trò chuyện trong phòng"
+        >
           <header>
             <MessageCircle />
             Chat phòng
@@ -139,28 +186,30 @@ export function Chat({
             {lines.map((m) => (
               <div key={m.id} data-me={m.sender === me}>
                 <strong>{m.sender === me ? "Bạn" : m.name}</strong>
-                {m.text}
+                <span>
+                  {m.target
+                    ? "Ném " + m.text + " tới " + playerName(m.target)
+                    : m.text}
+                </span>
               </div>
+            ))}
+          </div>
+          <div className="chat-emoji" role="group" aria-label="Gửi nhanh">
+            {["😂", "🥰", "😭", "😎", "😱", "😜", "👏", "🔥"].map((icon) => (
+              <button
+                key={icon}
+                type="button"
+                disabled={pending}
+                onClick={() => send(icon)}
+              >
+                {icon}
+              </button>
             ))}
           </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (pending || !draft.trim()) return;
-              if (!socket.connected) return fail("Đang kết nối lại…");
-              wait(true);
-              fail("");
-              socket
-                .timeout(5000)
-                .emit(
-                  "chat",
-                  { text: draft.trim() },
-                  (err: Error, r: Reply) => {
-                    wait(false);
-                    if (err || r.error) fail(r?.error || "Chưa gửi được tin.");
-                    else write("");
-                  },
-                );
+              send(draft, undefined, true);
             }}
           >
             <input
@@ -176,6 +225,37 @@ export function Chat({
               <Send size={19} />
             </button>
           </form>
+          {recipient && (
+            <div className="chat-toss">
+              <label>
+                Ném tới{" "}
+                <select
+                  aria-label="Ném tới"
+                  value={recipient.id}
+                  onChange={(e) => aim(e.target.value)}
+                >
+                  {others?.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="chat-emoji">
+                {throwables.map((item) => (
+                  <button
+                    type="button"
+                    aria-label={"Ném " + item + " tới " + recipient.name}
+                    key={item}
+                    disabled={pending}
+                    onClick={() => send(item, recipient.id)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {error && <p role="alert">{error}</p>}
         </dialog>,
         document.body,

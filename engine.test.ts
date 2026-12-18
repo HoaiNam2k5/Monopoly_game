@@ -2,7 +2,7 @@ import { fromVnd, vnd } from "./currency";
 import { botMove } from "./bot";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cards, tiles } from "./data";
+import { cards, config, tiles } from "./data";
 import { act, start, expire, forfeit, worth, rent } from "./engine";
 import type { Game, Action } from "./shared";
 
@@ -129,7 +129,7 @@ test("qua và dừng ở mốc mỗi lần chỉ +200; mua đúng giá, từ ch�
   dice(g, 1, 2);
   assert.throws(() => cmd(g, "buy"));
   cmd(g, "skip");
-  expire(g, g.deadline);
+  assert.equal(g.phase, "roll");
   assert.equal(g.turn, g.players[1].id);
 });
 test("xây bán đều, thế chấp và chuộc, tiền thuê theo loại", () => {
@@ -170,7 +170,7 @@ test("đôi ba lần vào tù, trượt ba lần được thả, thăm tù khôn
     p = g.players[0];
   dice(g, 3, 3);
   cmd(g, "skip");
-  expire(g, g.deadline);
+  assert.equal(g.phase, "roll");
   assert.equal(g.turn, p.id);
   dice(g, 2, 2);
   assert.equal(p.jail, null);
@@ -359,7 +359,6 @@ test("nhiều vòng từ đầu tới thắng chỉ bằng hành động hợp l
     const [a, b] = sequence[n === 0 ? 0 : 1 + ((n - 1) % 4)];
     dice(g, a, b);
     if (g.phase === "buy") cmd(g, "skip");
-    if (g.phase === "auction") expire(g, g.deadline);
     if (g.phase === "end") cmd(g, "end");
   }
   assert.equal(g.phase, "finished");
@@ -466,45 +465,45 @@ test("Đủ nhóm tăng gấp đôi, khách sạn cần xây đều và bán v�
   cmd(g, "sell", 1);
   assert.equal(rent(g, tiles[1]), 270);
 });
-test("Đấu giá cho mọi người, không trả thiếu, vượt ví hay quay lại sau khi bỏ", () => {
-  const g = game(),
-    [a, b, c, d] = g.players;
-  dice(g, 1, 2);
-  cmd(g, "skip");
-  const bid = (id: string, amount: number) =>
-    act(g, id, { action: "bid", amount, version: g.version, id: "x" }, 2);
-  for (const n of [0, -2, NaN, 1.2, 1550]) assert.throws(() => bid(b.id, n));
-  bid(b.id, 1);
-  assert.throws(() => bid(a.id, 1));
-  bid(a.id, 2);
-  cmd(g, "pass", undefined, b.id);
-  assert.throws(() => bid(b.id, 10));
-  assert.throws(() => cmd(g, "pass", undefined, a.id));
-  cmd(g, "pass", undefined, c.id);
-  cmd(g, "pass", undefined, d.id);
-  assert.equal(g.turn, b.id);
-  assert.equal(g.properties[3].owner, a.id);
-  assert.equal(a.cash, 1498);
-  assert.equal(g.auction, undefined);
-});
-test("Hết giờ mở và chốt đấu giá, loại người bỏ cuộc", () => {
-  for (const drop of [true, false]) {
+test("Bỏ mua chuyển lượt ngay, người sau có thể mua đúng giá", () => {
+  for (const [pos, index] of [
+    [0, 3],
+    [2, 5],
+    [9, 12],
+  ]) {
     const g = game(),
-      [a, b, c] = g.players;
+      [a, b] = g.players;
+    a.pos = b.pos = pos;
     dice(g, 1, 2);
-    expire(g, g.deadline);
-    assert.equal(g.phase, "auction");
-    act(
-      g,
-      c.id,
-      { action: "bid", amount: 50, version: g.version, id: "x" },
-      45001,
-    );
-    if (drop) forfeit(g, c.id, 45002);
-    expire(g, g.deadline);
-    assert.equal(g.properties[3]?.owner, drop ? undefined : c.id);
+    assert.equal(g.phase, "buy");
+    assert.throws(() => cmd(g, "skip", undefined, b.id));
+    cmd(g, "skip");
+    assert.equal(g.phase, "roll");
     assert.equal(g.turn, b.id);
-    assert.equal(a.cash, 1500);
+    assert.equal(g.deadline, 1 + config.duration);
+    assert.equal(Object.hasOwn(g.properties, index), false);
+    assert.equal(a.cash, config.startingCash);
+    dice(g, 1, 2);
+    cmd(g, "buy");
+    assert.equal(g.properties[index].owner, b.id);
+    assert.equal(b.cash, config.startingCash - tiles[index].price!);
+  }
+});
+test("Hết giờ mua bỏ qua ô, giữ lượt thưởng khi đổ đôi", () => {
+  for (const doubles of [false, true]) {
+    const g = game(),
+      [a, b] = g.players;
+    dice(g, doubles ? 3 : 1, doubles ? 3 : 2);
+    const due = g.deadline;
+    expire(g, due - 1);
+    assert.equal(g.phase, "buy");
+    expire(g, due);
+    assert.equal(g.phase, "roll");
+    assert.equal(g.turn, doubles ? a.id : b.id);
+    assert.equal(g.deadline, due + config.duration);
+    assert.equal(g.doubles, doubles ? 1 : 0);
+    assert.equal(g.properties[a.pos], undefined);
+    assert.equal(a.cash, config.startingCash);
   }
 });
 test("Giao dịch phải đủ tiền, đúng chủ, không thế chấp hay có nhà, cần đúng bên ký", () => {
@@ -625,24 +624,15 @@ test("Ván cũ bổ sung đúng một thẻ ra tù, trả thẻ khi bỏ cuộc"
   assert.equal(d.discard.filter((c) => c.id === "c13").length, 1);
 });
 
-test("Thắng đấu giá ở xa vẫn ăn mừng khi nhận sổ", () => {
+test("Bỏ qua không phát âm thanh mua đất hay hiệu ứng ăn mừng", () => {
   const g = game();
-  const buyer = g.players[1];
   dice(g, 1, 2);
-  cmd(g, "skip");
   const before = structuredClone(g);
-  act(
-    g,
-    buyer.id,
-    { id: "price", action: "bid", amount: 1500, version: g.version },
-    1,
-  );
-  g.version++;
-  assert.equal(g.properties[3].owner, buyer.id);
-  assert.equal(pawnReaction(before, g, buyer), "cheer");
-  assert.deepEqual(gameCues(before, g, buyer.id, 0.15), [
-    { cue: "buy", at: 0 },
-  ]);
+  cmd(g, "skip");
+  for (const p of g.players) {
+    assert.equal(pawnReaction(before, g, p), null);
+    assert.deepEqual(gameCues(before, g, p.id, 0.15), []);
+  }
 });
 
 test("Bot mua đất, xây nhà, xử lý nợ và ra tù", () => {
@@ -671,7 +661,7 @@ test("Bot mua đất, xây nhà, xử lý nợ và ra tù", () => {
   step("pay");
   assert.equal(g.debt, null);
 });
-test("Bot trả giá ngoài lượt và chỉ nhận giao dịch có lợi hoặc ngang giá", () => {
+test("Bot chỉ nhận giao dịch có lợi hoặc ngang giá", () => {
   const g = game();
   const [host, p] = g.players;
   p.bot = true;
@@ -681,16 +671,21 @@ test("Bot trả giá ngoài lượt và chỉ nhận giao dịch có lợi hoặ
   g.trade.cash = 100;
   assert.equal(botMove(g)?.action, "accept");
   delete g.trade;
-  g.phase = "auction";
-  g.auction = { index: 3, bid: 0, leader: null, passed: [] };
-  const m = botMove(g)!;
-  assert.equal(m.action, "bid");
-  act(g, p.id, { ...m, id: "test", version: g.version }, 1);
-  assert.equal(g.auction.leader, p.id);
   assert.equal(botMove(g), undefined);
-  g.auction.bid = 500;
-  g.auction.leader = host.id;
-  assert.equal(botMove(g)?.action, "pass");
+});
+test("Bot bỏ mua khi thiếu tiền, không chặn lượt tiếp theo", () => {
+  const g = game(),
+    [a, b] = g.players;
+  a.bot = true;
+  a.cash = 1;
+  dice(g, 1, 2);
+  const move = botMove(g)!;
+  assert.deepEqual(move, { actor: a.id, action: "skip" });
+  cmd(g, move.action);
+  assert.equal(g.phase, "roll");
+  assert.equal(g.turn, b.id);
+  assert.equal(a.cash, 1);
+  assert.equal(g.properties[3], undefined);
 });
 test("Không phải đợi các bot đấu với nhau khi người cuối cùng bị loại", () => {
   const g = game();
@@ -725,16 +720,15 @@ test("Đầu hàng ngoài lượt trả đất, giữ lượt hiện tại và k
   assert.equal(d.rank, 1);
   assert.throws(() => cmd(g, "surrender"));
 });
-test("Đầu hàng khi dẫn đấu giá hủy giá thầu", () => {
+test("Đầu hàng khi đang chọn mua không chuyển tài sản cho người khác", () => {
   const g = game(),
     [a, b] = g.players;
-  dice(g, 1, 2);
-  cmd(g, "skip");
-  act(g, b.id, { action: "bid", amount: 55, id: "bid", version: g.version }, 2);
-  act(g, b.id, { action: "surrender", id: "quit", version: g.version }, 3);
-  assert.equal(g.auction?.leader, null);
-  assert.equal(g.auction?.bid, 0);
-  assert.equal(g.turn, a.id);
+  dice(g, 3, 3);
+  cmd(g, "surrender");
+  assert.equal(g.turn, b.id);
+  assert.equal(a.surrendered, true);
+  assert.equal(g.doubles, 0);
+  assert.equal(g.properties[6], undefined);
 });
 
 test("Hết giờ ván giữa lượt, ưu tiên tài sản rồi tiền mặt", () => {

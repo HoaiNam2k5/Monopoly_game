@@ -75,7 +75,6 @@ function log(g: Game, text: string) {
 }
 export function start(g: Game, now: number) {
   if (!canStart(g)) throw Error("Cần 2–4 người cùng trực tuyến và sẵn sàng.");
-  delete g.auction;
   delete g.trade;
   shuffled(g.players);
   for (const p of g.players)
@@ -163,19 +162,11 @@ function eliminate(
     if (remaining.length > 1)
       log(g, "Chỉ còn bot. Xếp hạng bot theo tổng tài sản.");
     delete g.trade;
-    delete g.auction;
     g.phase = "finished";
     g.deadline = 0;
     g.turn = winner.id;
     g.debt = null;
     log(g, winner.name + " thắng! Tình bạn đang được kiểm tra.");
-  } else if (g.auction) {
-    if (g.auction.leader === p.id) {
-      g.auction.bid = 0;
-      g.auction.leader = null;
-    }
-    if (g.turn === p.id) g.doubles = 0;
-    checkAuction(g, now, g.turn === p.id);
   } else if (g.turn === p.id) {
     g.debt = null;
     g.doubles = 0;
@@ -188,32 +179,9 @@ export function forfeit(g: Game, id: string, now: number) {
     eliminate(g, p, undefined, now, "bỏ cuộc");
 }
 
-function openAuction(g: Game, now: number) {
-  const index = player(g).pos;
-  g.auction = { index, bid: 0, leader: null, passed: [] };
-  g.phase = "auction";
-  g.deadline = now + config.auctionDuration;
-  log(g, "Mở đấu giá " + tiles[index].name + " từ 1.000 ₫.");
-  checkAuction(g, now);
-}
-function checkAuction(g: Game, now: number, force = false) {
-  const a = g.auction!;
-  if (!force && g.players.some((p) => legal(g, p.id, "bid"))) return;
-  if (a.leader) {
-    const winner = player(g, a.leader);
-    winner.cash -= a.bid;
-    g.properties[a.index] = { owner: winner.id, level: 0, mortgaged: false };
-    log(
-      g,
-      winner.name +
-        " thắng đấu giá " +
-        tiles[a.index].name +
-        " với " +
-        vnd(a.bid) +
-        ".",
-    );
-  } else log(g, "Không ai trả giá, ô vẫn thuộc ngân hàng.");
-  delete g.auction;
+export function skipPurchase(g: Game, now: number) {
+  const p = player(g);
+  log(g, p.name + " bỏ qua " + tiles[p.pos].name + ". Ô vẫn chưa có chủ.");
   next(g, now);
 }
 
@@ -281,14 +249,6 @@ export function legal(
   if (!p || p.rank !== null) return false;
   if (action === "surrender")
     return !p.bot && g.phase !== "lobby" && g.phase !== "finished";
-  if (g.phase === "auction") {
-    const a = g.auction!;
-    return (
-      id !== a.leader &&
-      !a.passed.includes(id) &&
-      (action === "pass" || (action === "bid" && p.cash > a.bid))
-    );
-  }
   if (g.trade) {
     return (
       (action === "cancel" && g.trade.from === id) ||
@@ -582,30 +542,6 @@ export function act(g: Game, id: string, c: Command, now: number) {
       eliminate(g, quitter, undefined, now, "đầu hàng");
       return;
     }
-    case "bid":
-    case "pass": {
-      const a = g.auction!,
-        bidder = player(g, id);
-      if (c.action === "pass") a.passed.push(id);
-      else {
-        const bid = c.amount;
-        if (
-          bid === undefined ||
-          !Number.isSafeInteger(bid) ||
-          bid <= a.bid ||
-          bid > bidder.cash
-        )
-          throw Error("Giá thầu không hợp lệ");
-        a.bid = bid;
-        a.leader = id;
-        log(
-          g,
-          bidder.name + " trả " + vnd(bid) + " cho " + tiles[a.index].name,
-        );
-      }
-      checkAuction(g, now);
-      break;
-    }
     case "offer": {
       const o = c.offer;
       if (!o || !validDeal(g, id, o) || !player(g, o.to).online)
@@ -666,7 +602,7 @@ export function act(g: Game, id: string, c: Command, now: number) {
       g.phase = "end";
       break;
     case "skip":
-      openAuction(g, now);
+      skipPurchase(g, now);
       break;
     case "pay":
       settle(g, now);
@@ -680,7 +616,6 @@ export function expire(g: Game, now: number) {
   if (g.endsAt && now >= g.endsAt) {
     g.timedOut = true;
     delete g.trade;
-    delete g.auction;
     if (g.debt) settle(g, now, true);
     const active = g.players.filter((p) => p.rank === null);
     if (!active.length) return;
@@ -700,11 +635,10 @@ export function expire(g: Game, now: number) {
     return;
   }
   if (now < g.deadline) return;
-  if (g.phase === "auction") return checkAuction(g, now, true);
   delete g.trade;
   log(g, player(g).name + " hết giờ!");
   if (g.phase === "roll") roll(g, now);
   if (g.phase === "debt") settle(g, now, true);
-  if (g.phase === "buy") openAuction(g, now);
+  if (g.phase === "buy") skipPurchase(g, now);
   else if (g.phase === "end") next(g, now);
 }

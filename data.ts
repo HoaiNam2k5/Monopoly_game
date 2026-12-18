@@ -6,7 +6,6 @@ export const config = {
   salary: 200,
   duration: 45_000,
   bail: 50,
-  auctionDuration: 20000,
   jailAttempts: 3,
   doublesLimit: 3,
   mortgagePercent: 50,

@@ -1,13 +1,7 @@
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { config } from "./data";
-import {
-  tracks,
-  project,
-  boardScale,
-  worldPoint,
-  rotate,
-  laneRadius,
-} from "./layout";
+import { tracks, project, boardScale, worldPoint, rotate } from "./layout";
+import { stepMs } from "./useBoardMotion";
 import { flatScale } from "./plotLayout";
 import { arrestSound, stopSiren } from "./audio";
 import type { State } from "./shared";
@@ -40,9 +34,7 @@ export function useArrest(
     const player = g.players.find((p) => p.id === move.id);
     if (!player || player.jail !== 0) return;
     const run = display.reduced ? 0 : chase;
-    const travel = display.mode
-      ? Math.min(1800, 150 * move.path.length)
-      : 75 * (move.path.length - 1);
+    const travel = Math.min(1800, stepMs * move.path.length);
     const delay = run ? Math.max(0, travel - run) : 0;
     const start = window.setTimeout(() => {
       if (document.hidden) return;
@@ -68,8 +60,7 @@ export function useArrest(
     (display.mode ? tracks[g.shape ?? "diamond"].initialYaw : 0);
   const { anchors } = tracks[g.shape ?? "diamond"];
   const scale = boardScale(display.tilt, yaw, g.shape);
-  const jail = anchors[config.jail];
-  const anchor = { x: jail.x * laneRadius, z: jail.z * laneRadius };
+  const anchor = anchors[config.jail];
   const a = worldPoint(anchor, yaw, scale);
   const flat = rotate(anchor, yaw);
   const unit = flatScale(g.shape, yaw);

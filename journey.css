@@ -1,0 +1,242 @@
+/* The same little plane carries the player through each change of scene. */
+.scene-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: clip;
+  pointer-events: none;
+  animation: flight-end 0.64s forwards;
+}
+.scene-flight > div {
+  position: absolute;
+  inset: -20% -35% -20% -40%;
+  background:
+    radial-gradient(#fff8 2px, transparent 2.5px) 0 0/17px 17px,
+    linear-gradient(140deg, #ffbf47, #ffe469 60%, #ffcb4e);
+  border-left: 6vw solid #ff6494;
+  box-shadow:
+    -2vw 0 #fffbea,
+    -3.3vw 0 #271739;
+  animation: flight-pass 0.64s cubic-bezier(0.48, 0.02, 0.3, 1) both;
+}
+.scene-flight svg {
+  position: absolute;
+  top: 50%;
+  left: calc(48% - 40px);
+  width: 80px;
+  height: 80px;
+  color: #271739;
+  fill: #fffdf3;
+  filter: drop-shadow(1px 4px #f84b83);
+  transform: translateY(-50%) rotate(35deg);
+}
+.scene-flight svg:first-child,
+.scene-flight svg:last-child {
+  width: 32px;
+  left: calc(48% - 87px);
+  top: 47%;
+  fill: #70f3d5;
+  transform: translateY(-50%) rotate(18deg);
+}
+.scene-flight svg:last-child {
+  top: 53%;
+  left: calc(48% + 57px);
+  fill: #fff;
+}
+.welcome :is(.hero-choice, .selection, .lobby.paper, .account) {
+  animation: card-arrive 0.44s 0.16s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
+}
+@keyframes flight-end {
+  0%,
+  99% {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes flight-pass {
+  from {
+    transform: translateX(0) skew(-12deg);
+  }
+  to {
+    transform: translateX(120%) skew(-12deg);
+  }
+}
+@keyframes card-arrive {
+  from {
+    opacity: 0.15;
+    transform: translateY(26px) scale(0.95);
+  }
+}
+.journey-loading {
+  justify-self: center;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: #fffdf2;
+}
+.hero-choice.paper {
+  display: grid;
+  width: 100%;
+  gap: 14px;
+  padding: 18px 22px 22px;
+  color: var(--ink);
+  background: #fffdf2;
+  border: 3px solid;
+  border-radius: 28px;
+  box-shadow:
+    7px 8px var(--ink),
+    12px 14px #fd708c;
+}
+.hero-choice h2 {
+  margin: 0;
+  text-transform: uppercase;
+  text-align: center;
+  font-size: clamp(21px, 3vw, 26px);
+  font-weight: 1000;
+}
+.journey-sky {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px 22px;
+  height: clamp(212px, 33svh, 318px);
+  background:
+    radial-gradient(circle at 55% 80%, #fff2d8 5%, transparent 60%),
+    linear-gradient(#92c7ff, #ccf8ff 62%, #fff8d5);
+  overflow: clip;
+  border: 2px solid;
+  border-radius: 22px;
+}
+.journey-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 0 85%, #fff 15%, transparent 15.5%),
+    radial-gradient(circle at 17% 108%, #fff 17%, transparent 17.5%),
+    radial-gradient(circle at 80% 118%, #fff 22%, transparent 22.5%),
+    radial-gradient(circle at 100% 92%, #fff 17%, transparent 17.5%),
+    radial-gradient(#fff7 1.5px, transparent 2px) 0 0/15px 15px;
+}
+.flight-glint,
+.flight-star {
+  position: absolute;
+  top: 17%;
+  left: 12%;
+  height: 34px;
+  width: 34px;
+  fill: #ffde4a;
+  animation: bob 3s ease-in-out infinite;
+}
+.flight-star {
+  left: auto;
+  top: 12%;
+  right: 14%;
+  height: 25px;
+  width: 25px;
+  fill: #ff8eae;
+  animation-delay: -1s;
+}
+.journey-preview {
+  position: absolute;
+  inset: 0 0 42px;
+}
+.journey-flat {
+  position: absolute;
+  inset: 3% 0 -4%;
+  display: grid;
+  place-items: center;
+  animation: bob 3s ease-in-out infinite;
+}
+.journey-flat .figurine {
+  width: auto;
+  height: 74%;
+  transform: translateY(-6%);
+}
+.journey-flat svg {
+  position: absolute;
+  bottom: 0;
+  width: 76%;
+  height: 39%;
+  filter: drop-shadow(0 4px 2px #542e5d44);
+}
+.journey-sky strong {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  translate: -50%;
+  border-radius: 18px;
+  padding: 4px 16px;
+  background: var(--ink);
+  color: #fffdf2;
+  font-weight: 1000;
+  white-space: nowrap;
+  animation: card-arrive 0.2s ease-out;
+}
+.journey-sky button,
+.journey-continue {
+  background: #ffde4a;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 3px var(--ink);
+}
+.journey-sky button {
+  z-index: 1;
+  border-radius: 50%;
+  padding: 0;
+  width: 42px;
+  height: 42px;
+}
+.journey-sky button svg {
+  stroke-width: 3;
+}
+.journey-gender,
+.journey-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.journey-gender button {
+  padding: 8px;
+  background: #fff;
+  border: 2px solid #e9dfe3;
+  box-shadow: none;
+  border-radius: 13px;
+}
+.journey-gender button[aria-pressed="true"] {
+  background: #b9e6ff;
+  border-color: var(--ink);
+}
+.journey-gender button:last-child[aria-pressed="true"] {
+  background: #ffbdd6;
+}
+.journey-actions {
+  grid-template-columns: auto 1fr;
+}
+.journey-continue {
+  font-size: 19px;
+  font-weight: 1000;
+  border-radius: 14px;
+}
+@media (max-width: 840px) {
+  .welcome:has(.land-rush):has(.hero-choice, .journey-loading) {
+    --shot: clamp(176px, 28svh, 286px);
+  }
+  .hero-choice.paper {
+    padding: 12px 15px 18px;
+    gap: 10px;
+  }
+  .journey-sky {
+    padding-inline: 6px;
+    height: clamp(192px, 29svh, 260px);
+  }
+  .journey-actions button {
+    padding-inline: 9px;
+  }
+  .journey-continue {
+    font-size: 16px;
+  }
+}

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import type { ChatLine } from "./shared.ts";
 import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -175,6 +176,11 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       { outfit: 8 },
       { house: 0.5 },
       { house: 5 },
+      { ship: -1 },
+      { ship: 4 },
+      { ship: 1.5 },
+      { ship: "1" },
+      { ship: null },
     ])
       assert.match(
         (await dress(ready.version, { ...look, ...patch })).error!,
@@ -199,12 +205,15 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     await run(next, "leave", next.state.version);
     const choice = {
       piece: 6,
-      look: { gender: "female", outfit: 7, dice: 7, house: 4 },
+      look: { gender: "female", outfit: 7, dice: 7, house: 4, ship: 3 },
     };
     const change = (data: object): Promise<Reply> =>
       next.s.timeout(3000).emitWithAck("wardrobe", data);
     assert.ok((await change({ ...choice, piece: 8 })).error);
     assert.deepEqual((await change(choice)).appearance, choice);
+    const wardrobe = await change({});
+    assert.deepEqual(wardrobe.outfits?.[0], look);
+    assert.deepEqual(wardrobe.outfits?.[choice.piece], choice.look);
     const restored = await enter("Na", undefined, undefined, null);
     assert.equal(restored.state.players[0].piece, 6);
     assert.deepEqual(restored.state.players[0].look, choice.look);
@@ -294,18 +303,14 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     );
     assert.equal(back.state.world, "space");
     // Advance a human timeout if necessary, then give the bot time to act.
-    for (
-      let i = 0;
-      i < 10 && back.state.turn === back.me && !back.state.auction;
-      i++
-    ) {
+    for (let i = 0; i < 10 && back.state.turn === back.me; i++) {
       const version = back.state.version;
       now = back.state.deadline + 1;
       server.tick(code);
       await until(() => back.state.version > version);
     }
     const before = back.state.version;
-    assert.ok(back.state.auction || back.state.turn !== back.me);
+    assert.notEqual(back.state.turn, back.me);
     now += 1500;
     server.tick(code);
     await until(() => back.state.version > before);
@@ -356,6 +361,20 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       assert.equal(roomId, state.code);
       assert.equal(line.name, host.name);
       assert.equal(line.text, "Chào phòng");
+      const toss = (target: string, text = "🍅") =>
+        guest.s.timeout(2000).emitWithAck("chat", { target, text });
+      assert.ok((await toss(guest.me)).error);
+      assert.ok((await toss("ngoài phòng")).error);
+      assert.ok((await toss(host.me, "món đồ lạ")).error);
+      const received = new Promise<ChatLine>((resolve) =>
+        host.s.once("chatLine", (_, line) => resolve(line)),
+      );
+      assert.ok(!(await toss(host.me)).error);
+      const tomato = await received;
+      assert.equal(tomato.sender, guest.me);
+      assert.equal(tomato.target, host.me);
+      assert.equal(tomato.text, "🍅");
+      assert.ok((await toss(host.me)).error);
       assert.ok(
         (await host.s.timeout(2000).emitWithAck("chat", { text: "spam" }))
           .error,
@@ -407,6 +426,61 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       await run(guest, "leave", state.version);
       await until(() => host.state.players.length === 1);
       await run(host, "leave", host.state.version);
+    },
+  );
+  await t.test(
+    "Ván lưu giữa phiên đấu giá cũ chuyển lượt, không thu tiền hay cấp sổ",
+    async () => {
+      const host = await enter("Cải Xanh");
+      const code = host.state.code;
+      const guest = await enter("Bắp Cải", code);
+      let state = await run(host, "ready", guest.state.version);
+      state = await run(guest, "ready", state.version);
+      state = await run(host, "start", state.version);
+      now += openingMs;
+      await server.close();
+      const db = new DatabaseSync(file);
+      try {
+        const row = db.prepare("SELECT body FROM rooms WHERE code=?").get(code);
+        const room = JSON.parse(String(row!.body));
+        room.game.phase = "auction";
+        room.game.players[0].pos = 3;
+        room.game.auction = {
+          index: 3,
+          bid: 50,
+          leader: state.players[1].id,
+          passed: [],
+        };
+        room.game.deadline = now + 20000;
+        db.prepare("UPDATE rooms SET body=? WHERE code=?").run(
+          JSON.stringify(room),
+          code,
+        );
+      } finally {
+        db.close();
+      }
+      server = createGameServer(file, () => now);
+      await listen();
+      const back = await enter(host.name, code, host.token);
+      assert.equal(back.state.phase, "roll");
+      assert.equal(back.state.turn, state.players[1].id);
+      assert.equal(back.state.deadline, now + config.duration);
+      assert.equal("auction" in back.state, false);
+      assert.equal(back.state.properties[3], undefined);
+      assert.deepEqual(
+        back.state.players.map((p) => p.cash),
+        state.players.map((p) => p.cash),
+      );
+      for (const action of ["bid", "pass"]) {
+        const reply: Reply = await back.s.timeout(3000).emitWithAck("command", {
+          action,
+          id: randomUUID(),
+          version: back.state.version,
+          amount: 55,
+        });
+        assert.ok(reply.error);
+      }
+      await run(back, "surrender", back.state.version);
     },
   );
   for (const count of [2, 3]) {

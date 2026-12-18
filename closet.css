@@ -178,6 +178,8 @@ dialog.closet[open] {
 .mirror > div {
   position: absolute !important;
   inset: 0;
+}
+.mirror > .flat-preview {
   display: grid;
   place-items: center;
 }
@@ -189,6 +191,18 @@ dialog.closet[open] {
 }
 .flat-preview .sample-die {
   font-size: 115px;
+}
+.flat-preview.flying .figurine {
+  height: 72%;
+  transform: translateY(-4%);
+  clip-path: inset(0 0 6%);
+}
+.flat-preview.flying > svg {
+  position: absolute;
+  width: 95%;
+  height: 37%;
+  bottom: 3%;
+  filter: drop-shadow(0 5px 4px #3a15564a);
 }
 .rack {
   min-width: 0;
@@ -319,6 +333,11 @@ dialog.closet[open] {
   text-align: center;
   color: #aa1148;
 }
+@media (max-width: 920px) {
+  .rack nav svg {
+    display: none;
+  }
+}
 @media (max-width: 780px) {
   .closet-body {
     gap: 10px;
@@ -340,9 +359,6 @@ dialog.closet[open] {
   }
   .rack nav button {
     font-size: 12px;
-  }
-  .rack nav svg {
-    display: none;
   }
 }
 @media (max-width: 620px) {
@@ -393,6 +409,7 @@ dialog.closet[open] {
     gap: 6px;
   }
   .rack nav button {
+    font-size: clamp(10px, 3vw, 12px);
     padding: 5px 1px;
     min-height: 32px;
   }

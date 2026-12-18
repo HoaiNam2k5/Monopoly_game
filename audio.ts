@@ -63,7 +63,7 @@ async function playTrack() {
   const id = track;
   const request = (loading = new AbortController());
   try {
-    const response = await fetch("/music/" + id + ".mp3?v=classical", {
+    const response = await fetch("/music/" + id + ".mp3?v=cute1", {
       signal: request.signal,
     });
     if (!response.ok) throw Error("Không tải được nhạc " + id);

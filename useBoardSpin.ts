@@ -21,27 +21,32 @@ export function useBoardSpin() {
   const current = useRef(initial);
   const points = useRef(new Map<number, Point>());
   const dragged = useRef(false);
+  const interrupt = useRef<(() => void) | null>(null);
   const stage = useRef<HTMLDivElement | null>(null);
-  const focus = useCallback((factor: number, from = center, to = from) => {
-    const el = stage.current;
-    if (!el) return;
-    const prev = current.current;
-    const scale = Math.min(3.5, Math.max(1, prev.scale * factor));
-    const ratio = scale / prev.scale;
-    const next = {
-      scale,
-      x: clamp(
-        to.x + (prev.x - from.x) * ratio,
-        (el.clientWidth * (scale - 1)) / 2,
-      ),
-      y: clamp(
-        to.y + (prev.y - from.y) * ratio,
-        (el.clientHeight * (scale - 1)) / 2,
-      ),
-    };
-    current.current = next;
-    update(next);
-  }, []);
+  const focus = useCallback(
+    (factor: number, from = center, to = from, manual = true) => {
+      if (manual) interrupt.current?.();
+      const el = stage.current;
+      if (!el) return;
+      const prev = current.current;
+      const scale = Math.min(3.5, Math.max(1, prev.scale * factor));
+      const ratio = scale / prev.scale;
+      const next = {
+        scale,
+        x: clamp(
+          to.x + (prev.x - from.x) * ratio,
+          (el.clientWidth * (scale - 1)) / 2,
+        ),
+        y: clamp(
+          to.y + (prev.y - from.y) * ratio,
+          (el.clientHeight * (scale - 1)) / 2,
+        ),
+      };
+      current.current = next;
+      update(next);
+    },
+    [],
+  );
   const bind = useCallback(
     (el: HTMLDivElement | null) => {
       stage.current = el;
@@ -63,7 +68,9 @@ export function useBoardSpin() {
         );
       };
       el.addEventListener("wheel", wheel, { passive: false });
-      const observer = new ResizeObserver(() => focus(1));
+      const observer = new ResizeObserver(() =>
+        focus(1, center, center, false),
+      );
       observer.observe(el);
       return () => {
         el.removeEventListener("wheel", wheel);
@@ -75,6 +82,7 @@ export function useBoardSpin() {
     [focus],
   );
   function reset() {
+    interrupt.current?.();
     setYaw(0);
     current.current = initial;
     update(initial);
@@ -93,6 +101,7 @@ export function useBoardSpin() {
     if (!points.current.size) dragged.current = false;
     points.current.set(e.pointerId, position(e));
     if (points.current.size === 2) {
+      interrupt.current?.();
       dragged.current = true;
       for (const id of points.current.keys())
         e.currentTarget.setPointerCapture(id);
@@ -109,6 +118,7 @@ export function useBoardSpin() {
     const next = position(e);
     if (!dragged.current) {
       if (dist(prev, next) < 5) return;
+      interrupt.current?.();
       dragged.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
@@ -147,18 +157,22 @@ export function useBoardSpin() {
   }
   return {
     yaw,
+    view,
+    stage,
+    interrupt,
+    interacting: () => points.current.size > 0,
     reset,
     focus,
     scale: view.scale,
     transform: {
       transform:
-        "translate(" +
+        "var(--tracking, translate(" +
         view.x +
         "px," +
         view.y +
         "px) scale(" +
         view.scale +
-        ")",
+        "))",
     },
     handlers: {
       ref: bind,

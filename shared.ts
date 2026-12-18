@@ -15,11 +15,19 @@ export const worlds = [
 // Fixed-size RGBA pixels only. Never pass uploaded file formats to other clients.
 export const faceSize = 96;
 export const faceEncodedLength = ((faceSize * faceSize * 4) / 3) * 4;
+// Persisted by index. Older outfits without a vehicle ride the first one.
+export const shipNames = [
+  "Máy bay",
+  "UFO bạc hà",
+  "Tên lửa",
+  "Vịt bay",
+] as const;
 export type Look = {
   gender: "default" | "male" | "female";
   outfit: number;
   dice: number;
   house: number;
+  ship?: number;
 };
 export type Appearance = { piece: number; look: Look };
 export const defaultLook: Look = {
@@ -48,8 +56,7 @@ export type Player = {
 };
 export type Property = { owner: string; level: number; mortgaged: boolean };
 export type Offer = { to: string; give?: number; take?: number; cash: number };
-export type Phase =
-  "auction" | "lobby" | "roll" | "buy" | "debt" | "end" | "finished";
+export type Phase = "lobby" | "roll" | "buy" | "debt" | "end" | "finished";
 export type Effect =
   | { kind: "money"; amount: number }
   | { kind: "start" | "advance" | "jail" | "free" };
@@ -85,7 +92,9 @@ export const stakes = [1000, 1500, 2000, 3000, 5000];
 export const limits = [0, 20, 30, 60];
 export const openingMs = 5200;
 export const quickMatchMs = 10_000;
+export const throwables = ["🍅", "🥚", "💖", "💐", "🧸"];
 export type ChatLine = {
+  target?: string;
   id: string;
   name: string;
   text: string;
@@ -107,12 +116,6 @@ export type State = {
   host: string;
   players: Player[];
   phase: Phase;
-  auction?: {
-    index: number;
-    bid: number;
-    leader: string | null;
-    passed: string[];
-  };
   trade?: Offer & { from: string };
   turn: string;
   deadline: number;
@@ -140,8 +143,6 @@ export type Action =
   | "world"
   | "addBot"
   | "removeBot"
-  | "bid"
-  | "pass"
   | "offer"
   | "accept"
   | "decline"
@@ -171,10 +172,10 @@ export type Command = {
   version: number;
   action: Action;
   index?: number;
-  amount?: number;
   offer?: Offer;
 };
 export type Reply = {
+  outfits?: Partial<Record<number, Look>>;
   appearance?: Appearance;
   chat?: ChatLine[];
   standings?: { mine: Score; top: Score[] };

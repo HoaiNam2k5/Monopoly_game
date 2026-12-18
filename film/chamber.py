@@ -1,162 +1,202 @@
-"""Render the game's classical loops from note data, with no sampled recordings.
-Run from repo root with Python, NumPy, SciPy and ffmpeg (or set FFMPEG).
-The arrangements abbreviate and vary public domain themes to loop cleanly.
+"""Render the five original, sample-free game themes with python film/chamber.py.
+Requires NumPy, SciPy and ffmpeg with libmp3lame (PATH or FFMPEG).
 """
 import os
 import subprocess
 from pathlib import Path
+
 import numpy as np
-from scipy.signal import fftconvolve, butter, sosfilt
+from scipy.signal import butter, fftconvolve, sosfilt
 
 RATE = 32000
-rng = np.random.default_rng(417)
 OUT = Path("public/music")
-OUT.mkdir(parents=True, exist_ok=True)
+TAU = 2 * np.pi
 
 
-def start(bpm, beats):
-    global beat, mix
-    beat = 60 / bpm
-    mix = np.zeros((round(beat * beats * RATE), 2), dtype="f")
+def voice(part, pitch, hold, rng):
+    """Short voiced notes. The low partials ring out longer than the attack."""
+    freq = 440 * 2 ** ((pitch - 69 + rng.normal(0, .014)) / 12)
+    t = np.arange(round(RATE * (hold + .8)), dtype="f") / RATE
+    p = TAU * freq * t
+    if part == "bass":
+        wave = np.sin(p) + (.43*np.sin(2*p) + .19*np.sin(3*p)) * np.exp(-5*t)
+        decay, attack = 1.9, 130
+    elif part == "bell":
+        wave = np.sin(p) + .26*np.sin(3.01*p)*np.exp(-7*t) + .10*np.sin(5.5*p)*np.exp(-14*t)
+        decay, attack = 3.7, 280
+    elif part == "mallet":
+        wave = np.sin(p) + .41*np.sin(3.97*p)*np.exp(-23*t) + .18*np.sin(1.99*p)*np.exp(-8*t)
+        decay, attack = 6, 390
+    elif part == "uke":
+        wave = np.sin(p) + (.63*np.sin(p*2) + .31*np.sin(p*3.002) +
+                            .22*np.sin(p*4) + .11*np.sin(p*6)) * np.exp(-7*t)
+        decay, attack = 5.4, 270
+    elif part == "flute":
+        # A tiny scoop at the beginning, vibrato on held notes only.
+        p += .001*freq*np.exp(-55*t) + .00075*freq*np.sin(5.3*TAU*t)*np.clip((t-.1)*5, 0, 1)
+        wave = np.sin(p) + .14*np.sin(2*p) + .05*np.sin(3*p)
+        decay, attack = .65, 39
+    else:  # Soft electric piano
+        wave = np.sin(p + .48*np.sin(2*p)*np.exp(-5*t)) + .27*np.sin(p*1.004)
+        decay, attack = 1.8, 125
+    release = 8 if part in ("bell", "keys") else 22
+    return wave * (1-np.exp(-attack*t)) * np.exp(-decay*t - release*np.maximum(0, t-hold))
 
 
-def play(at, pitch, duration, level=1, part="piano", pan=0):
-    """Inharmonic piano strings, bowed strings and woodwind with soft breaths."""
-    key = part == "piano"
-    flute = part == "flute"
-    freq = 440 * 2 ** ((pitch - 69 + rng.normal(0, .011)) / 12)
-    hold = beat * duration
-    t = np.arange(int(RATE*(hold + (1.7 if key else .5))), dtype="f") / RATE
-    phase = 2*np.pi*freq*t
-    if key:
-        wave = np.zeros_like(t)
-        for i, strength in enumerate([1,.53,.28,.17,.09,.049,.03,.02],1):
-            # Piano partials stretch and high harmonics fade before the fundamental.
-            p = phase * (i * (1 + .00016 * i*i))
-            wave += strength * (np.sin(p) + .48*np.sin(p*1.00145)) * np.exp(-t*(.65+.31*i+.001*freq))
-        wave *= (1-np.exp(-t*380)) * np.exp(-np.maximum(0,t-hold)*4.9)
-        wave *= .76
+def drum(kind, rng):
+    t = np.arange(RATE//2, dtype="f") / RATE
+    if kind == "kick":
+        wave = np.sin(TAU*(58*t - 2*np.exp(-52*t))) * np.exp(-14*t)
+    elif kind == "wood":
+        wave = (np.sin(TAU*750*t) + .54*np.sin(TAU*1162*t)) * np.exp(-40*t)
     else:
-        vib = .00017*freq*np.sin(t*2*np.pi*rng.uniform(4.9,5.9)) * np.clip(t/.26,0,1)
-        wave = np.zeros_like(t)
-        harmonics = [1,.19,.083,.04] if flute else [1,.59,.41,.33,.19,.13,.077,.039,.019]
-        for i, strength in enumerate(harmonics,1):
-            p = i * (phase+vib)
-            wave += strength * np.sin(p + i*.31)
-            if not flute:
-                wave += strength*.55*np.sin(p*.9974-i*1.14)
-        wave *= np.minimum(1,t/min(.12,hold*.46)) * np.exp(-np.maximum(0,t-hold)*10)
-    start_idx = int((at*beat + rng.uniform(-.008,.008))*RATE) % len(mix)
-    amp = level * rng.uniform(.94,1.04)
-    signal = wave[:,None] * (amp*np.sqrt([1-pan,1+pan]))
-    n = min(len(mix)-start_idx,len(signal))
-    mix[start_idx:start_idx+n] += signal[:n]
-    mix[:len(signal)-n] += signal[n:]
+        noise = rng.normal(size=len(t)).astype("f")
+        wave = np.diff(noise, prepend=0) * np.exp(-48*t)
+    return wave * (1-np.exp(-420*t))
 
 
-def save(name):
-    # Diffuse stereo hall, folding the tail into the start of the next loop.
-    t = np.arange(int(RATE*1.65)) / RATE
+def save(name, mix, rng):
+    # The room response and filter state must wrap, just like the notes.
+    t = np.arange(RATE) / RATE
     for i in range(2):
-        ir = rng.normal(size=len(t))*np.exp(-4.6*t)
-        ir[:int(RATE*.027)] = 0
-        ir *= .28/np.sqrt(np.sum(ir*ir))
-        wet = fftconvolve(mix[:,i], ir)
-        mix[:,i] += wet[:len(mix)]
-        mix[:len(wet)-len(mix),i] += wet[len(mix):]
-    audio = sosfilt(butter(2, 42, "highpass",fs=RATE,output="sos"),mix,axis=0)
-    audio = .89*np.tanh(audio*.195/np.sqrt(np.mean(audio*audio)))
-    subprocess.run([os.environ.get("FFMPEG","ffmpeg"),"-loglevel","error","-y","-f","f32le",
-        "-ar",str(RATE),"-ac","2","-i","-","-codec:a","libmp3lame","-b:a","112k",
-        str(OUT/(name+".mp3"))],input=audio.astype("<f4").tobytes(),check=True)
+        ir = rng.normal(size=len(t)) * np.exp(-7*t)
+        ir[:int(RATE*.025)] = 0
+        ir *= .18/np.linalg.norm(ir)
+        wet = fftconvolve(mix[:, i], ir)
+        mix[:, i] += wet[:len(mix)]
+        mix[:len(wet)-len(mix), i] += wet[len(mix):]
+    hp = butter(2, 38, "highpass", fs=RATE, output="sos")
+    audio = sosfilt(hp, np.vstack((mix[-RATE:], mix)), axis=0)[RATE:]
+    audio = .86*np.tanh(audio*.189 / np.sqrt(np.mean(audio**2)))
+    # Place the MP3 seam near a low-energy crossing just before the first downbeat.
+    seam = np.argmin(np.linalg.norm(audio[-1600:-800], axis=1)) - 1600
+    audio = np.roll(audio, -seam, axis=0)
+    OUT.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        os.environ.get("FFMPEG", "ffmpeg"), "-loglevel", "error", "-y",
+        "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-",
+        "-codec:a", "libmp3lame", "-b:a", "112k", str(OUT/(name+".mp3")),
+    ], input=audio.astype("<f4").tobytes(), check=True)
     print(name, len(mix)/RATE, "seconds", flush=True)
 
 
-def ensemble(name, key, bpm, chords, phrases):
-    # Scale degrees 1–7, with 8,9,a,b,c above the octave and 0 below the tonic.
+def theme(name, tonic, bpm, swing, lead, reply, score):
+    """Rows of eight bars. One character per eighth note, '.' rests, '-' ties.
+    Scale degrees start at 1 (tonic), continue through 8 (octave), 9, a, b...
+    """
+    rng = np.random.default_rng(tonic*100 + bpm)
+    meter = 3 if name == "dalat" else 4
+    beat = 60 / bpm
+    mix = np.zeros((round(8 * len(score) * meter * beat * RATE), 2), dtype="f")
+
     def note(i):
-        n = int(i, 16) - 1
-        return key + 12*(n//7) + [0,2,4,5,7,9,11][n%7]
-    start(bpm, len(chords)*4*len(phrases))
-    for verse, melody in enumerate(phrases):
+        octave, degree = divmod(i-1, 7)
+        return tonic + 12*octave + [0, 2, 4, 5, 7, 9, 11][degree]
+
+    def put(at, wave, gain, pan=0):
+        start = round((at*beat + rng.uniform(-.006, .006)) * RATE) % len(mix)
+        signal = wave[:, None] * (gain*rng.uniform(.94, 1.04)*np.sqrt([1-pan, 1+pan]))
+        n = min(len(mix)-start, len(signal))
+        mix[start:start+n] += signal[:n]
+        mix[:len(signal)-n] += signal[n:]
+
+    def play(at, part, pitch, length, gain, pan=0):
+        put(at, voice(part, pitch, length*beat, rng), gain, pan)
+
+    def time(eighth):
+        return eighth//2 + (eighth%2)*swing
+
+    for verse, (chords, melody) in enumerate(score):
         bars = melody.split()
-        assert len(bars)==len(chords)
-        for k,(chord, bar) in enumerate(zip(chords,bars)):
-            at = 4*(verse*len(chords)+k)
-            up = int(chord)>3
-            bass = note(chord)-12-12*up
-            triad = [bass, bass+7, bass+12, bass+([4,3,3,4,4,3][int(chord)-1])+12, bass+19]
-            if chord=="5":
-                triad[4] = bass+22
-            play(at,bass,3.6,.42,"strings",-.35)
-            for j,v in enumerate([0,2,3,4,1,2,4,3] if verse%2 else [0,1,2,3,4,3,2,1]):
-                play(at+j*.5,triad[v],.82,.62 if j%4==0 else .43,pan=-.29)
-            if verse:
-                play(at,triad[3],3.8,.24,"strings",.52)
-            step = 4/len(bar)
-            for j,c in enumerate(bar):
-                if c=="-":
+        assert len(bars) == len(chords) == 8
+        for k, (chord, bar) in enumerate(zip(chords, bars)):
+            assert len(bar) == meter*2, (name, bar)
+            at = (verse*8 + k)*meter
+            degree = int(chord)
+            bass = note(degree) - 24
+            if bass < 36:
+                bass += 12
+            # Invert chords into a narrow register, below the soloist.
+            triad = sorted(51 + (note(degree+i)-51)%12 for i in (0, 2, 4))
+            play(at, "bass", bass, .92, .79)
+            if meter == 4:
+                play(at+2, "bass", bass + (7 if k%2 else 12), .56, .54)
+            if name in ("dalat", "hoian"):
+                # Waltz and lantern themes use a broken chord under the tune.
+                for j, n in enumerate([0, 2, 1, 2, 0, 1] if meter == 3 else [0, 1, 2, 1, 0, 2, 1, 2]):
+                    play(at+time(j), "uke", triad[n], .58, .28 if j%2 else .37, -.4)
+            elif name == "space":
+                for i, pitch in enumerate(triad):
+                    play(at+i*.03, "keys", pitch, 3.4, .22, (i-1)*.55)
+                for j in range(4):
+                    play(at+j+swing, "bell", triad[(k+j)%3]+12, .24, .17, .51)
+            else:
+                for off in ([1, 3] if name == "dragon" else [swing, 2+swing, 3+swing]):
+                    for i, pitch in enumerate(triad):
+                        play(at+off+i*.021, "uke", pitch, .26, .23, -.42)
+            if verse != 1:
+                for j in range(meter):
+                    if j%2 == 0 and meter == 4:
+                        put(at+j, drum("kick", rng), .45)
+                    if j%2:
+                        put(at+j, drum("wood", rng), .23, .33)
+                    put(at+j+swing, drum("brush", rng), .035, .5 if j%2 else -.5)
+            elif name != "space":
+                for i, pitch in enumerate(triad):
+                    play(at+i*.04, "keys", pitch, meter-.25, .21, .34)
+
+            part = reply if verse == 1 or k in (3, 7) else lead
+            for j, c in enumerate(bar):
+                if c in ".-":
                     continue
-                duration = step*(1+len(bar[j+1:])-len(bar[j+1:].lstrip("-")))
-                when = at+j*step
-                p = note(c)
-                if verse%2:
-                    play(when,p,duration*.9,.83,"flute",.16)
-                    play(when,p,duration, .42,pan=.42)
-                else:
-                    play(when,p,duration,1.1,pan=.3)
-                    if verse>0:
-                        play(when,p-12,duration*.88,.26,"strings",.18)
-    save(name)
+                end = j+1
+                while end < len(bar) and bar[end] == "-":
+                    end += 1
+                length = (time(end)-time(j))*.86
+                when = at+time(j)
+                pitch = note(int(c, 16))
+                gain = .98 if j%2 == 0 else .79
+                play(when, part, pitch, length, gain, .08)
+                if part in ("mallet", "bell", "uke") and length > .7:
+                    play(when+.03, "flute", pitch, length, .46, -.11)
+                if verse == 2 and j%2 == 0:
+                    play(when, "bell", pitch+12, .33, .15, .38)
+                if name == "space":
+                    play(when+.75, "keys", pitch, .5, .18, -.55)
+    save(name, mix, rng)
 
 
-# Pachelbel, Canon in D. Ground bass under four progressively ornamented passes.
-ensemble("lobby",62,102,"15634145",[
-    "a--- 9--- 8--- 7--- 6--- 5--- 6--- 7---",
-    "8-3- 7-2- 6-1- 5-0- 4-6- 3-5- 4-6- 5-7-",
-    "1321 0725 6568 7675 6543 2123 4564 5654",
-    "345-5432 234-4321 123-3210 012-2105 456-6543 345-5432 45678765 567-8764"
+# Mèo con tung xúc xắc. A little swing on the offbeats.
+theme("lobby", 60, 112, .59, "mallet", "flute", [
+    ("14651255", "3.53.5-. 6-8.6-.. 5.35.3-2 2---..12 3.53.5-8 6-4.2-.. 2.57.9-7 5---..12"),
+    ("43642515", "6-.68-6. 5-3.2-3. 1-3.6--- ..4.3-2. 4-.46-4. 2-5.7-9. 8---5-3. 2---..12"),
+    ("14651215", "3.53.5-. 6-8.6-.. 5.35.3-2 2---..12 3.58.a-8 6-4.2-.. 3.51.3-2 5---...."),
 ])
-# Mozart, variations on Ah vous dirai-je, maman. Theme and two light variations.
-ensemble("hoian",60,105,"144151511441",[
-    "1155 665- 4433 221- 5544 332- 5544 332- 1155 665- 4433 221-",
-    "13135657 68685-3- 45453434 23231-3- 56564545 34342-5- 56564545 34342-5- 13135657 68685-3- 45453434 23231---",
-    "1155 665- 4433 221- 5544 332- 5544 332- 1155 665- 4433 221-"
+
+# Thỏ bông hái dâu. A three-beat stroll.
+theme("dalat", 62, 98, .51, "bell", "flute", [
+    ("14362415", "5-3.12 4---.. 3-5.78 6---.. 4-6.54 4-6.8- 5--.32 2---.."),
+    ("64152345", "3-5-6- 8---6. 5-3-1- 2---.. 2-4-6- 7---5. 6-4-3- 2---.."),
+    ("14362415", "5-3.12 4---.. 3-5.78 6---.. 4-6.54 6-8-6. 5-3.21 2---.."),
 ])
-# Beethoven, Ode to Joy.
-ode = "3345 5432 1123 322- 3345 5432 1123 211- 2231 23431-1- 23432-1- 215- 3345 5432 1123 211-"
-ensemble("dragon",62,109,"1515151125251511",[ode,ode])
-# J.S. Bach, Prelude in C major, BWV 846. Opening progression plus a short cadence.
-chords = [
-    (48,52,55,60,64),(48,50,57,62,65),(47,50,55,62,65),(48,52,55,60,64),
-    (48,52,57,64,69),(48,50,54,57,62),(47,50,55,62,67),(47,48,52,55,60),
-    (45,48,52,57,60),(38,45,50,54,60),(43,47,50,55,59),(43,46,52,55,61),
-    (41,45,50,57,62),(41,44,50,53,59),(40,43,48,55,60),(40,41,45,48,53),
-    (38,41,45,50,53),(43,47,50,53,59),(43,48,52,55,60),(43,47,50,53,59)
-]
-start(74,4*len(chords))
-for k,chord in enumerate(chords):
-    for j,n in enumerate([0,1,2,3,4,2,3,4]*2):
-        play(k*4+j*.25,chord[n],1.98 if n<2 else .52,.94 if n==0 else .78,pan=(n-2)*.18)
-    play(k*4,chord[0],3.8,.26,"strings",-.33)
-save("space")
-# Beethoven, Für Elise. Main rondo in A minor, 3/8 metre.
-phrase = [
- [76,75,76,75,76,71],[74,72,69,None,None,None],[None,None,60,64,69,71],[None,None,64,68,71,72],
- [None,None,64,76,75,76],[75,76,71,74,72,69],[None,None,60,64,69,71],[None,None,64,72,71,69]
-]
-start(126,3*8*4)
-for k in range(4):
-    for i,bar in enumerate(phrase):
-        at=(k*8+i)*3
-        bass=[40,45,45,40,45,40,45,40][i]
-        for j,p in enumerate([bass,bass+7,bass+12]):
-            play(at+j*.5,p,1.85,.48,pan=-.38)
-        for j,p in enumerate(bar):
-            if p:
-                play(at+j*.5,p,.74 if j!=5 else .92,1,pan=.3)
-        if k%2:
-            play(at,bass+12,2.87,.31,"strings",-.12)
-        if k==2:
-            play(at,bass+19,2.75,.23,"flute",.12)
-save("dalat")
+
+# Đèn lồng biết nhảy. Pentatonic skipping phrases over plucked strings.
+theme("hoian", 60, 108, .53, "flute", "mallet", [
+    ("16451215", "5-6.8--6 5-3.1--- 2.36.8-. 5---..3. 5-6.8--6 9-6.5-3. 2.31.3-. 2---...."),
+    ("64156425", "6---3-5. 6-8-6-5. 3---2-1. 2-5.3-2. 6---3-5. 6-8.9-8. 6-5.3-2. 5---..3."),
+    ("16451215", "5-6.8--6 5-3.1--- 2.36.8-. 5---..3. 8-9.a--8 9-6.5-3. 2.31.3-. 2---..3."),
+])
+
+# Kẹo bông sao chổi. Syncopated electric keys with a dotted echo.
+theme("space", 61, 96, .50, "keys", "bell", [
+    ("41654125", "..6.8-9. a--.5-3. ..6.8-6. 5---.... ..6.8-9. a--.5-3. 4-6.4-2. 2---..3."),
+    ("63254165", "3--.1-3. 5---3-.. 2--.4-6. 7---5-.. 6--.4-6. 8---5-.. 6-.35-3. 2---...."),
+    ("41654125", "..6.8-9. a--.5-3. ..6.8-6. 5---.... ..6.8-9. a--.9-8. 6-4.3-2. 5---...."),
+])
+
+# Rồng con tập bay. Bouncy marching pulse, then a softer middle eight.
+theme("dragon", 65, 124, .55, "uke", "flute", [
+    ("15146425", "1.3.5-35 2.5.7-.. 8-5.3-5. 6---..4. 6.3.1-36 8-6.4-.. 2-4.6-4. 5---...."),
+    ("43641525", "8---6-8. 7-5.3-5. 6---3-1. 4-6.5-4. 3---5-3. 2-5.7-5. 6-4.3-2. 5---..0."),
+    ("15146415", "1.3.5-35 2.5.7-.. 8-5.3-5. 6---..4. 6.3.1-36 8-6.4-.. 5-3.2-1. 5---..0."),
+])

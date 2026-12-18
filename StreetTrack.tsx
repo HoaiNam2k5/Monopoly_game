@@ -129,6 +129,10 @@ export default function StreetTrack({
         const { price, info, detail, owner, tone } = plotDetails(t, g);
         const here = g.players.filter((p) => !p.rank && p.pos === t.id);
         const turned = quarter % 2 !== 0;
+        const tab = rotate(
+          { x: -a.x * 0.187, z: -a.z * 0.193 },
+          (quarter * Math.PI) / 2,
+        );
         const title = [t.name, price, detail, ...here.map((p) => p.name)].join(
           " · ",
         );
@@ -140,6 +144,8 @@ export default function StreetTrack({
             title={title}
             aria-label={t.name}
             data-active={current === t.id || selected === t.id || undefined}
+            data-cell={t.id}
+            data-occupied={!!here.length || undefined}
             data-kind={t.kind}
             data-owned={!!owner || undefined}
             onClick={() => select(t.id)}
@@ -151,6 +157,8 @@ export default function StreetTrack({
                 height: unit * (turned ? 1.207 : 1.008) + "cqw",
                 rotate: quarter * 90 + "deg",
                 "--strip": tone,
+                "--in-x": tab.x * unit + "cqw",
+                "--in-y": tab.z * unit + "cqw",
                 "--holder": owner && colors[owner.color],
               } as CSSProperties
             }

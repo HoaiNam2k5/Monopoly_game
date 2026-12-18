@@ -15,12 +15,11 @@ const AlbumContext = createContext<{
   title?: string;
   sync: () => void;
   open: () => void;
-  classical: () => void;
+  soundtrack: () => void;
 } | null>(null);
 export const useAlbum = () => useContext(AlbumContext);
 export function AlbumProvider({ children }: { children: ReactNode }) {
-  // Old preferences belonged to the previous album player. Keep the user's
-  // files but use classical music until they explicitly select them again.
+  // Older built-in soundtracks use different keys. Only "local" opts out.
   const [local, select] = useState(localStorage.musicSource === "local");
   const [files, setFiles] = useState<File[]>([]);
   const [index, position] = useState(0);
@@ -37,17 +36,17 @@ export function AlbumProvider({ children }: { children: ReactNode }) {
       .then((list) => {
         setFiles(list);
         if (!list.length && localStorage.musicSource === "local") {
-          choose("classical");
+          choose("soundtrack");
           notify("Hãy chọn lại nhạc trên thiết bị này.");
         }
       })
       .catch(() => {
-        choose("classical");
+        choose("soundtrack");
         notify("Trình duyệt không cho truy cập nhạc đã lưu.");
       })
       .finally(() => wait(false));
   }, []);
-  function choose(value: "classical" | "local") {
+  function choose(value: "soundtrack" | "local") {
     localStorage.musicSource = value;
     select(value === "local");
   }
@@ -61,7 +60,7 @@ export function AlbumProvider({ children }: { children: ReactNode }) {
       position(0);
       if (list.length) {
         useFiles();
-      } else if (local) choose("classical");
+      } else if (local) choose("soundtrack");
     } catch (e) {
       notify(
         e instanceof Error && e.message.startsWith("Không đọc")
@@ -79,8 +78,8 @@ export function AlbumProvider({ children }: { children: ReactNode }) {
   }
 
   const dialog = useRef<HTMLDialogElement>(null);
-  function classical() {
-    choose("classical");
+  function soundtrack() {
+    choose("soundtrack");
     dialog.current?.close();
   }
   function open() {
@@ -93,7 +92,7 @@ export function AlbumProvider({ children }: { children: ReactNode }) {
         title: files[index]?.name,
         sync: player.sync,
         open,
-        classical,
+        soundtrack,
       }}
     >
       {children}
@@ -198,12 +197,12 @@ export function AlbumProvider({ children }: { children: ReactNode }) {
           </div>
           {!local && (
             <small>
-              Nhạc cổ điển tự phát theo bản đồ. Nếu chưa nghe thấy, hãy chạm vào
-              màn hình hoặc kiểm tra âm lượng.
+              Nhạc dễ thương tự phát theo bản đồ. Nếu chưa nghe thấy, hãy chạm
+              vào màn hình hoặc kiểm tra âm lượng.
             </small>
           )}
           <footer>
-            <button onClick={classical}>Nhạc cổ điển</button>
+            <button onClick={soundtrack}>Nhạc dễ thương</button>
             <button onClick={() => dialog.current?.close()}>Thu gọn</button>
           </footer>
         </section>

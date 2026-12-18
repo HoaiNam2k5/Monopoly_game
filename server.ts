@@ -6,7 +6,7 @@ import { randomInt, randomBytes, randomUUID, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { chmodSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { Server, type Socket } from "socket.io";
-import { start, act, expire, forfeit } from "./engine.ts";
+import { start, act, expire, forfeit, skipPurchase } from "./engine.ts";
 import { botMove } from "./bot.ts";
 import {
   boardShapes,
@@ -17,7 +17,9 @@ import {
   openingMs,
   quickMatchMs,
   defaultLook,
+  shipNames,
   type Appearance,
+  throwables,
   type ChatLine,
   type Look,
   type Score,
@@ -89,6 +91,13 @@ function addBot(g: Game) {
   g.players.push({
     id: randomUUID(),
     bot: true,
+    look: {
+      ...defaultLook,
+      gender: "default",
+      ship: shipNames.findIndex(
+        (_, i) => !g.players.some((p) => (p.look?.ship ?? 0) === i),
+      ),
+    },
     name,
     piece,
     color,
@@ -119,13 +128,17 @@ function appearance(piece: number, look: Look): Appearance {
       Number.isInteger(look.house) &&
       look.house >= 0 &&
       look.house <= 4 &&
+      (look.ship === undefined ||
+        (Number.isInteger(look.ship) &&
+          look.ship >= 0 &&
+          look.ship < shipNames.length)) &&
       [look.outfit, look.dice].every(
         (n) => Number.isInteger(n) && n >= 0 && n < 8,
       ),
     "Bộ đồ không hợp lệ.",
   );
-  const { gender, outfit, dice, house } = look;
-  return { piece, look: { gender, outfit, dice, house } };
+  const { gender, outfit, dice, house, ship } = look;
+  return { piece, look: { gender, outfit, dice, house, ship } };
 }
 function command(room: Room, p: Player, c: Command, now: number) {
   const g = room.game;
@@ -171,8 +184,6 @@ function command(room: Room, p: Player, c: Command, now: number) {
         "sell",
         "mortgage",
         "redeem",
-        "bid",
-        "pass",
         "offer",
         "accept",
         "decline",
@@ -182,13 +193,7 @@ function command(room: Room, p: Player, c: Command, now: number) {
       ].includes(c.action),
       "Ván đã bắt đầu.",
     );
-    // The engine also permits bids and replies from players outside the current turn.
     check(p.rank === null, "Bạn đã bị loại.");
-    if (c.action === "bid")
-      check(
-        Number.isSafeInteger(c.amount) && c.amount! > 0,
-        "Giá đấu không hợp lệ.",
-      );
     if (c.action === "offer") {
       const o = c.offer;
       check(
@@ -349,6 +354,20 @@ export function createGameServer(
   const readLook = db.prepare(
     "SELECT look FROM wardrobe WHERE account=? AND piece=?",
   );
+  const savedOutfits = db.prepare(
+    "SELECT piece,look FROM wardrobe WHERE account=?",
+  );
+  // Return only to the owner's socket, never in the shared game snapshot.
+  function outfitsFor(account: number) {
+    return Object.fromEntries(
+      savedOutfits
+        .all(account)
+        .map((row) => [
+          Number(row.piece),
+          JSON.parse(String(row.look)) as Look,
+        ]),
+    );
+  }
   function outfitFor(account: number, piece: number): Look | undefined {
     const row = readLook.get(account, piece);
     return row ? JSON.parse(String(row.look)) : undefined;
@@ -549,6 +568,12 @@ export function createGameServer(
       drop.run(room.game.code);
       continue;
     }
+    // Older saves may be mid-auction. No money or deed had changed hands yet.
+    if ("auction" in room.game) {
+      delete room.game.auction;
+      if (String(room.game.phase) === "auction")
+        skipPurchase(room.game, clock());
+    }
     room.owners ??= {};
     room.game.shape ??= "diamond";
     room.game.world ??= worlds[0].id;
@@ -617,7 +642,8 @@ export function createGameServer(
     }
     handle("wardrobe", (data, user) => {
       check(!me, "Hãy đổi đồ trong phòng chờ.");
-      if (data.look === undefined) return { appearance: equipped(user.id) };
+      if (data.look === undefined)
+        return { appearance: equipped(user.id), outfits: outfitsFor(user.id) };
       const choice = appearance(data.piece, data.look);
       db.exec("BEGIN IMMEDIATE");
       try {
@@ -816,7 +842,13 @@ export function createGameServer(
         if (face) faces.set(me, face);
         shareFaces(g);
         socket.emit("chatHistory", chats.get(code) ?? []);
-        return { state: snapshot(g), token, me, now: clock() };
+        return {
+          state: snapshot(g),
+          token,
+          me,
+          now: clock(),
+          outfits: outfitsFor(user.id),
+        };
       },
     );
 
@@ -834,7 +866,7 @@ export function createGameServer(
       };
     });
     let nextMessage = 0;
-    handle("chat", ({ text }, user) => {
+    handle("chat", ({ text, target }, user) => {
       const room = rooms.get(code);
       check(
         room && live.get(me) === socket && room.owners[me] === user.id,
@@ -846,9 +878,20 @@ export function createGameServer(
         typeof text === "string" && text.length <= 180 && text.trim(),
         "Tin nhắn cần từ 1 đến 180 ký tự.",
       );
+      if (target !== undefined) {
+        check(
+          room.game.phase !== "lobby" &&
+            room.game.phase !== "finished" &&
+            target !== me &&
+            room.game.players.some((p) => p.id === target) &&
+            throwables.includes(text),
+          "Hãy chọn món đồ và một người khác trong ván.",
+        );
+      }
       check(clock() >= nextMessage, "Chờ một chút rồi gửi nhé.");
       nextMessage = clock() + 800;
-      const line = {
+      const line: ChatLine = {
+        ...(target !== undefined ? { target } : {}),
         sender: me,
         name: user.name,
         text: text.trim().replace(/\s+/g, " "),

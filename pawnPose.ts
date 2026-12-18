@@ -69,6 +69,7 @@ export function bindPawn(model: T.Object3D) {
     reduced = false,
     jumpHeight = 0.48,
     waveSide = 0,
+    seated = false,
   ) {
     const running = stride !== null && !reduced;
     if (running || reduced || (kind && t >= duration[kind])) kind = null;
@@ -115,7 +116,7 @@ export function bindPawn(model: T.Object3D) {
     actor.scale.set(1 - stretch * 0.36, 1 + stretch, 1 - stretch * 0.36);
     for (const { arm, leg, side } of limbs) {
       arm.rotation.set(
-        0.97 * side * swing - 0.85 * cry - 0.35 * cheer,
+        0.97 * side * swing - 0.85 * cry - 0.35 * cheer - (seated ? 0.42 : 0),
         0,
         side *
           (0.09 +
@@ -127,9 +128,11 @@ export function bindPawn(model: T.Object3D) {
             0.21 * hop),
       );
       leg.rotation.set(
-        -1.05 * side * swing - 0.22 * bounce,
+        seated
+          ? -1.59 - (reduced ? 0 : side * Math.sin(clock * 3.7) * 0.09)
+          : -1.05 * side * swing - 0.22 * bounce,
         0,
-        side * (0.32 * bounce + 0.09 * hop),
+        side * (seated ? 0.28 : 0.32 * bounce + 0.09 * hop),
       );
     }
     burst.visible = cheer > 0;

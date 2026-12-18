@@ -31,6 +31,7 @@ const initial: State = {
     ready: true,
     color: i,
     piece: i,
+    look: { gender: "default", outfit: 0, house: 0, dice: 0, ship: i },
     jail: null,
     pos: [0, 12, 23, 34][i],
   })),

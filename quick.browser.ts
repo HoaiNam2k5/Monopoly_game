@@ -36,6 +36,8 @@ try {
     assert.ok(registered.ok());
     if (i) await p.addInitScript(() => (localStorage.viewMode = "2d"));
     await p.goto(url);
+    await p.locator(".journey-continue").click();
+    await p.locator(".selection").waitFor();
     return p;
   }
   const [a, b, c, d] = await Promise.all(
@@ -70,6 +72,7 @@ try {
   for (const [tab, item, file] of [
     ["Xúc xắc", "Đào hồng", "dice"],
     ["Nhà", "Đảo Rồng", "house"],
+    ["Phi thuyền", "UFO bạc hà", "ship"],
   ]) {
     await choose(tab);
     await choose(item);
@@ -78,9 +81,34 @@ try {
   }
   await choose("Lưu tủ đồ");
   await closet.waitFor({ state: "hidden" });
+  // A second skin can have a different vehicle. Returning to the first
+  // skin through the character arrows restores its original vehicle.
+  await a.locator(".selection .open-closet").click();
+  await choose("Phi công");
+  await choose("Phi thuyền");
+  await choose("Vịt bay");
+  await choose("Lưu tủ đồ");
+  await closet.waitFor({ state: "hidden" });
   await a.reload();
-  await a.locator(".open-closet").click();
+  await a.locator(".journey-sky").getByText("Phi công").waitFor();
+  await a.getByLabel("Skin trước").click();
+  await a
+    .locator(".hero-choice")
+    .getByRole("button", { name: "Nữ", pressed: true })
+    .waitFor();
+  await a.locator(".journey-continue").click();
+  await a.locator(".selection .open-closet").click();
   await closet.getByRole("button", { name: "Nữ", pressed: true }).waitFor();
+  await choose("Phi thuyền");
+  await closet
+    .getByRole("button", { name: "UFO bạc hà", pressed: true })
+    .waitFor();
+  await choose("Skin");
+  await choose("Phi công");
+  await choose("Phi thuyền");
+  await closet
+    .getByRole("button", { name: "Vịt bay", pressed: true })
+    .waitFor();
   await choose("Đóng");
   await b.locator(".open-closet").click();
   await b.locator(".flat-preview").waitFor();

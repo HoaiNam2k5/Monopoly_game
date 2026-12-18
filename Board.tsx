@@ -1,10 +1,12 @@
 import "./arena.css";
+import { VehicleIcon } from "./VehicleIcon";
+import { stepMs } from "./useBoardMotion";
 import "./companions.css";
 import StreetTrack, { plotDetails } from "./StreetTrack";
 import { MatchOpening, useOpening, openingStyle } from "./MatchOpening";
 import { vnd as money } from "./currency";
 import { assetBase } from "./assetBase";
-import { Auction, Trade, type Send } from "./Market";
+import { Trade, type Send } from "./Market";
 import { Deed, DeedToast } from "./Deed";
 import { Mixer } from "./Mixer";
 import {
@@ -31,7 +33,7 @@ import { gameCues } from "./gameCues";
 import { useArrest } from "./Arrest";
 import { TileArt } from "./TileArt";
 import type { PreviewReaction } from "./pawnReaction";
-import { tracks, rotate, laneRadius, viewerSeats } from "./layout";
+import { tracks, rotate, viewerSeats } from "./layout";
 import { boardSpan, groups, paintBoard } from "./boardPaint";
 import { flatScale, plotLayout } from "./plotLayout";
 import "./plots.css";
@@ -131,6 +133,7 @@ function PlayerPanel({
     <article
       className={"bp-player " + (p.id === g.turn ? "bp-active" : "")}
       data-seat={seat}
+      data-player={p.id}
       data-self={p.id === me}
       data-out={!!p.rank}
       style={tint(p)}
@@ -145,36 +148,9 @@ function PlayerPanel({
       {flat && (
         <i title={names[p.piece]}>
           {avatar(p)}
-          {p.cash > 0 && (
-            <svg className="prize" viewBox="0 0 86 54" aria-hidden="true">
-              {Array.from(
-                { length: Math.min(4, Math.ceil(p.cash / 600)) },
-                (_, n) => (
-                  <g key={n} transform={"translate(1 " + (28 - 6 * n) + ")"}>
-                    <path d="M0 12L43 0L71 10V16L29 30L0 19Z" fill="#24876c" />
-                    <path
-                      d="M0 12L43 0L71 10L29 24Z"
-                      fill="#5ce6a0"
-                      stroke="#cafcbe"
-                    />
-                    <path d="M17 7L27 4L55 15V21L45 25V19Z" fill="#fff8bd" />
-                  </g>
-                ),
-              )}
-              {[0, 1, 2, 3].map((n) => (
-                <ellipse
-                  key={n}
-                  cx="69"
-                  cy={47 - n * 5}
-                  rx="13"
-                  ry="5"
-                  fill="#ffe356"
-                  stroke="#e89628"
-                  strokeWidth="1.5"
-                />
-              ))}
-            </svg>
-          )}
+          <span className="hero-ride">
+            <VehicleIcon ship={p.look?.ship} />
+          </span>
         </i>
       )}
       <div>
@@ -423,12 +399,12 @@ export default function Board(props: Props) {
     0,
     Math.ceil(((g.endsAt ?? clockNow) - clockNow) / 1000),
   );
-  const display = useDisplay(!!props.demo);
+  const display = useDisplay(g, !!props.demo);
   const arrest = useArrest(g, display);
   const prior = useRef(g);
   useEffect(() => stopVoice, []);
   useEffect(() => {
-    const stepSeconds = display.reduced ? 0 : display.mode ? 0.15 : 0.075;
+    const stepSeconds = display.reduced ? 0 : stepMs / 1000;
     for (const { cue, at } of gameCues(prior.current, g, me, stepSeconds)) {
       effect(cue, at);
       if (cue === "dice" && g.phase !== "finished") void announceDice(g.dice);
@@ -439,41 +415,35 @@ export default function Board(props: Props) {
   const tiles = themedTiles(theme);
 
   const [view, setView] = useState<
-    | number
-    | "surrender"
-    | "assets"
-    | "log"
-    | "auction"
-    | "trade"
-    | "jail"
-    | null
+    number | "surrender" | "assets" | "log" | "trade" | "jail" | null
   >(null);
   const menu = useRef<HTMLDialogElement>(null);
   const settings = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState<{ id: string; pos: number } | null>(null);
-  const { spin } = display;
+  const { spin, trip, following } = display;
   const zoom = spin.scale > 1;
+  const compact = zoom || following;
   const streets = g.shape === "rectangle";
   const [dismissed, setDismissed] = useState<number>();
-  const move = g.move;
+
   const skin = diceSkin(g);
   const plots = useMemo(
     () =>
       display.mode || g.shape === "rectangle"
         ? []
-        : plotLayout(g.shape, display.spin.yaw),
-    [g.shape, display.mode, display.spin.yaw],
+        : plotLayout(g.shape, display.spin.yaw, undefined, g.players),
+    [g.shape, display.mode, display.spin.yaw, g.players],
   );
-  const laneScale = flatScale(g.shape, display.spin.yaw) * laneRadius;
+  const laneScale = flatScale(g.shape, display.spin.yaw);
   const lane = display.mode
     ? []
     : tracks[g.shape ?? "diamond"].anchors.map((a) => {
         const p = rotate(a, display.spin.yaw);
         return [50 + p.x * laneScale, 50 + p.z * laneScale];
       });
-  const card = g.card;
-  const lastMove = useRef(move?.seq);
+  // Keep the centre clear until the moving pawn and the camera have settled.
+  const card = trip ? null : g.card;
+
   useEffect(() => {
     if (view !== null) {
       menu.current?.close();
@@ -482,34 +452,18 @@ export default function Board(props: Props) {
     } else dialog.current?.close();
   }, [view]);
   useEffect(() => {
-    setStep(null);
-    if (!move || lastMove.current === move.seq) return;
-    lastMove.current = move.seq;
-    if (display.mode || display.reduced) return;
-    const timers = move.path.map((pos, i) =>
-      setTimeout(() => setStep({ id: move.id, pos }), 75 * i),
-    );
-    timers.push(setTimeout(() => setStep(null), 75 * move.path.length));
-    return () => timers.forEach(clearTimeout);
-  }, [move?.seq, display.mode, display.reduced]);
-  useEffect(() => {
     if (!card) return;
     const timer = setTimeout(() => setDismissed(card.seq), 5200);
     return () => clearTimeout(timer);
   }, [card?.seq]);
   const negotiating = g.trade?.from === me || g.trade?.to === me;
-  const auctionIndex = g.auction?.index;
   useEffect(() => {
-    if (auctionIndex !== undefined && !g.players.find((p) => p.id === me)?.rank)
-      setView("auction");
-    else if (negotiating) setView("trade");
+    if (negotiating) setView("trade");
     else
       setView((current) =>
-        current === "auction" || current === "trade" || current === "jail"
-          ? null
-          : current,
+        current === "trade" || current === "jail" ? null : current,
       );
-  }, [auctionIndex, negotiating, g.turn, g.phase, me]);
+  }, [negotiating, g.turn, g.phase]);
   if (g.phase === "finished") return <Results {...props} />;
   const active = g.players.find((p) => p.id === g.turn)!;
   const mine = g.turn === me;
@@ -524,7 +478,6 @@ export default function Board(props: Props) {
     buy: tile.name + " · " + money(tile.price ?? 0),
     end: active.jail !== null ? "Đang bị giam" : "Dừng tại " + tile.name,
     debt: "Còn nợ " + money(g.debt?.amount ?? 0) + " · Bán nhà hoặc thế chấp",
-    auction: "Đấu giá · " + money(g.auction?.bid ?? 0),
     lobby: "",
   };
   const action = (a: Action, label: string, secondary = false) => (
@@ -561,9 +514,7 @@ export default function Board(props: Props) {
         {phaseText[g.phase]}
       </div>
       <footer>
-        {g.auction ? (
-          <button onClick={() => setView("auction")}>Đấu giá</button>
-        ) : negotiating ? (
+        {negotiating ? (
           <button onClick={() => setView("trade")}>Xem đề nghị</button>
         ) : !mine ? (
           <b className="waiting-turn">Đợi {active.name}…</b>
@@ -672,7 +623,7 @@ export default function Board(props: Props) {
         {g.players.map((p, i) => (
           <PlayerPanel
             seat={seats[i]}
-            flat={!display.mode || zoom}
+            flat={!display.mode || compact}
             key={p.id}
             p={p}
             g={g}
@@ -688,8 +639,9 @@ export default function Board(props: Props) {
       data-opening={opening.start !== null || undefined}
       style={opening.start !== null ? openingStyle(g) : undefined}
       data-zoom={spin.scale}
-      data-compact={zoom || undefined}
-      data-companions={(streets && !zoom) || undefined}
+      data-following={following || undefined}
+      data-compact={compact || undefined}
+      data-companions={(streets && !compact) || undefined}
       data-theme={theme}
       data-shape={g.shape ?? "diamond"}
     >
@@ -731,7 +683,6 @@ export default function Board(props: Props) {
                 menu.current?.close();
             }}
           >
-            {props.chat}
             <button onClick={() => setView("assets")}>
               <Wallet />
               Tài sản
@@ -791,6 +742,7 @@ export default function Board(props: Props) {
         />
       )}
       <section className="arena-play" inert={opening.start !== null}>
+        {props.chat}
         <button
           type="button"
           className="menu-toggle"
@@ -882,9 +834,7 @@ export default function Board(props: Props) {
                     >
                       {g.players
                         .filter(
-                          (p) =>
-                            !p.rank &&
-                            (step?.id === p.id ? step.pos : p.pos) === id,
+                          (p) => !p.rank && p.id !== trip?.id && p.pos === id,
                         )
                         .map((p) => (
                           <i
@@ -898,6 +848,24 @@ export default function Board(props: Props) {
                         ))}
                     </div>
                   ))}
+                  {trip &&
+                    g.players
+                      .filter((p) => p.id === trip.id && !p.rank)
+                      .map((p) => (
+                        <div
+                          className="tokens lane-chips"
+                          data-runner
+                          key={p.id}
+                        >
+                          <i
+                            style={tint(p)}
+                            title={p.name}
+                            className="current-token"
+                          >
+                            {avatar(p)}
+                          </i>
+                        </div>
+                      ))}
                   {streets ? (
                     <StreetTrack
                       {...{ g, tiles, theme }}
@@ -910,9 +878,7 @@ export default function Board(props: Props) {
                       const item = g.properties[t.id];
                       const owner = g.players.find((p) => p.id === item?.owner);
                       const here = g.players.filter(
-                        (p) =>
-                          !p.rank &&
-                          (step?.id === p.id ? step.pos : p.pos) === t.id,
+                        (p) => !p.rank && p.pos === t.id,
                       );
                       return (
                         <button
@@ -937,6 +903,7 @@ export default function Board(props: Props) {
                             ),
                           }}
                           data-kind={t.kind}
+                          data-cell={t.id}
                           data-occupied={!!here.length || undefined}
                           data-long={t.name.split(" ").length > 2 || undefined}
                           data-filled={!!here.length || !!owner}
@@ -983,16 +950,18 @@ export default function Board(props: Props) {
                             )}
                           </span>
                           <TileArt theme={theme} tile={t} compact />
-                          <b>{t.name}</b>
-                          <small>
-                            {t.price
-                              ? t.price + "K"
-                              : t.tax
-                                ? "−" + t.tax + "K"
-                                : t.kind === "start"
-                                  ? "+" + config.salary + "K"
-                                  : plotDetails(t, g).info}
-                          </small>
+                          <strong className="tile-caption">
+                            <b>{t.name}</b>
+                            <small>
+                              {t.price
+                                ? t.price + "K"
+                                : t.tax
+                                  ? "−" + t.tax + "K"
+                                  : t.kind === "start"
+                                    ? "+" + config.salary + "K"
+                                    : plotDetails(t, g).info}
+                            </small>
+                          </strong>
                           {spin.scale >= 1.45 && t.price && (
                             <strong className="plot-extra">
                               {plotDetails(t, g).info}
@@ -1006,7 +975,7 @@ export default function Board(props: Props) {
                 </div>
               </div>
               {arena}
-              <div className="bp-middle" style={tint(active)}>
+              <div className="bp-middle" inert={following} style={tint(active)}>
                 <div className="bp-badge">PHÒNG {g.code}</div>
                 <h2>
                   {avatar(active)}{" "}
@@ -1023,7 +992,7 @@ export default function Board(props: Props) {
                     <b>CƠ HỘI</b>
                   </div>
                   <div
-                    key={move?.seq}
+                    key={g.move?.seq}
                     className={"bp-dice" + (skin ? " custom" : "")}
                     style={
                       {
@@ -1115,13 +1084,8 @@ export default function Board(props: Props) {
               </button>
             </footer>
           </div>
-        ) : view === "auction" && g.auction ? (
-          <Auction
-            key={g.auction.index}
-            {...{ g, me, send, tiles, theme, secs }}
-          />
         ) : view === "trade" ? (
-          <Trade {...{ g, me, send, tiles, theme, secs }} />
+          <Trade {...{ g, me, send, tiles, secs }} />
         ) : view === "jail" ? (
           <>
             <h2>Ra tù</h2>

@@ -19,9 +19,17 @@ import {
   Mars,
   Venus,
   Map,
+  Rocket,
 } from "lucide-react";
+import { VehicleIcon } from "./VehicleIcon";
 import { avatar, names, diceStyles, colors } from "./ui";
-import { defaultLook, type Appearance, type Player } from "./shared";
+import {
+  defaultLook,
+  shipNames,
+  type Reply,
+  type Appearance,
+  type Player,
+} from "./shared";
 import "./closet.css";
 
 const Fitting = lazy(() => import("./Fitting"));
@@ -42,6 +50,7 @@ const categories = [
       "Cánh bướm",
     ],
   ],
+  ["ship", "Phi thuyền", Rocket, shipNames],
   [
     "dice",
     "Xúc xắc",
@@ -65,7 +74,7 @@ const categories = [
   ],
 ] as const;
 type Tab = (typeof categories)[number][0];
-class PreviewGuard extends Component<{
+export class PreviewGuard extends Component<{
   children: ReactNode;
   fallback: () => void;
 }> {
@@ -82,11 +91,13 @@ class PreviewGuard extends Component<{
 }
 
 export function Wardrobe({
+  outfits,
   p,
   world,
   disabled,
   save,
 }: {
+  outfits?: Reply["outfits"];
   p: Pick<Player, "piece" | "look" | "face" | "color">;
   world: string;
   disabled: boolean;
@@ -97,14 +108,16 @@ export function Wardrobe({
   const lastX = useRef(0);
   const [open, show] = useState(false);
   const [tab, select] = useState<Tab>("piece");
+  const drafts = useRef({ ...outfits });
   const [piece, skin] = useState(p.piece);
   const [look, set] = useState(defaultLook);
   const [ready, loaded] = useState(false);
   const [flat, fallback] = useState(false);
   const [error, report] = useState("");
   const labels = categories.find((c) => c[0] === tab)![3];
-  const value = tab === "piece" ? piece : look[tab];
+  const value = tab === "piece" ? piece : (look[tab] ?? 0);
   const sample = (i: number) => {
+    if (tab === "ship") return <VehicleIcon ship={i} />;
     if (tab === "dice")
       return (
         <i
@@ -126,8 +139,11 @@ export function Wardrobe({
     });
   };
   const pick = (i: number) => {
-    if (tab === "piece") skin(i);
-    else set({ ...look, [tab]: i });
+    if (tab === "piece") {
+      drafts.current[piece] = look;
+      skin(i);
+      set(drafts.current[i] ?? look);
+    } else set({ ...look, [tab]: i });
   };
   return (
     <>
@@ -136,6 +152,7 @@ export function Wardrobe({
         type="button"
         disabled={disabled}
         onClick={() => {
+          drafts.current = { ...outfits };
           skin(p.piece);
           set(
             !p.look || p.look.gender === "default"
@@ -230,10 +247,17 @@ export function Wardrobe({
                       </PreviewGuard>
                     )}
                     {(flat || !ready) && (
-                      <div className="flat-preview">
+                      <div
+                        className={
+                          tab === "ship"
+                            ? "flat-preview flying"
+                            : "flat-preview"
+                        }
+                      >
                         {tab === "house" || tab === "dice"
                           ? sample(value)
                           : avatar({ piece, look, face: p.face })}
+                        {tab === "ship" && sample(value)}
                       </div>
                     )}
                   </div>

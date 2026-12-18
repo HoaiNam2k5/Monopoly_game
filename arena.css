@@ -94,16 +94,17 @@
   top: auto;
   bottom: 86%;
 }
-.corner-cast .bp-player i:before {
-  content: "";
+.hero-ride {
   position: absolute;
-  inset: 78% 13% 1%;
-  background: radial-gradient(ellipse, #fff, var(--player) 72%);
-  border: 0.2cqw solid ivory;
-  box-shadow:
-    0 0.4cqw var(--player),
-    0 0.55cqw #432550;
-  border-radius: 50%;
+  width: 116%;
+  left: -8%;
+  bottom: -5%;
+  line-height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.bp-game[data-compact] .hero-ride {
+  display: none;
 }
 .playing .corner-cast .bp-player .figurine {
   scale: 1;
@@ -236,7 +237,10 @@
   --in: 0.45cqw;
 }
 .playing
-  :is(.bp-game:not([data-compact])[data-shape="square"], .bp-game:not([data-compact]) [data-yaw]:not([data-yaw="0"]))
+  :is(
+    .bp-game:not([data-compact])[data-shape="square"],
+    .bp-game:not([data-compact]) [data-yaw]:not([data-yaw="0"])
+  )
   .corner-cast
   article.bp-player
   i {
@@ -356,17 +360,6 @@
   border: 2px solid #ffdf9b;
   border-radius: 50%;
   cursor: pointer;
-}
-.bp-game:has(.arena-menu .club-button i) .menu-toggle:after {
-  content: "";
-  position: absolute;
-  top: -2px;
-  right: 0;
-  width: 11px;
-  height: 11px;
-  border: 2px solid #fff3cb;
-  border-radius: 50%;
-  background: #fa3964;
 }
 .arena-menu {
   width: min(355px, 94vw);

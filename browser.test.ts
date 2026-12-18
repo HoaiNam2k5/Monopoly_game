@@ -51,7 +51,10 @@ try {
       };
       await p.getByRole("button", { name: "Vào game", exact: true }).waitFor();
       if (!i || i === 3)
-        await p.screenshot({ path: "test-results/auth" + i + ".png" });
+        await p.screenshot({
+          path: "test-results/auth" + i + ".png",
+          animations: "disabled",
+        });
       if (!i) {
         const music = p.getByRole("button", { name: "Chọn nhạc nền" });
         const audio = p.locator("audio[data-local-music]");
@@ -121,7 +124,7 @@ try {
         await p.locator(".local-library select").waitFor({ state: "detached" });
         await p
           .locator(".music-player")
-          .getByRole("button", { name: "Nhạc cổ điển", exact: true })
+          .getByRole("button", { name: "Nhạc dễ thương", exact: true })
           .click();
         assert.equal(await audio.getAttribute("src"), null);
         const password = p.locator('input[name="password"]');
@@ -170,7 +173,32 @@ try {
         await fill();
         await p.getByRole("button", { name: "Vào game" }).click();
       }
+      await p.locator(".hero-choice").waitFor();
+      assert.equal(await p.locator(".selection").count(), 0);
+      if (!i || i === 3) {
+        if (!i) await p.locator(".journey-flat").waitFor({ state: "detached" });
+        if (i === 3) {
+          await p.getByRole("button", { name: "Nữ", exact: true }).click();
+          await p
+            .locator(".journey-flat .figurine[style*='female-0-']")
+            .waitFor();
+        }
+        await p.getByLabel("Skin tiếp theo").click();
+        await p.locator(".journey-sky").getByText("Phi công").waitFor();
+        await p.getByLabel("Skin trước").click();
+        await p.screenshot({
+          path: "test-results/character" + i + ".png",
+          animations: "disabled",
+          fullPage: true,
+        });
+      }
+      await p.locator(".journey-continue").click();
       await p.locator(".selection").waitFor();
+      if (i === 1 || i === 2)
+        assert.equal(
+          await p.getByPlaceholder("Nhập mã phòng").inputValue(),
+          new URL(pages[0].url()).searchParams.get("phong"),
+        );
       assert.equal(await p.locator(".sky-cover video").count(), 1);
       await p.waitForFunction(() => {
         const v = document.querySelector("video.land-rush");
@@ -234,6 +262,8 @@ try {
         assert.equal(await p.locator(".map-choice,.shape-choice").count(), 0);
       await p.getByText(i ? "Vào phòng" : "Tạo phòng", { exact: true }).click();
       await p.locator(".lobby").waitFor();
+      if (i === 3)
+        await p.locator(".seats .figurine[style*='female-0-']").waitFor();
       assert(
         await p
           .getByRole("button", { name: "Sẵn sàng", exact: true })
@@ -479,13 +509,32 @@ try {
       if (i === 2) await p.keyboard.press("Escape");
       if (i === 3) await p.getByRole("button", { name: "Đóng menu" }).click();
       if (i < 2) {
-        await p.locator(".arena-menu .club-button").click();
+        await p.getByRole("button", { name: "Đóng menu" }).click();
+        await p.locator(".arena-play > .club-button").click();
         if (!i) {
           await p.getByLabel("Tin nhắn", { exact: true }).fill("Chào cả nhà");
           await p.getByLabel("Gửi", { exact: true }).click();
         }
         await p.locator(".club-lines").getByText("Chào cả nhà").waitFor();
-        await p.getByLabel("Đóng trò chuyện").click();
+        if (i === 1) {
+          await p
+            .locator(".chat-game")
+            .screenshot({ path: "test-results/chat-game.png" });
+          await p.locator(".chat-toss button").first().click();
+          await host.locator(".table-throw").waitFor({ timeout: 3000 });
+          await host.locator(".arena-play > .club-button").click();
+          await host
+            .locator(".club-lines")
+            .getByText(/Ném 🍅 tới/)
+            .waitFor();
+          now += 850; // Advance the server clock beyond the chat cooldown.
+          await host.getByRole("button", { name: "😂", exact: true }).click();
+          await host
+            .locator(".club-lines")
+            .getByText("😂", { exact: true })
+            .waitFor();
+          await host.getByLabel("Đóng trò chuyện").click();
+        } else await p.getByLabel("Đóng trò chuyện").click();
       }
       assert.equal(await p.locator(".arena-menu[open]").count(), 0);
       assert.equal(await p.locator(".land-rush").count(), 0);
@@ -545,15 +594,19 @@ try {
         assert.ok(
           await chips.evaluateAll((elements) =>
             elements.every((el) => {
-              const b = el.getBoundingClientRect(),
-                track = el.closest(".hex-flat")!.getBoundingClientRect();
+              const b = el.getBoundingClientRect();
+              const foot = el.parentElement!.getBoundingClientRect();
+              const square = document
+                .querySelector('[data-cell="0"]')!
+                .getBoundingClientRect();
+              const x = foot.left + foot.width / 2,
+                y = foot.top + foot.height / 2;
               return (
                 b.width > 6 &&
-                Math.hypot(
-                  b.x + b.width / 2 - track.x - track.width / 2,
-                  b.y + b.height / 2 - track.y - track.height / 2,
-                ) <
-                  track.width * 0.41
+                x >= square.left - 1 &&
+                x <= square.right + 1 &&
+                y >= square.top - 1 &&
+                y <= square.bottom + 1
               );
             }),
           ),
@@ -664,27 +717,50 @@ try {
       }
     }
     const firstTurn = await current();
-    await roll(firstTurn, [1, 2]);
+    // Follow local and remote rolls, but let each player regain camera control independently.
+    const followers = [host, pages[1]].map((page) =>
+      page.waitForFunction(
+        () =>
+          document
+            .querySelector<HTMLElement>("[data-following] .board-camera")
+            ?.style.getPropertyValue("--tracking") &&
+          !!document.querySelector("[data-crossing]") &&
+          getComputedStyle(
+            document.querySelector("[data-crossing] .tile-caption")!,
+          ).visibility === "visible",
+        undefined,
+        { timeout: 6500 },
+      ),
+    );
+    await roll(firstTurn, [3, 3]);
+    await Promise.all(followers);
+    await pages[1].getByLabel("Đặt lại bàn cờ").click();
+    await pages[1].locator("[data-following]").waitFor({ state: "detached" });
+    await host.locator("[data-following]").waitFor({ state: "detached" });
+    assert.equal(
+      await host
+        .locator(".board-camera")
+        .evaluate((el) => getComputedStyle(el).transform),
+      "matrix(1, 0, 0, 1, 0, 0)",
+    );
     await firstTurn.reload();
     await firstTurn.locator(".bp-board, [data-loaded=hoian]").waitFor();
     assert.equal(await firstTurn.locator(opening).count(), 0);
     await firstTurn
       .getByRole("button", { name: "Bỏ qua", exact: true })
       .click();
-    await Promise.all(pages.map((p) => p.locator(".market .lot").waitFor()));
-    await pages[1]
-      .locator(".bp-sheet")
-      .screenshot({ path: "test-results/auction.png" });
-    await firstTurn.getByLabel("Giá trả (VNĐ)").fill("53.000");
-    await firstTurn.getByRole("button", { name: "Trả 53.000 ₫" }).click();
-    for (const p of pages.filter((p) => p !== firstTurn)) {
-      await p.getByText("đang dẫn với", { exact: false }).waitFor();
-      await p.getByRole("button", { name: "Bỏ đấu giá" }).click();
-      await p
-        .getByRole("button", { name: "Bỏ đấu giá" })
-        .waitFor({ state: "hidden" });
-    }
-    await firstTurn.locator(".market").waitFor({ state: "hidden" });
+    // Skipping tile 6 after doubles must make the bonus roll available immediately.
+    await firstTurn
+      .getByRole("button", { name: "Đổ xúc xắc", exact: true })
+      .waitFor({ timeout: 5000 });
+    for (const p of pages) assert.equal(await p.locator(".market").count(), 0);
+    await roll(firstTurn, [1, 2]);
+    await firstTurn
+      .getByRole("button", { name: "Mua đất", exact: true })
+      .click();
+    await firstTurn
+      .getByRole("button", { name: "Kết thúc lượt", exact: true })
+      .click();
     const buyer = await current();
     assert.notEqual(firstTurn, buyer);
     await buyer.getByRole("button", { name: "Trao đổi", exact: true }).click();
@@ -701,7 +777,7 @@ try {
     await buyer
       .getByLabel("Đối tác")
       .selectOption((await option.getAttribute("value")) as string);
-    await buyer.getByLabel("Đất bạn nhận").selectOption("3");
+    await buyer.getByLabel("Đất bạn nhận").selectOption("9");
     await buyer.getByLabel("Số tiền (VNĐ)").fill("90000");
     await buyer
       .locator(".bp-sheet")
@@ -709,7 +785,7 @@ try {
     await buyer.getByRole("button", { name: "Gửi đề nghị" }).click();
     await firstTurn.getByRole("button", { name: "Đồng ý đổi" }).click();
     await buyer.locator(".market").waitFor({ state: "hidden" });
-    await buyer.locator(".bp-tile,.square3").nth(3).click();
+    await buyer.locator(".bp-tile,.square3").nth(9).click();
     await buyer.locator(".deed").waitFor();
     assert.ok(
       !(await buyer.locator(".deed-holder").innerText()).includes(seller),

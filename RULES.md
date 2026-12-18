@@ -1,15 +1,14 @@
 # Luật phố
 ## Mục tiêu và lượt chơi
-Giá trên ô đất viết tắt theo nghìn đồng, ví dụ 220K là 220.000 ₫. Khi đấu giá hoặc trao đổi, nhập số tiền theo đồng, theo bước 1.000 ₫. Đây là tiền mô phỏng trong game.
+Giá trên ô đất viết tắt theo nghìn đồng, ví dụ 220K là 220.000 ₫. Khi trao đổi, nhập số tiền theo đồng, theo bước 1.000 ₫. Đây là tiền mô phỏng trong game.
 Chủ phòng chọn bản đồ chung khi tạo phòng và có thể thêm hoặc gỡ bot ở phòng chờ. Cần 2–4 ghế, tính cả bot, để bắt đầu. Mọi người phải trực tuyến và sẵn sàng. Bot tự chơi và luôn sẵn sàng. Nếu chỉ còn bot chưa bị loại, các bot đó xếp hạng theo tổng tài sản. Khi tạo phòng, chủ phòng chọn vốn chung từ 1.000.000 đến 5.000.000 ₫. Mặc định mỗi người có 1.500.000 ₫ và ván không giới hạn thời gian. Máy chủ xáo thứ tự. Người cuối cùng chưa phá sản thắng. Mỗi lượt dài 45 giây, gồm cả thời gian quản lý tài sản và thương lượng.
-Với ván 20, 30 hoặc 60 phút, đồng hồ chạy từ lúc bắt đầu. Nếu hết giờ, máy chủ giải quyết nợ, hủy giao dịch và đấu giá chưa xong, rồi xếp những người còn chơi theo tổng tài sản. Nếu bằng nhau, ưu tiên người nhiều tiền mặt hơn, sau đó theo thứ tự đi ban đầu. Người đã bị loại giữ nguyên hạng.
+Với ván 20, 30 hoặc 60 phút, đồng hồ chạy từ lúc bắt đầu. Nếu hết giờ, máy chủ giải quyết nợ, hủy giao dịch chưa xong, rồi xếp những người còn chơi theo tổng tài sản. Nếu bằng nhau, ưu tiên người nhiều tiền mặt hơn, sau đó theo thứ tự đi ban đầu. Người đã bị loại giữ nguyên hạng.
 Bảng xếp hạng chỉ ghi ván giữa người thật. Top 20 tính theo số trận thắng, nếu bằng nhau ưu tiên người chơi ít trận hơn. Tin nhắn chỉ hiển thị trong phòng, giữ tối đa 40 tin gần nhất đến khi đóng phòng hoặc khởi động lại máy chủ.
 Đổ hai viên xúc xắc. Qua hoặc dừng ở Xuất phát nhận 200.000 ₫ mỗi lần qua mốc. Bãi xe và Thăm tù được nghỉ. Thuế ví dày là 200.000 ₫, Thuế sang chảnh là 100.000 ₫.
 Đổ đôi được thêm lượt. Đôi lần thứ ba liên tiếp đưa bạn vào tù ngay. Bấm Kết thúc lượt để chuyển lượt hoặc nhận lượt thưởng.
-## Mua đất và đấu giá
-Khi dừng ở ô chưa có chủ, bấm Mua đất hoặc Mua tài sản. Bấm Bỏ qua hoặc hết giờ mua sẽ mở phiên đấu giá riêng 20 giây. Cả người vừa bỏ mua cũng được tham gia.
-Giá mở từ 1.000 ₫. Nhập số tiền hoặc chọn mức tăng, rồi bấm Trả giá. Giá mới phải cao hơn giá hiện tại và trong số dư của bạn. Đã bỏ đấu giá thì không được quay lại phiên đó.
-Phiên chốt khi hết giờ hoặc không ai còn có thể trả cao hơn. Người dẫn đầu trả tiền, nhận tài sản và sổ. Nếu không ai trả giá, ô vẫn trống. Game tự chuyển lượt sau phiên, kể cả lượt thưởng.
+## Mua đất và tài sản
+Khi dừng ở ô chưa có chủ, bấm Mua đất hoặc Mua tài sản để mua theo giá ghi trên ô.
+Nếu bấm Bỏ qua hoặc hết giờ mua, ô vẫn chưa có chủ. Người tiếp theo dừng ở đó có thể mua. Lượt mới bắt đầu ngay, kể cả lượt thưởng khi đổ đôi.
 ## Sổ đỏ và tiền thuê
 Chạm vào ô hoặc vào Tài sản rồi chọn tên đất để xem sổ đỏ, bảng thuê và các nút quản lý. Màu nhóm cho biết bộ đất cần gom. Cờ avatar, viền và màu nhà cho biết ai là chủ. Đổi bản đồ chỉ đổi hình và tên địa điểm.
 Ô trống chưa xây thu gấp đôi tiền thuê cơ bản khi chủ có trọn nhóm. Ô có công trình thu theo cấp ghi trên sổ. Ô thế chấp không thu tiền thuê.

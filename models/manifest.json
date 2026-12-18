@@ -64,8 +64,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 438460,
-      "triangles": 17896,
+      "bytes": 539068,
+      "triangles": 22068,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -77,8 +77,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 445976,
-      "triangles": 18224,
+      "bytes": 550016,
+      "triangles": 22524,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -90,8 +90,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 451868,
-      "triangles": 18480,
+      "bytes": 561968,
+      "triangles": 23024,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -103,8 +103,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 454884,
-      "triangles": 18568,
+      "bytes": 555492,
+      "triangles": 22740,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -116,8 +116,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 251088,
-      "triangles": 10196,
+      "bytes": 294568,
+      "triangles": 12012,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -129,8 +129,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 316624,
-      "triangles": 12888,
+      "bytes": 343692,
+      "triangles": 14032,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -142,8 +142,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 214732,
-      "triangles": 8748,
+      "bytes": 235524,
+      "triangles": 9588,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -155,8 +155,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 352260,
-      "triangles": 14352,
+      "bytes": 397652,
+      "triangles": 16232,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -168,8 +168,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 431684,
-      "triangles": 17632,
+      "bytes": 509016,
+      "triangles": 20840,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -181,8 +181,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 476892,
-      "triangles": 19488,
+      "bytes": 550016,
+      "triangles": 22524,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -194,8 +194,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 482784,
-      "triangles": 19744,
+      "bytes": 561968,
+      "triangles": 23024,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -207,8 +207,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 448112,
-      "triangles": 18304,
+      "bytes": 525436,
+      "triangles": 21512,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -220,8 +220,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 277588,
-      "triangles": 11276,
+      "bytes": 306764,
+      "triangles": 12508,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -233,8 +233,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 343128,
-      "triangles": 13968,
+      "bytes": 355888,
+      "triangles": 14528,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -246,8 +246,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 233024,
-      "triangles": 9492,
+      "bytes": 247716,
+      "triangles": 10084,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -259,8 +259,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 378760,
-      "triangles": 15432,
+      "bytes": 409844,
+      "triangles": 16728,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -272,8 +272,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 458860,
-      "triangles": 18728,
+      "bytes": 539068,
+      "triangles": 22068,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -285,8 +285,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 504060,
-      "triangles": 20584,
+      "bytes": 580068,
+      "triangles": 23752,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -298,8 +298,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 509952,
-      "triangles": 20840,
+      "bytes": 592020,
+      "triangles": 24252,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -311,8 +311,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 475284,
-      "triangles": 19400,
+      "bytes": 555492,
+      "triangles": 22740,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -324,8 +324,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 299596,
-      "triangles": 12172,
+      "bytes": 316104,
+      "triangles": 12900,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -337,8 +337,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 365132,
-      "triangles": 14864,
+      "bytes": 365228,
+      "triangles": 14920,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -350,8 +350,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 255044,
-      "triangles": 10388,
+      "bytes": 257064,
+      "triangles": 10476,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",
@@ -363,8 +363,8 @@
       "clips": [
         "Idle"
       ],
-      "bytes": 400772,
-      "triangles": 16328,
+      "bytes": 419188,
+      "triangles": 17120,
       "primitives": 8,
       "source": "blender/figures.py",
       "blend": "blender/figures.blend",

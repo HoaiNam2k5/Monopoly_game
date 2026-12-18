@@ -1,0 +1,938 @@
+.welcome .theatre {
+  --ink: #281c40;
+  --silk: repeating-linear-gradient(
+    92deg,
+    #580422,
+    #ad1339 4%,
+    #ec374b 8%,
+    #970d34 12%,
+    #410522 17%,
+    #b71534 24%,
+    #df2746 27%,
+    #580422 34%
+  );
+  color: #fff8eb;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    #cb7399,
+    #583a8d 46%,
+    #150f31 90%
+  );
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 590px;
+  margin: 0;
+}
+.playhouse,
+.theatre-stars,
+.stage-wings,
+.swag,
+.curtain-call,
+.velvet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.playhouse {
+  z-index: -1;
+}
+.theatre-stars {
+  background:
+    radial-gradient(#fffadc 1px, transparent 1.8px) 21px 5px/113px 91px,
+    radial-gradient(#ffcb74 1.5px, transparent 2px) 0 0/137px 127px,
+    radial-gradient(#ffdfb38c 0.7px, transparent 1.5px) 0 0/43px 47px;
+  mask-image: linear-gradient(transparent, #000 27%, #000 56%, transparent 74%);
+}
+.city-lights {
+  position: absolute;
+  inset: 37% 0 26%;
+  display: flex;
+  align-items: end;
+  opacity: 0.45;
+  mask-image: linear-gradient(#000 66%, transparent);
+}
+.city-lights i {
+  flex: 1;
+  background: #331949;
+  border-radius: 5px;
+  position: relative;
+}
+.city-lights i:after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  background: radial-gradient(#ffd391 21%, transparent 30%) 0 0/10px 16px;
+  mask-image: linear-gradient(
+    112deg,
+    #000,
+    transparent 40%,
+    #0009 60%,
+    transparent 79%
+  );
+}
+.city-lights i:nth-child(3n):before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 2.4vw;
+  top: -2.3vw;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: #331949;
+}
+.stage-floor {
+  position: absolute;
+  inset: 66% -40% -22%;
+  border-radius: 50% 50% 0 0/20% 20% 0 0;
+  border-top: 3px solid #ffcd86;
+  overflow: hidden;
+  background:
+    linear-gradient(#cd647b99, transparent 35%, #120d23 70%),
+    repeating-linear-gradient(#ffc69c33 0 1px, transparent 2px 28px),
+    radial-gradient(ellipse at 50% 0%, #9d4972, #3a1942 56%);
+  box-shadow:
+    0 -5px 32px #ffad63aa,
+    inset 0 6px 20px #ff9a68;
+}
+.stage-floor:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: top;
+  transform: perspective(250px) rotateX(53deg);
+  background: repeating-linear-gradient(
+    90deg,
+    #11062440 0 2px,
+    #ffa75c44 3px,
+    transparent 4px 4%
+  );
+}
+.stage-wings i,
+.velvet i {
+  position: absolute;
+  height: 100%;
+  width: 50.4%;
+  transform-origin: left;
+  background:
+    linear-gradient(#36002099, #fb3d291c 34%, #47001875 95%), var(--silk);
+  border-right: 4px double #ffd386;
+  box-shadow:
+    inset -12px 0 14px #3e031e80,
+    18px 0 30px #24032280;
+}
+.stage-wings i:last-child,
+.velvet i:last-child {
+  left: 100%;
+  scale: -1 1;
+}
+.stage-wings i {
+  width: 10%;
+  clip-path: polygon(
+    0 0,
+    99% 0,
+    88% 16%,
+    63% 29%,
+    35% 40%,
+    20% 45%,
+    43% 62%,
+    70% 76%,
+    84% 100%,
+    0 100%
+  );
+}
+.stage-wings i:after {
+  content: "";
+  position: absolute;
+  inset: 43% 0 auto;
+  border-top: 10px ridge #ffbf49;
+  transform: rotate(-16deg);
+  transform-origin: left;
+}
+.swag {
+  inset: -4% -9% auto;
+  height: 18%;
+  display: flex;
+  filter: drop-shadow(0 9px 6px #23062399);
+}
+.swag i {
+  flex: 1;
+  border-radius: 0 0 50% 50%/0 0 94% 94%;
+  margin: 0 -2%;
+  background: repeating-radial-gradient(
+    ellipse 78% 125% at 50% -40%,
+    #770e2c 51%,
+    #c41c3b 58%,
+    #dd2e42 60%,
+    #670b26 67%,
+    #710523 68%
+  );
+  border-bottom: 5px ridge #ffcb70;
+  box-shadow:
+    inset 0 -9px #860e2a,
+    inset 0 -11px #ffd488;
+}
+.swag i:nth-child(even) {
+  height: 77%;
+}
+.swag i:nth-child(3) {
+  height: 64%;
+}
+.theatre
+  :is(
+    .house-tools,
+    .ticket,
+    .show-info,
+    .stage-controls,
+    .dress-rail,
+    .go-rail,
+    .stage-colors,
+    .show-info span
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.theatre .house-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding: clamp(10px, 2vh, 24px) 2.3vw 0;
+}
+.house-tools {
+  justify-content: end;
+}
+.welcome
+  .theatre
+  :is(
+    .exit-stage,
+    .house-tools > button,
+    .dress-rail button,
+    .ready-stage,
+    .start-show,
+    .ticket button,
+    .dismiss-bot
+  ) {
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 950;
+  border: 1.5px solid #f4c98e99;
+  color: #fff5db;
+  background: linear-gradient(#482d58ec, #29173dee);
+  border-radius: 16px;
+  padding: 0 15px;
+  margin: 0;
+  min-height: 40px;
+  box-shadow:
+    inset 0 2px #ffe9ef26,
+    0 3px #150a25b3;
+  white-space: nowrap;
+  gap: 7px;
+}
+.exit-stage {
+  justify-self: start;
+}
+.welcome .theatre .house-tools > button:not(.club-button) {
+  width: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.theatre .ticket {
+  background: #24122fe6;
+  border: 1px solid #ffc97d90;
+  padding: 4px 4px 4px 15px;
+  border-radius: 24px;
+  font-size: 13px;
+}
+.ticket strong {
+  color: #fff19b;
+  letter-spacing: 0.12em;
+  font-size: 19px;
+}
+.welcome .theatre .ticket button {
+  background: #ffe9ad;
+  color: #581e32;
+  min-height: 31px;
+  font-size: 12px;
+}
+.stage-heading {
+  text-align: center;
+  margin-top: clamp(14px, 3vh, 40px);
+}
+.welcome .theatre .stage-heading h2 {
+  font-size: clamp(27px, min(4vw, 5.2vh), 55px);
+  line-height: 1.15;
+  font-weight: 1000;
+  margin: 0;
+  text-transform: uppercase;
+  color: #fff4c9;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.13em #451830;
+  text-shadow:
+    0 0.04em #ffae4a,
+    0 0.095em #d75c36,
+    0 0.15em #481337,
+    0 0.18em 0.3em #151128;
+}
+.stage-heading h2 b {
+  color: #ffcf57;
+  font-weight: 1000;
+}
+.stage-heading h2:before,
+.stage-heading h2:after {
+  content: "✦";
+  color: #ffd060;
+  font-size: 0.65em;
+  margin: 0 0.6em;
+  filter: drop-shadow(0 0 7px #f59d20);
+}
+.theatre .show-info {
+  justify-content: center;
+  gap: 18px;
+  margin: 16px auto 0;
+  flex-wrap: wrap;
+  font-size: 14px;
+  text-shadow: 0 2px #261234;
+}
+.theatre .show-info span {
+  margin: 0;
+  font-size: inherit;
+  gap: 5px;
+}
+.theatre .show-info svg {
+  width: 16px;
+  height: 16px;
+  color: #ffd26e;
+}
+.stage-window {
+  width: min(90%, 1560px);
+  height: 100%;
+  min-height: 0;
+  margin: auto;
+  position: relative;
+  container: proscenium / size;
+}
+.theatre .stage-seats {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  grid-template: 1fr / repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  --cell: 100cqh;
+}
+@container proscenium (aspect-ratio < 1.42/1) {
+  .theatre .stage-seats {
+    display: grid;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+    --cell: 50cqh;
+  }
+}
+.stage-place {
+  position: relative;
+  min-width: 0;
+}
+.stage-window > .room-cast {
+  position: absolute !important;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.stage-place .spot {
+  position: absolute;
+  inset: 1% -7% 29%;
+  background: linear-gradient(#fff7b6, transparent 18%, var(--hue) 90%);
+  mask-image: linear-gradient(transparent, #000 13%, #000 92%, transparent);
+  opacity: 0.32;
+  clip-path: polygon(42% 0, 58% 0, 96% 100%, 4% 100%);
+}
+.stage-place:not([data-piece]) .spot {
+  opacity: 0.08;
+}
+.stage-place .plinth {
+  position: absolute;
+  left: 50%;
+  top: 69%;
+  translate: -50% -50%;
+  width: min(87%, calc(0.73 * var(--cell)));
+  height: clamp(17px, 10%, 5.2vw);
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    #3b193b,
+    #ffad55 4%,
+    #5c233d 13%,
+    #7a3045 82%,
+    #ffc966 96%,
+    #402345
+  );
+  box-shadow:
+    0 4px #ffd579,
+    0 6px #692b32,
+    0 10px 0 2px #321a39,
+    0 22px 25px #1d0b3699;
+}
+.plinth i {
+  position: absolute;
+  inset: -15% 0 15%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--hue), #361333 68%);
+  border: 3px solid #ffd87a;
+  box-shadow:
+    0 0 4px #fff9c6,
+    inset 0 0 12px var(--hue),
+    0 -12px 32px var(--hue);
+}
+.stage-place:not([data-piece]) .plinth {
+  opacity: 0.6;
+  width: min(70%, calc(0.58 * var(--cell)));
+  background: #382248;
+  box-shadow:
+    0 6px #271a45,
+    0 8px #a276ad;
+}
+.stage-place:not([data-piece]) .plinth i {
+  border: 2px dashed #d5bfff;
+  box-shadow: 0 0 24px #ddb4ff88;
+  background: #452666;
+}
+.theatre button.empty-podium {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  translate: -50% -50%;
+  flex-direction: column;
+  color: #fff4da;
+  padding: 4px 8px;
+  font-size: clamp(14px, 1.25vw, 21px);
+  text-shadow: 0 2px 2px #1d113c;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.empty-podium svg {
+  width: clamp(44px, min(7vw, calc(0.18 * var(--cell))), 92px);
+  height: auto;
+  padding: 12px;
+  color: #ffe8fb;
+  background: #2c1d50a1;
+  border: 2px dashed #dfc8ff9c;
+  border-radius: 50%;
+  transition: scale 0.25s;
+}
+.empty-podium .lucide-bot {
+  border-style: solid;
+  color: #ffea91;
+  border-color: #ffdb73;
+  background: #5a294b;
+}
+.empty-podium:enabled:hover svg {
+  scale: 1.1;
+  background: #803968;
+}
+.theatre .billing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  position: absolute;
+  top: 77%;
+  width: 100%;
+  z-index: 3;
+  white-space: nowrap;
+}
+.billing strong {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  max-width: 96%;
+  line-height: 1.1;
+  font-size: clamp(15px, 1.34vw, 22px);
+  font-weight: 1000;
+  padding: 0.37em 0.95em;
+  border-radius: 2em;
+  border: 2px solid var(--hue);
+  background: #281531;
+  box-shadow: 0 3px #110c25;
+}
+.billing strong span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.billing .room-crown {
+  color: #ffedab;
+  fill: #ffae29;
+  flex-shrink: 0;
+}
+.billing em {
+  font-style: normal;
+  font-size: 0.62em;
+  color: #231335;
+  background: var(--hue);
+  border-radius: 1em;
+  padding: 0.25em 0.55em;
+}
+.theatre .billing small,
+.welcome .theatre .billing button.dismiss-bot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1;
+  color: #ffeed8;
+  padding: 5px 11px;
+  min-height: 25px;
+  border: 0;
+  border-radius: 16px;
+  background: #26152bbf;
+  box-shadow: none;
+  font-weight: 900;
+}
+.theatre .billing small[data-ready="true"] {
+  color: #87ffcd;
+  background: #122e3c;
+}
+.actor-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.flat-performer {
+  position: absolute;
+  bottom: 32%;
+  width: min(84%, calc(0.48 * var(--cell)));
+  left: 50%;
+  translate: -50%;
+}
+.welcome .theatre .flat-performer .figurine {
+  display: block;
+  width: 80%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: auto;
+}
+.flat-performer > svg {
+  display: block;
+  position: relative;
+  margin: -33% auto -3%;
+}
+.curtain-call {
+  z-index: 6;
+}
+.velvet {
+  overflow: hidden;
+}
+.velvet i {
+  pointer-events: auto;
+}
+@media (max-width: 760px) {
+  .exit-stage span {
+    display: none;
+  }
+}
+.velvet i:after {
+  content: "";
+  position: absolute;
+  inset: auto -8% 14%;
+  height: 28%;
+  border-radius: 0 0 50% 50%;
+  border-bottom: 7px double #f3bd59;
+  box-shadow:
+    0 3px #602025,
+    0 5px #fbb854,
+    0 14px 9px -7px #410620;
+}
+.curtain-call .velvet:after {
+  content: "✦";
+  color: #fff3c0;
+  background: radial-gradient(#f8b348, #98213b 64%);
+  border-radius: 50%;
+  border: 5px double #ffd26e;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-size: 52px;
+  line-height: 82px;
+  text-align: center;
+  width: 82px;
+  box-shadow:
+    0 4px 20px #2d001edd,
+    0 0 24px #ffd464a1;
+}
+.stage-place > .velvet {
+  z-index: 4;
+  border-radius: 18px 18px 45% 45%/18px 18px 9% 9%;
+}
+.theatre[data-lit="true"] .curtain-call .velvet:after {
+  animation: seal-lifts 0.5s 0.63s both;
+}
+.theatre[data-lit="true"] .curtain-call .velvet i {
+  animation: theatre-reveal 1.65s 0.92s cubic-bezier(0.56, 0.01, 0.14, 1) both;
+}
+.stage-place[data-arrived="true"] > .velvet i {
+  animation: theatre-reveal 1.26s 0.16s cubic-bezier(0.42, 0, 0.09, 1) both;
+}
+@keyframes seal-lifts {
+  to {
+    transform: scale(0.45) rotate(100deg);
+    opacity: 0;
+  }
+}
+@keyframes theatre-reveal {
+  0% {
+    transform: scaleX(1);
+  }
+  64% {
+    transform: scaleX(0.16) skewY(10deg);
+  }
+  100% {
+    transform: scaleX(0);
+    visibility: hidden;
+  }
+}
+.arrival-fx {
+  position: absolute;
+  inset: 25% 8% 35%;
+  z-index: 3;
+  pointer-events: none;
+}
+.arrival-fx span {
+  position: absolute;
+  color: #fff9bc;
+  font-size: clamp(16px, 2.2vw, 36px);
+  text-shadow: 0 0 14px #ffc85c;
+  opacity: 0;
+}
+.arrival-fx span:nth-child(2) {
+  right: 7%;
+  top: 60%;
+}
+.arrival-fx span:nth-child(3) {
+  right: 1%;
+  top: 12%;
+}
+.arrival-fx span:nth-child(4) {
+  left: 5%;
+  top: 80%;
+}
+.theatre[data-lit="true"] [data-arrived="true"] .arrival-fx span {
+  animation: cast-stars 1.64s calc(1.68s + var(--stagger)) both;
+}
+.theatre [data-arrived="true"]:has(> .velvet) .arrival-fx span {
+  animation-delay: 0.69s;
+}
+@keyframes cast-stars {
+  from {
+    transform: translateY(110%) scale(0) rotate(-65deg);
+  }
+  34% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  to {
+    transform: translateY(-90%) scale(0.4) rotate(60deg);
+    opacity: 0;
+  }
+}
+.theatre .stage-controls {
+  position: relative;
+  justify-content: center;
+  gap: 3vw;
+  background: #1d132ffa;
+  border-top: 3px double #ebae5b;
+  padding: 22px 8px max(18px, env(safe-area-inset-bottom));
+}
+.theatre .stage-controls:before {
+  content: "";
+  position: absolute;
+  inset: 1px 0 auto;
+  height: 12px;
+  background: radial-gradient(circle, #fffde5 2px, #ffc134 3px, transparent 4px)
+    center/32px 100%;
+  filter: drop-shadow(0 0 4px #ff9814);
+}
+.theatre .stage-colors button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #fffc;
+  border-radius: 50%;
+  box-shadow: inset 0 -4px #2100323b;
+  color: #230e36;
+}
+.stage-colors button[aria-pressed="true"] {
+  outline: 2px solid #ffda82;
+  outline-offset: 2px;
+}
+.theatre .dress-rail .face-tools {
+  display: flex;
+  margin: 0;
+  gap: 6px;
+}
+.welcome .theatre .dress-rail button.open-closet {
+  background: linear-gradient(#a67eff, #6744bb);
+  color: white;
+  height: auto;
+}
+.welcome .theatre .go-rail button {
+  background: linear-gradient(#a7ffec, #46e1bd);
+  color: #251637;
+  border: 2px solid #c4fff1;
+  box-shadow: 0 4px #228e8f;
+  min-height: 46px;
+  font-size: 17px;
+  padding: 0 21px;
+}
+.welcome .theatre .go-rail .start-show {
+  background: linear-gradient(#fff7ae, #ffbb2d);
+  border-color: #ffed90;
+  box-shadow: 0 4px #bc6729;
+}
+@media (max-width: 970px) {
+  .theatre .stage-controls {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .welcome .theatre :is(.go-rail, .dress-rail) button {
+    font-size: 13px;
+    padding: 0 8px;
+    min-height: 37px;
+  }
+  .theatre .stage-colors button {
+    width: 24px;
+    height: 24px;
+  }
+  .theatre .house-tools .club-button span {
+    display: none;
+  }
+  .welcome .theatre .house-tools > button {
+    padding: 0;
+    width: 38px;
+  }
+  .theatre .billing {
+    gap: 3px;
+  }
+}
+@media (max-width: 760px) {
+  .theatre .stage-window {
+    width: 96%;
+  }
+  .theatre .house-bar {
+    gap: 5px;
+  }
+  .theatre .house-tools {
+    gap: 4px;
+  }
+  .theatre .ticket {
+    gap: 5px;
+    padding: 3px 3px 3px 10px;
+  }
+  .theatre .ticket span {
+    display: none;
+  }
+  .theatre .ticket strong {
+    font-size: 15px;
+  }
+  .welcome .theatre .ticket button {
+    padding: 4px;
+    min-height: 28px;
+  }
+  .welcome
+    .theatre
+    :is(
+      .exit-stage,
+      .house-tools > button,
+      .house-tools > button:not(.club-button)
+    ) {
+    font-size: 12px;
+    min-height: 34px;
+    width: 34px;
+    padding: 0;
+    gap: 0;
+  }
+  .welcome .theatre .exit-stage {
+    font-size: 0;
+  }
+  .theatre .show-info {
+    font-size: 12px;
+    gap: 4px 10px;
+    margin: 10px auto 0;
+  }
+  .theatre .show-info svg {
+    width: 13px;
+  }
+  .theatre .billing strong {
+    font-size: 13px;
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  .welcome .theatre .billing :is(small, button.dismiss-bot) {
+    font-size: 11px;
+    padding: 2px 5px;
+    min-height: 20px;
+  }
+  .theatre .stage-controls {
+    gap: 10px;
+    padding: 16px 4px max(12px, env(safe-area-inset-bottom));
+  }
+  .theatre .stage-colors {
+    gap: 7px;
+  }
+  .theatre .dress-rail {
+    gap: 6px;
+  }
+}
+@media (max-width: 580px) and (orientation: portrait) {
+  .welcome .theatre {
+    min-height: 640px;
+  }
+  .theatre .house-bar {
+    grid-template-columns: 1fr auto auto;
+  }
+  .theatre .show-info .room-map {
+    width: 100%;
+    justify-content: center;
+  }
+  .theatre .stage-heading {
+    margin-top: 12px;
+  }
+  .theatre .billing {
+    top: 74%;
+  }
+  .theatre .dress-rail {
+    width: 100%;
+    justify-content: center;
+    order: -1;
+  }
+  .welcome .theatre .stage-controls button {
+    gap: 3px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .theatre .go-rail {
+    gap: 6px;
+  }
+  .theatre .go-rail svg {
+    display: none;
+  }
+  .theatre .stage-colors button {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .welcome .theatre {
+    min-height: 350px;
+  }
+  .theatre .house-bar {
+    padding-top: 5px;
+  }
+  .theatre .stage-heading {
+    margin-top: 0;
+  }
+  .welcome .theatre .stage-heading h2 {
+    font-size: 18px;
+  }
+  .theatre .show-info {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  .theatre .stage-controls {
+    padding: 6px 3px 8px;
+    gap: 8px;
+  }
+  .theatre .stage-controls:before {
+    display: none;
+  }
+  .welcome .theatre .stage-controls button {
+    font-size: 11px;
+    padding: 0 5px;
+    gap: 3px;
+    min-height: 29px;
+  }
+  .theatre .stage-controls svg {
+    width: 14px;
+  }
+  .theatre .billing {
+    top: 74%;
+    gap: 0;
+  }
+  .theatre .billing strong {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+  .theatre button.empty-podium {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .theatre .stage-colors {
+    gap: 5px;
+  }
+  .welcome .theatre .stage-colors button {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+  }
+}
+.stage-window .room-cast,
+.room-cast * {
+  pointer-events: none !important;
+}
+.theatre .stage-colors button {
+  background-image: none;
+}
+.theatre .house-tools .album-launch {
+  font-size: 0 !important;
+  gap: 0 !important;
+}
+.theatre .stage-floor {
+  transform: translateZ(0);
+}
+.welcome:has(.theatre) {
+  padding: 0;
+  margin: 0;
+}
+@media (max-width: 580px) {
+  .theatre .house-tools {
+    gap: 2px;
+  }
+  .theatre .house-bar {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+}
+.welcome .theatre .dress-rail button.open-closet {
+  width: auto;
+}
+@media (max-width: 580px) {
+  .welcome .theatre .house-bar .exit-stage {
+    font-size: 0;
+    padding: 0;
+  }
+  .welcome .theatre .house-bar .house-tools > button {
+    width: 31px;
+    min-height: 32px;
+    padding: 0;
+  }
+  .welcome .theatre .ticket {
+    gap: 2px;
+    padding: 3px 3px 3px 7px;
+  }
+  .welcome .theatre .ticket strong {
+    letter-spacing: 0.04em;
+  }
+  .welcome .theatre .stage-controls .dress-rail button {
+    font-size: 12px;
+    gap: 3px;
+    padding: 0 6px;
+  }
+  .theatre .stage-colors {
+    gap: 5px;
+  }
+}

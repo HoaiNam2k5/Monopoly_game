@@ -54,7 +54,7 @@ try {
   await a.locator(".open-closet").click();
   await closet.locator("canvas").waitFor();
   await closet.locator(".flat-preview").waitFor({ state: "detached" });
-  await a.waitForTimeout(470);
+  await closet.locator(".skin-grid .rack-model").nth(7).waitFor();
   await a.screenshot({ path: "test-results/closet-male.png" });
   await choose("Nữ");
   await a.waitForTimeout(620);
@@ -67,7 +67,7 @@ try {
   await a.mouse.down();
   await a.mouse.move(mirror.x + 126, mirror.y + 90, { steps: 6 });
   await a.mouse.up();
-  await a.waitForTimeout(420);
+  await closet.locator(".skin-grid .rack-model").nth(7).waitFor();
   await a.screenshot({ path: "test-results/closet-wings.png" });
   for (const [tab, item, file] of [
     ["Xúc xắc", "Đào hồng", "dice"],
@@ -76,7 +76,7 @@ try {
   ]) {
     await choose(tab);
     await choose(item);
-    await a.waitForTimeout(480);
+    await closet.locator(".skin-grid .rack-model").last().waitFor();
     await a.screenshot({ path: "test-results/closet-" + file + ".png" });
   }
   await choose("Lưu tủ đồ");

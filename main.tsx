@@ -1,3 +1,4 @@
+import { RoomStage } from "./RoomStage";
 import { Wardrobe } from "./Wardrobe";
 import { HeroChoice, SceneFlight } from "./Journey";
 import { vnd } from "./currency";
@@ -5,7 +6,6 @@ import { AlbumProvider } from "./Album";
 import { SkyCover } from "./SkyCover";
 import { Chat, Standings } from "./Club";
 import {
-  canStart,
   stakes,
   limits,
   defaultLook,
@@ -17,13 +17,11 @@ import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { io } from "socket.io-client";
 import {
-  Bot,
   BookOpen,
   Plus,
   LogIn,
   LogOut,
   UsersRound,
-  Link2,
   Check,
   X,
   ArrowLeft,
@@ -41,7 +39,6 @@ import { tracks } from "./layout";
 import { boardShapes, type BoardShape, worlds } from "./shared";
 import rules from "./RULES.md?raw";
 import { FacePicker, faceUrl } from "./FacePicker";
-import { colors, avatar } from "./ui";
 import { Account, accountApi } from "./Account";
 import type { State, Reply, Action, Command } from "./shared";
 const socket = io(import.meta.env.VITE_SERVER_URL || location.origin, {
@@ -384,7 +381,7 @@ function App() {
         if ((e.target as Element).closest("button")) sound();
       }}
     >
-      {waiting && !searching && <SkyCover theme={world.id} />}
+      {!g && <SkyCover theme={world.id} />}
       {waiting && scene && <SceneFlight key={scene} scene={scene} />}
       {g?.phase === "finished" && (
         <div className="scene comic-scene" aria-hidden>
@@ -394,7 +391,7 @@ function App() {
           <i />
         </div>
       )}
-      {((waiting && !searching) || g?.phase === "finished") && (
+      {(!g || g?.phase === "finished") && (
         <header className="top">
           <div className="brand">
             <Dices size={27} />
@@ -641,153 +638,41 @@ function App() {
           disabled={busy || !online || replaced}
         />
       ) : g.phase === "lobby" && player ? (
-        <main className="comic-room">
-          <section className="comic-title">
-            <GameLogo />
-          </section>
-          <div className="lobby paper">
-            <div className="invite">
-              <div>
-                Mã phòng<strong>{g.code}</strong>
-              </div>
-              <button className="secondary" onClick={copy}>
-                <Link2 /> Chép link mời
-              </button>
-            </div>
-            <h2>Phòng chờ · {g.players.length}/4</h2>
-            <div className="room-map">
-              <img
-                src={
-                  assetBase + "/preview/" + world.id + previewSuffix + ".jpg"
-                }
-                alt=""
-              />
-              {world.name} · {boardShapes[currentShape]}
-            </div>
-            <div className="club-info">
-              <span>
-                {vnd(g.capital ?? 1500)} ·{" "}
-                {g.minutes ? g.minutes + " phút" : "Không giới hạn"}
-              </span>
+        <RoomStage
+          key={g.code}
+          {...{ g, player, send, copy }}
+          worldName={world.name}
+          disabled={busy || !online || replaced}
+          tools={
+            <>
               <Chat socket={socket} me={me} lines={lines} />
-            </div>
-            <div className="seats">
-              {[0, 1, 2, 3].map((i) => {
-                const p = g.players[i];
-                return p ? (
-                  <div
-                    key={p.id}
-                    style={{
-                      borderColor: "var(--ink)",
-                      background: colors[p.color] + "14",
-                    }}
-                  >
-                    <b style={{ background: colors[p.color] }}>
-                      {p.piece < 0 ? "?" : avatar(p)}
-                    </b>
-                    <strong>
-                      {p.id === g.host && <Crown size={15} />} {p.name}
-                      {p.id === me ? " (bạn)" : ""}
-                    </strong>
-                    {p.bot && me === g.host ? (
-                      <button
-                        className="bot-seat remove"
-                        aria-label={"Gỡ " + p.name}
-                        onClick={() => send("removeBot", i)}
-                      >
-                        <X size={14} /> Gỡ bot
-                      </button>
-                    ) : (
-                      <small data-ready={p.ready && p.online}>
-                        {!p.online
-                          ? "Mất kết nối"
-                          : p.piece < 0
-                            ? "Đang chọn nhân vật"
-                            : p.ready
-                              ? "✓ Sẵn sàng"
-                              : "Đang chuẩn bị"}
-                      </small>
-                    )}
-                  </div>
-                ) : (
-                  <div key={i}>
-                    {me === g.host && i === g.players.length ? (
-                      <button
-                        className="bot-seat"
-                        disabled={busy}
-                        onClick={() => send("addBot")}
-                      >
-                        <Bot size={20} /> Thêm bot
-                      </button>
-                    ) : (
-                      <>
-                        <UsersRound /> Ghế trống
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="choices">
-              <div>
-                Màu của bạn
-                <section>
-                  {colors.map((c, i) => (
-                    <button
-                      key={i}
-                      aria-label={
-                        ["Xanh ngọc", "San hô", "Xanh dương", "Tím"][i]
-                      }
-                      aria-pressed={player.color === i}
-                      disabled={g.players.some(
-                        (p) => p.id !== me && p.color === i,
-                      )}
-                      style={{ background: c }}
-                      onClick={() => send("color", i)}
-                    >
-                      {player.color === i && <Check />}
-                    </button>
-                  ))}
-                </section>
-              </div>
-              <div>
-                <Wardrobe
-                  outfits={outfits}
-                  p={player}
-                  world={world.id}
-                  disabled={busy || !online || replaced}
-                  save={({ piece, look }, finish) =>
-                    send("dress", piece, { look }, finish)
-                  }
-                />
-                <FacePicker
-                  piece={player.piece}
-                  look={player.look}
-                  face={player.face}
-                  save={updateFace}
-                  disabled={busy || !online || replaced}
-                />
-              </div>
-            </div>
-            <div className="lobbyActions">
-              <button className="secondary" onClick={() => send("leave")}>
-                Rời phòng
-              </button>
               <button
-                className={player.ready ? "secondary" : ""}
-                disabled={player.piece < 0 || busy || !online || replaced}
-                onClick={() => send("ready")}
+                aria-label="Cách chơi"
+                onClick={() => help.current?.showModal()}
               >
-                {player.ready ? "Hủy sẵn sàng" : "Sẵn sàng"}
+                <BookOpen size={19} />
               </button>
-              {me === g.host && (
-                <button disabled={!canStart(g)} onClick={() => send("start")}>
-                  Bắt đầu
-                </button>
-              )}
-            </div>
-          </div>
-        </main>
+              <Mixer track="lobby" />
+            </>
+          }
+        >
+          <Wardrobe
+            outfits={outfits}
+            p={player}
+            world={world.id}
+            disabled={busy || !online || replaced}
+            save={({ piece, look }, finish) =>
+              send("dress", piece, { look }, finish)
+            }
+          />
+          <FacePicker
+            piece={player.piece}
+            look={player.look}
+            face={player.face}
+            save={updateFace}
+            disabled={busy || !online || replaced}
+          />
+        </RoomStage>
       ) : player ? (
         <Board
           fromLobby={lobbyCode === g.code}

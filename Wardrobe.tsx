@@ -112,10 +112,46 @@ export function Wardrobe({
   const [piece, skin] = useState(p.piece);
   const [look, set] = useState(defaultLook);
   const [ready, loaded] = useState(false);
+  const [renders, setRenders] = useState<Record<string, string>>({});
   const [flat, fallback] = useState(false);
   const [error, report] = useState("");
   const labels = categories.find((c) => c[0] === tab)![3];
   const value = tab === "piece" ? piece : (look[tab] ?? 0);
+  // Match the draft restored by pick(), including a skin's saved clothes.
+  type Option = number | "male" | "female";
+  function variant(i: Option): Appearance {
+    if (typeof i === "string") return { piece, look: { ...look, gender: i } };
+    if (tab === "piece")
+      return {
+        piece: i,
+        look: i === piece ? look : (drafts.current[i] ?? look),
+      };
+    return { piece, look: { ...look, [tab]: i } };
+  }
+  const options: Option[] = ["male", "female", ...labels.map((_, i) => i)];
+  const shots = options.map((i) => {
+    const choice = variant(i);
+    const kind = typeof i === "string" ? "piece" : tab;
+    const { piece: skin, look: style } = choice;
+    const key =
+      kind === "dice"
+        ? "die" + style.dice
+        : kind === "house"
+          ? "house" + style.house
+          : [
+              skin,
+              style.gender,
+              style.outfit,
+              kind === "ship" ? (style.ship ?? 0) : "",
+            ].join("/");
+    return { ...choice, key, kind };
+  });
+  function render(i: Option) {
+    const src = renders[shots[options.indexOf(i)].key];
+    return !flat && src ? (
+      <img className="rack-model" alt="" src={src} />
+    ) : null;
+  }
   const sample = (i: number) => {
     if (tab === "ship") return <VehicleIcon ship={i} />;
     if (tab === "dice")
@@ -169,6 +205,7 @@ export function Wardrobe({
           select("piece");
           report("");
           loaded(false);
+          setRenders({});
           fallback(
             localStorage.viewMode === "2d" || !window.WebGL2RenderingContext,
           );
@@ -242,6 +279,14 @@ export function Wardrobe({
                             color={colors[p.color]}
                             face={p.face}
                             ready={() => loaded(true)}
+                            shots={shots.filter(
+                              (s, i) =>
+                                !renders[s.key] &&
+                                shots.findIndex((x) => x.key === s.key) === i,
+                            )}
+                            capture={(key, url) =>
+                              setRenders((old) => ({ ...old, [key]: url }))
+                            }
                           />
                         </Suspense>
                       </PreviewGuard>
@@ -281,14 +326,14 @@ export function Wardrobe({
                       aria-pressed={look.gender === "male"}
                       onClick={() => set({ ...look, gender: "male" })}
                     >
-                      <Mars />
+                      {render("male") ?? <Mars />}
                       Nam
                     </button>
                     <button
                       aria-pressed={look.gender === "female"}
                       onClick={() => set({ ...look, gender: "female" })}
                     >
-                      <Venus />
+                      {render("female") ?? <Venus />}
                       Nữ
                     </button>
                   </div>
@@ -315,7 +360,7 @@ export function Wardrobe({
                         aria-pressed={value === i}
                         onClick={() => pick(i)}
                       >
-                        {sample(i)}
+                        {render(i) ?? sample(i)}
                         <span>{label}</span>
                         {value === i && <Check size={17} strokeWidth={4} />}
                       </button>

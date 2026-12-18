@@ -1,6 +1,14 @@
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useRef, Suspense } from "react";
-import { Box3, Matrix4, Mesh, Vector3, type Group } from "three";
+import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect, useRef, useMemo, Suspense } from "react";
+import {
+  Box3,
+  Matrix4,
+  Mesh,
+  Vector3,
+  Scene,
+  OrthographicCamera,
+  type Group,
+} from "three";
 import { Building, Model, usePawnModel } from "./Diorama";
 import { Vehicle } from "./Vehicle";
 import { houses } from "./ui";
@@ -13,16 +21,20 @@ type Props = Appearance & {
   color: string;
   yaw: React.RefObject<number>;
   ready: () => void;
+  shots?: (Appearance & { key: string; kind: string })[];
+  capture?: (key: string, url: string) => void;
+  still?: boolean;
 };
 
 function Hero(props: Props) {
-  const { actor, pose } = usePawnModel(props, false, true);
+  const { actor, pose } = usePawnModel(props, !!props.still, true);
   const seated = props.tab === "ship";
   useFrame(({ clock }) => {
-    pose(clock.elapsedTime, null, 0, null, 0, false, undefined, 0, seated);
+    const t = props.still ? 0 : clock.elapsedTime;
+    pose(t, null, 0, null, 0, false, undefined, 0, seated);
     // The in-game head looks up at a high camera. Face the lower fitting mirror.
     const head = actor.getObjectByName("Blink")!.parent!;
-    head.rotation.x = -0.3 + Math.sin(clock.elapsedTime * 1.7) * 0.026;
+    head.rotation.x = -0.3 + Math.sin(t * 1.7) * 0.026;
   });
   const pilot = <primitive object={actor} dispose={null} position-y={0.076} />;
   return seated ? (
@@ -129,7 +141,80 @@ function Turntable(props: Props) {
   );
 }
 
+// Reuse the mirror GPU context. R3F renders the live mirror after useFrame;
+// copy at most one ready miniature before that pass, then release its scene.
+function Snapshot({
+  id,
+  frame,
+  ...props
+}: Props & { id: string; frame: React.RefObject<number> }) {
+  const scene = useThree((s) => s.scene);
+  const done = useRef(false);
+  const ship = props.tab === "ship";
+  const accessory = props.tab === "dice" || props.tab === "house";
+  useFrame(({ gl, clock }) => {
+    if (done.current || frame.current === clock.elapsedTime) return;
+    const source = gl.domElement;
+    const side = Math.min(source.width, source.height);
+    if (!side) return;
+    frame.current = clock.elapsedTime;
+    done.current = true;
+    const x = (source.width / side) * 0.62,
+      y = (source.height / side) * 0.62;
+    const camera = new OrthographicCamera(-x, x, y, -y, 0.01, 20);
+    camera.position.z = 5;
+    gl.render(scene, camera);
+    const copy = document.createElement("canvas");
+    copy.width = copy.height = 192;
+    copy
+      .getContext("2d")!
+      .drawImage(
+        source,
+        (source.width - side) / 2,
+        (source.height - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        192,
+        192,
+      );
+    props.capture!(id, copy.toDataURL());
+  });
+  return (
+    <>
+      <ambientLight intensity={1.65} />
+      <directionalLight position={[-2, 4, 3]} intensity={2.4} />
+      <group rotation-x={accessory ? 0.38 : 0.245}>
+        <group
+          position-y={accessory ? -0.43 : -0.55}
+          rotation-y={ship ? 0.55 : accessory ? 0.46 : 0.24}
+        >
+          {accessory ? (
+            <Accessory {...props} />
+          ) : (
+            <Hero {...props} still face={undefined} />
+          )}
+        </group>
+      </group>
+    </>
+  );
+}
+
+function Miniature(
+  props: Props & { id: string; frame: React.RefObject<number> },
+) {
+  const scene = useMemo(() => new Scene(), []);
+  return createPortal(
+    <Suspense fallback={null}>
+      <Snapshot {...props} />
+    </Suspense>,
+    scene,
+  );
+}
+
 export default function Fitting(props: Props) {
+  const frame = useRef(-1);
   return (
     <Canvas
       orthographic
@@ -143,6 +228,17 @@ export default function Fitting(props: Props) {
       <Suspense fallback={null}>
         <Turntable {...props} />
       </Suspense>
+      {props.shots?.map(({ key, kind, piece, look }) => (
+        <Miniature
+          {...props}
+          key={key}
+          id={key}
+          tab={kind}
+          piece={piece}
+          look={look}
+          frame={frame}
+        />
+      ))}
     </Canvas>
   );
 }

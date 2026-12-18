@@ -1,5 +1,5 @@
 import type { Cue } from "./audio";
-import type { State } from "./shared";
+import { maxTravelMs, type State } from "./shared";
 import { pawnReaction } from "./pawnReaction";
 
 // Derive cues from accepted moves, including those made by remote players.
@@ -23,7 +23,7 @@ export function gameCues(
   if (moving) {
     add("dice");
     const count = moving.path.length;
-    const step = Math.min(stepSeconds, 1.8 / Math.max(1, count));
+    const step = Math.min(stepSeconds, maxTravelMs / 1000 / Math.max(1, count));
     landing = Math.max(0.29, step * count);
     const jailed = g.players.find((p) => p.id === moving.id)?.jail === 0;
     if (step)

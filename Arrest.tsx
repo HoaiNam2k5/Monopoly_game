@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { config } from "./data";
 import { tracks, project, boardScale, worldPoint, rotate } from "./layout";
-import { stepMs } from "./useBoardMotion";
+import { travelMs } from "./shared";
 import { flatScale } from "./plotLayout";
 import { arrestSound, stopSiren } from "./audio";
 import type { State } from "./shared";
@@ -34,7 +34,7 @@ export function useArrest(
     const player = g.players.find((p) => p.id === move.id);
     if (!player || player.jail !== 0) return;
     const run = display.reduced ? 0 : chase;
-    const travel = Math.min(1800, stepMs * move.path.length);
+    const travel = travelMs(move.path.length);
     const delay = run ? Math.max(0, travel - run) : 0;
     const start = window.setTimeout(() => {
       if (document.hidden) return;

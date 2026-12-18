@@ -15,6 +15,7 @@ import {
   stakes,
   limits,
   openingMs,
+  travelMs,
   quickMatchMs,
   defaultLook,
   shipNames,
@@ -462,7 +463,8 @@ export function createGameServer(
       db.exec("ROLLBACK");
       throw e;
     }
-    for (const old of rooms.get(g.code)?.game.players ?? []) {
+    const previous = rooms.get(g.code)?.game;
+    for (const old of previous?.players ?? []) {
       if (!g.players.some((p) => p.id === old.id)) faces.delete(old.id);
     }
     if (!g.players.length) {
@@ -487,10 +489,20 @@ export function createGameServer(
         for (const code of rooms.keys()) tick(code);
       }, 250);
     }
-    botDue.delete(g.code);
     if (g.players.some((p) => !p.bot && p.online) && botMove(g)) {
-      botDue.set(g.code, Math.max(clock(), g.openingEndsAt ?? 0) + 1200);
-    }
+      const moved = g.move && g.move.seq !== previous?.move?.seq;
+      const delay =
+        moved && g.move
+          ? Math.max(1200, travelMs(g.move.path.length) + 1000)
+          : 1200;
+      botDue.set(
+        g.code,
+        Math.max(
+          botDue.get(g.code) ?? 0,
+          Math.max(clock(), g.openingEndsAt ?? 0) + delay,
+        ),
+      );
+    } else botDue.delete(g.code);
     const state = snapshot(g);
     for (const p of g.players) live.get(p.id)?.emit("state", state, clock());
   }

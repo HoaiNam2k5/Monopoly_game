@@ -90,7 +90,12 @@ export type Tile = {
 };
 export const stakes = [1000, 1500, 2000, 3000, 5000];
 export const limits = [0, 20, 30, 60];
-export const openingMs = 5200;
+export const openingMs = 6500;
+// Keep board, footfalls, arrest and the next bot action on the same clock.
+export const stepMs = 260;
+export const maxTravelMs = 4000;
+export const travelMs = (steps: number) =>
+  Math.min(maxTravelMs, steps * stepMs);
 export const quickMatchMs = 10_000;
 export const throwables = ["🍅", "🥚", "💖", "💐", "🧸"];
 export type ChatLine = {

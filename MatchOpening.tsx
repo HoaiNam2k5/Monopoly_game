@@ -24,7 +24,7 @@ function Lineup({ g, me }: { g: State; me: string }) {
             style={
               {
                 "--player": colors[p.color],
-                "--delay": g.phase === "lobby" ? "0ms" : i * 85 + 115 + "ms",
+                "--delay": g.phase === "lobby" ? "0ms" : i * 175 + 175 + "ms",
               } as CSSProperties
             }
           >

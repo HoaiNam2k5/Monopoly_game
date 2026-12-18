@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { boardScale, project, rotate, tracks, worldPoint } from "./layout";
 import { flatScale } from "./plotLayout";
-import type { State } from "./shared";
+import { travelMs, type State } from "./shared";
 import type { useBoardSpin } from "./useBoardSpin";
 
 export type Trip = {
@@ -10,7 +10,9 @@ export type Trip = {
   step: number;
   stops: number[];
 };
-export const stepMs = 150;
+export { stepMs } from "./shared";
+const cameraHold = 400;
+const cameraReturn = 600;
 const ease = (t: number) => {
   const u = Math.max(0, Math.min(1, t));
   return u * u * (3 - 2 * u);
@@ -51,7 +53,7 @@ export function useBoardMotion(
         id: move.id,
         stops,
         start,
-        step: Math.min(stepMs, 1800 / (stops.length - 1)),
+        step: travelMs(stops.length - 1) / (stops.length - 1),
       };
     });
     follow(!spin.interacting());
@@ -110,7 +112,9 @@ export function useBoardMotion(
         runner.style.top = 50 + y + "%";
       }
       if (following) {
-        const weight = ease(ms / 245) * (1 - ease((ms - duration - 300) / 420));
+        const weight =
+          ease(ms / 400) *
+          (1 - ease((ms - duration - cameraHold) / cameraReturn));
         const scale =
           view.scale + (Math.max(view.scale, 1.65) - view.scale) * weight;
         const dx =
@@ -123,7 +127,7 @@ export function useBoardMotion(
           `translate(${dx}px,${dy}px) scale(${scale})`,
         );
       }
-      if (ms < duration + (following ? 720 : 0))
+      if (ms < duration + (following ? cameraHold + cameraReturn : 0))
         frame = requestAnimationFrame(tick);
       else finish();
     };

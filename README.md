@@ -90,6 +90,10 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 - Phòng mới mặc định dùng bàn chữ nhật. Mỗi ô hiển thị số thứ tự, tên và giá hoặc quy tắc. Bấm ô để xem chi tiết. Kéo ngang để xoay, lăn chuột hoặc chụm hai ngón để thu phóng từ 100% đến 350%. Khi phóng to, kéo để di chuyển và giữ Shift khi kéo để xoay. Dùng nút đặt lại để về góc ban đầu.
 - Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn. Sau kết quả, chủ phòng mở lại phòng chờ, cả nhóm sẵn sàng lại.
 
+- Trong phòng chờ, rèm mở khi nhân vật đã tải. Người đến sau có màn ra mắt riêng. Chọn **Mời bạn** để chép liên kết hoặc **Thêm bot** nếu bạn là chủ phòng.
+- Tủ đồ tạo ảnh thu nhỏ từ mô hình 3D. Kéo nhân vật ở khung lớn để xem từ các góc khác nhau. Chế độ 2D dùng hình nhẹ hơn.
+- Quân đi 260 mili giây mỗi ô, tối đa 4 giây mỗi lần di chuyển. Bấm bỏ qua nếu muốn kết thúc sớm màn giới thiệu trận dài 6,5 giây.
+
 ## Luật và dữ liệu
 
 Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Vốn mặc định 1.500.000 ₫, mỗi lượt 45 giây. Chủ phòng có thể chọn vốn và giới hạn tổng thời gian ván. Thành tích ván không có bot được ghi vào bảng SQLite `match_scores` cùng giao dịch lưu kết quả. Tin nhắn phòng được giữ tạm trong bộ nhớ. Mua đất để thu tiền thuê, đủ nhóm mới xây đều, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Mở sổ để nâng cấp khách sạn. Có thể trao đổi trong lượt. Khi bỏ qua hoặc hết giờ mua, ô vẫn chưa có chủ và lượt mới bắt đầu ngay.

@@ -263,7 +263,7 @@ try {
       await p.getByText(i ? "Vào phòng" : "Tạo phòng", { exact: true }).click();
       await p.locator(".lobby").waitFor();
       if (i === 3)
-        await p.locator(".seats .figurine[style*='female-0-']").waitFor();
+        await p.locator(".stage-seats [data-outfit='female-0']").waitFor();
       assert(
         await p
           .getByRole("button", { name: "Sẵn sàng", exact: true })
@@ -272,15 +272,18 @@ try {
       assert.equal(await p.locator(".roster").count(), 0);
       assert.equal(await p.getByText("Chụp hoặc tải ảnh mặt").count(), 1);
       assert.equal(
-        await p.locator(".seats .figurine[data-piece='0']").count(),
+        await p.locator(".stage-seats .stage-place[data-piece='0']").count(),
         i || 1,
       );
-      if (!i)
+      await p.locator('.theatre[data-lit="true"]').waitFor();
+      if (!i) {
+        await p.locator(".room-cast canvas").waitFor();
         await p.screenshot({
           path: "test-results/choose-in-lobby.png",
           animations: "disabled",
           fullPage: true,
         });
+      }
       if (i === 0 || i === 3) {
         await p.getByText("Chụp hoặc tải ảnh mặt").click();
         if (i === 0) {
@@ -370,7 +373,7 @@ try {
         await p.screenshot({ path: "test-results/face" + i + ".png" });
         await p.getByText("Gắn mặt vào nhân vật").click();
         await p
-          .locator(".seats .pawn-face")
+          .locator(".stage-seats .stage-place[data-portrait]")
           .nth(i === 0 ? 0 : 1)
           .waitFor();
         if (!i) {
@@ -383,7 +386,9 @@ try {
           }
           await p.getByRole("button", { name: "Lưu tủ đồ" }).click();
           await p
-            .locator('.seats .figurine[data-piece="4"] .pawn-face')
+            .locator(
+              '.stage-seats .stage-place[data-piece="4"][data-portrait][data-arrived="true"]',
+            )
             .waitFor();
         }
       }
@@ -431,19 +436,25 @@ try {
         await p.screenshot({ path: "test-results/wardrobe.png" });
         await p.locator(".closet footer button").last().click();
       }
-      await p.locator('.seats .figurine[style*="female-2-"]').first().waitFor();
+      await p
+        .locator('.stage-seats [data-outfit="female-2"]')
+        .first()
+        .waitFor();
       await p.getByRole("button", { name: "Sẵn sàng", exact: true }).click();
-      await lobby.locator('.seats [data-ready="true"]').nth(i).waitFor();
+      await lobby.locator('.stage-seats [data-ready="true"]').nth(i).waitFor();
       assert.equal(await startButton.isEnabled(), i >= 1);
       await p.getByText("Hủy sẵn sàng").waitFor();
     }
     const host = pages[0];
     for (const p of pages)
-      await p.locator(".seats .pawn-face").nth(1).waitFor();
+      await p
+        .locator(".stage-seats .stage-place[data-portrait]")
+        .nth(1)
+        .waitFor();
     await pages[3].getByText("Gỡ ảnh").click();
     for (const p of pages)
       await p
-        .locator(".seats .pawn-face")
+        .locator(".stage-seats .stage-place[data-portrait]")
         .nth(1)
         .waitFor({ state: "detached" });
     await host.screenshot({ path: "test-results/lobby.png", fullPage: true });

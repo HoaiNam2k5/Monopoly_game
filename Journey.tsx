@@ -20,11 +20,37 @@ const Fitting = lazy(() => import("./Fitting"));
 
 // Keyed by screen, never by a room update or a turn timer.
 export function SceneFlight({ scene }: { scene: string }) {
+  const [hold, setHold] = useState(false);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
-  }, []);
+    if (scene !== "hero" && scene !== "rooms") return;
+    // Cover a cold model or map load, but never block the fallback view.
+    const started = performance.now();
+    let timer: number;
+    function check() {
+      const waiting =
+        scene === "hero"
+          ? !document.querySelector('.journey-preview[data-loaded="true"]')
+          : Array.from(
+              document.querySelectorAll<HTMLImageElement>(".map-choice img"),
+            ).some((img) => !img.complete);
+      if (!waiting || performance.now() - started >= 1600) {
+        setHold(false);
+        return;
+      }
+      setHold(true);
+      timer = window.setTimeout(check, 80);
+    }
+    check();
+    return () => window.clearTimeout(timer);
+  }, [scene]);
   return (
-    <div className="scene-flight" data-scene={scene} aria-hidden>
+    <div
+      className="scene-flight"
+      data-scene={scene}
+      data-hold={hold}
+      aria-hidden
+    >
       <div>
         <Star />
         <Plane />
@@ -41,7 +67,12 @@ function Preview({ hero, world }: { hero: Appearance; world: string }) {
     () => localStorage.viewMode === "2d" || !window.WebGL2RenderingContext,
   );
   return (
-    <div className="journey-preview" inert aria-hidden>
+    <div
+      className="journey-preview"
+      data-loaded={ready || flat}
+      inert
+      aria-hidden
+    >
       {!flat && (
         <PreviewGuard fallback={() => setFlat(true)}>
           <Suspense fallback={null}>

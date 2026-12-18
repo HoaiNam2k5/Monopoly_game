@@ -311,7 +311,7 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
     }
     const before = back.state.version;
     assert.notEqual(back.state.turn, back.me);
-    now += 1500;
+    now += 5100; // Includes the longest pawn animation and bot reaction.
     server.tick(code);
     await until(() => back.state.version > before);
     back.s.disconnect();

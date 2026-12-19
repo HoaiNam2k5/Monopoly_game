@@ -150,6 +150,90 @@ function channel() {
     return;
   return mix;
 }
+
+// Render each stereo cue once. A full cast costs two short buffer sources,
+// rather than creating a separate audio graph for every clap and performer.
+function theatreClip(ctx: AudioContext, applause: boolean) {
+  const rate = 24000;
+  const clip = ctx.createBuffer(2, rate * (applause ? 2 : 1), rate);
+  for (let side = 0; side < 2; side++) {
+    const samples = clip.getChannelData(side);
+    if (!applause) {
+      // Velvet picks up speed, rustles along the rail, then pools at the sides.
+      let soft = 0,
+        low = 0;
+      for (let i = 0; i < rate; i++) {
+        const t = i / rate;
+        const speed = Math.sin(Math.PI * Math.pow(t, 0.75));
+        soft += (Math.random() * 2 - 1 - soft) * (0.08 + speed * 0.29);
+        low += (soft - low) * 0.045;
+        const folds = Math.sin(2 * Math.PI * (7 * t + 8 * t * t) + side);
+        samples[i] = (soft - low) * speed * (0.38 + 0.09 * folds);
+      }
+      continue;
+    }
+    // Independent rhythms, distances and short double impacts of palms/fingers.
+    for (let person = 0; person < 14; person++) {
+      const beat = 0.19 + Math.random() * 0.17;
+      const level = person < 3 ? 0.46 : 0.21;
+      const end = 1.15 + Math.random() * 0.65;
+      for (
+        let t = Math.random() * 0.24;
+        t < end;
+        t += beat + Math.random() * 0.04
+      ) {
+        const start = Math.floor(t * rate);
+        const gap = 90 + Math.floor(Math.random() * 180);
+        let body = 0,
+          bass = 0,
+          energy = level;
+        for (let j = 0; j < 3600; j++) {
+          if (j === gap) energy += level * 0.52;
+          body += (Math.random() * 2 - 1 - body) * 0.63;
+          bass += (body - bass) * 0.19;
+          samples[start + j] += (body - bass) * energy;
+          energy *= 0.997;
+        }
+      }
+    }
+  }
+  return clip;
+}
+
+let curtainClip: AudioBuffer | undefined, applauseClip: AudioBuffer | undefined;
+export function stageSounds() {
+  const playing = new Set<AudioBufferSourceNode>();
+  let lastCurtain = -1,
+    lastApplause = -1;
+  function play(applause: boolean) {
+    const mixer = channel();
+    if (!mixer) return;
+    const { ctx, effects } = mixer;
+    const now = ctx.currentTime;
+    // Four staggered seats share a single audience and curtain sweep.
+    if (now - (applause ? lastApplause : lastCurtain) < 0.5) return;
+    const src = ctx.createBufferSource();
+    if (applause) {
+      lastApplause = now;
+      src.buffer = applauseClip ??= theatreClip(ctx, true);
+    } else {
+      lastCurtain = now;
+      src.buffer = curtainClip ??= theatreClip(ctx, false);
+    }
+    playing.add(src);
+    src.onended = () => playing.delete(src);
+    src.connect(effects);
+    src.start();
+  }
+  return {
+    curtain: () => play(false),
+    applause: () => play(true),
+    stop: () => {
+      for (const src of playing) src.stop();
+      playing.clear();
+    },
+  };
+}
 const voices = new Map<number, AudioBuffer>();
 let generation = 0;
 let voice: AudioBufferSourceNode | undefined;

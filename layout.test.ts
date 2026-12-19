@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { tracks, anchors, anchor, slot, viewerSeats } from "./layout";
 import { tiles } from "./data";
+import { trackingView, trackingTail } from "./boardCamera";
 import { plotLayout } from "./plotLayout";
 
 test("40 nhãn đất không chồng nhau khi xoay các kiểu bàn 2D và 3D", () => {
@@ -201,5 +202,40 @@ test("Góc nhìn riêng giữ mình dưới trái và đặt đối thủ chéo 
       if (n === 3) assert.deepEqual([...seats].sort(), [0, 1, 3]);
     });
     assert.deepEqual(players, before);
+  }
+});
+
+test("Camera bám quân nhẹ và trả chính xác góc xem, kể cả khi zoom tay", () => {
+  const short = [
+    { x: 0, y: 0 },
+    { x: 12, y: 0 },
+  ];
+  const single = (ms: number) =>
+    trackingView(short, 260, ms, { scale: 1, x: 0, y: 0 }, 1000, 660);
+  assert.ok(single(260).scale <= 1.06);
+  assert.equal(single(260).scale, single(420).scale);
+  const path = [
+    { x: 42, y: 38 },
+    { x: 32, y: 38 },
+    { x: 32, y: 28 },
+    { x: 32, y: 18 },
+    { x: 32, y: 8 },
+  ];
+  for (const view of [
+    { x: 0, y: 0, scale: 1 },
+    { x: 145, y: -80, scale: 1.7 },
+  ]) {
+    const at = (ms: number) => trackingView(path, 260, ms, view, 1000, 660);
+    const end = 1040 + trackingTail;
+    assert.deepEqual(at(0), view);
+    assert.deepEqual(at(end), view);
+    assert.equal(at(1000).scale, Math.max(1.18, view.scale));
+    for (let i = 1; i <= end; i++) {
+      const a = at(i - 1),
+        b = at(i);
+      assert.ok(b.scale >= view.scale && b.scale <= Math.max(1.18, view.scale));
+      assert.ok(Math.abs(a.scale - b.scale) < 0.0005);
+      if (view.scale === 1) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 0.45);
+    }
   }
 });

@@ -317,6 +317,24 @@ try {
     await picker.selectOption("rectangle");
     const deeds = page.locator(".street-card");
     assert.equal(await deeds.count(), 40);
+    // A perspective-projected caption must stay within the actual deed.
+    const displaced = await page
+      .locator(".street-card[data-occupied]")
+      .evaluateAll((cells) =>
+        cells
+          .filter((cell) => {
+            const a = cell.getBoundingClientRect(),
+              b = cell.querySelector(".tile-caption")!.getBoundingClientRect();
+            return (
+              b.left < a.left - 1 ||
+              b.right > a.right + 1 ||
+              b.top < a.top - 1 ||
+              b.bottom > a.bottom + 1
+            );
+          })
+          .map((cell) => cell.getAttribute("data-cell")),
+      );
+    assert.deepEqual(displaced, []);
     const badLabels = await deeds.evaluateAll((nodes) =>
       nodes
         .filter((node) => {

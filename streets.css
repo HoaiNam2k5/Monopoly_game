@@ -245,15 +245,15 @@
   width: 100%;
   height: auto;
   border-radius: 0.15cqw;
-  font-size: 0.91cqw;
-  font-weight: 850;
+  font-size: 0.94cqw;
+  font-weight: 900;
   line-height: 1.32;
   letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   background: var(--holder, transparent);
-  color: #445360;
+  color: #233750;
 }
 .playing
   .bp-game
@@ -473,8 +473,7 @@
   }
 }
 
-/* Let the WebGL pawn show through its button. Put the matching name and
-   price on the inner tab where this property's illustration usually sits. */
+/* Reserve the lower third of the same deed for the price and name. */
 .playing
   .bp-game
   .street-track
@@ -493,13 +492,13 @@
   .tile-caption {
   pointer-events: auto;
   position: absolute;
-  left: calc(50% + var(--in-x));
-  top: calc(50% + var(--in-y));
-  translate: -50% -50%;
-  width: 81%;
-  height: 74%;
-  padding: 0.11cqw;
-  grid-template-rows: 39% 61%;
+  inset: auto 2% 2%;
+  width: 96%;
+  height: 34%;
+  padding: 0.04cqw;
+  grid-template-columns: 37% minmax(0, 1fr);
+  grid-template-rows: 100%;
+  align-items: center;
   background: #fffcef;
   border-radius: 0.34cqw;
   box-shadow:
@@ -512,15 +511,19 @@
   button.street-card:is([data-occupied], [data-crossing])
   .tile-caption
   b {
-  font-size: 0.98cqw;
+  font-size: 0.91cqw;
+  transform: none;
+  line-height: 1;
 }
 .playing
   .bp-game
   .street-track
   button.street-card:is([data-occupied], [data-crossing])
   small {
-  font-size: 0.83cqw;
-  padding-left: 1.13cqw;
+  font-size: 0.79cqw;
+  white-space: normal;
+  padding: 0;
+  height: 100%;
 }
 .playing
   .bp-game
@@ -528,7 +531,7 @@
   button.street-card:is([data-occupied], [data-crossing])
   small
   span {
-  font-size: 0.62cqw;
+  display: none;
 }
 .playing
   .bp-game
@@ -587,4 +590,12 @@
 .playing .bp-game[data-following] .bp-middle {
   visibility: hidden;
   pointer-events: none;
+}
+
+.playing
+  .bp-game[data-shape="rectangle"]
+  .hex-flat
+  .tokens.lane-chips
+  .figurine {
+  max-width: 3.1cqw;
 }

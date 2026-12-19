@@ -3,10 +3,117 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fff7df" />
-    <link rel="icon" href="/toy.svg" /><title>Tỷ Phú Gay</title>
+    <meta name="theme-color" content="#ffdb69" />
+    <style>
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        color: #2e193d;
+        font:
+          900 16px system-ui,
+          sans-serif;
+        background:
+          radial-gradient(#fff8 1.4px, transparent 1.7px) 0 0/18px 18px,
+          radial-gradient(ellipse, #fff6ab, #ffda63 62%, #ffab5b);
+        transition: opacity 0.32s ease;
+      }
+      #boot.leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #boot img {
+        width: min(35vmin, 172px);
+        height: auto;
+        animation: boot-bob 1.5s ease-in-out infinite alternate;
+        filter: drop-shadow(0 5px 0 #913b404d);
+      }
+      #boot strong {
+        position: relative;
+        rotate: -4deg;
+        color: #fff9e8;
+        line-height: 1.1;
+        font-size: min(9.6vw, 8vmin, 66px);
+        margin: -0.32em 0 0.6em;
+        letter-spacing: -0.05em;
+        paint-order: stroke fill;
+        -webkit-text-stroke: 0.13em #301939;
+        text-shadow:
+          0 0.13em #f15380,
+          0 0.19em #301939;
+      }
+      #boot b {
+        color: #ffdc40;
+      }
+      #boot i {
+        display: block;
+        overflow: hidden;
+        border: 3px solid #321b42;
+        background: #fff8ec;
+        width: min(64vw, 285px);
+        height: 14px;
+        border-radius: 20px;
+        box-shadow: 0 3px #321b42;
+        margin-bottom: 16px;
+      }
+      #boot i:before {
+        content: "";
+        display: block;
+        width: 50%;
+        height: 100%;
+        border-radius: inherit;
+        background: repeating-linear-gradient(
+          -55deg,
+          #10bfaf 0 10px,
+          #58e6cb 10px 18px
+        );
+        animation: boot-slide 1s ease-in-out infinite alternate;
+      }
+      #boot a {
+        color: inherit;
+        position: absolute;
+        bottom: 8%;
+        left: 50%;
+        translate: -50%;
+        animation: boot-retry 0.2s 14s backwards;
+      }
+      @keyframes boot-retry {
+        from {
+          visibility: hidden;
+        }
+      }
+      @keyframes boot-bob {
+        to {
+          transform: translateY(-6px) rotate(4deg);
+        }
+      }
+      @keyframes boot-slide {
+        to {
+          transform: translateX(100%);
+        }
+      }
+    </style>
+    <link rel="icon" href="/toy.svg" />
+    <title>Còn Thở Còn Gỡ</title>
   </head>
   <body>
+    <div id="boot" role="status">
+      <img
+        src="/kitten.webp"
+        width="480"
+        height="480"
+        fetchpriority="high"
+        alt=""
+      />
+      <strong>CÒN THỞ <b>CÒN GỠ</b></strong>
+      <i aria-hidden="true"></i>
+      Đang chuẩn bị trò chơi…
+      <a href="">Tải lại trang</a>
+    </div>
     <div id="root"></div>
     <script type="module" src="/main.tsx"></script>
   </body>

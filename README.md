@@ -1,4 +1,4 @@
-# TỶ PHÚ GAY
+# CÒN THỞ CÒN GỠ
 
 *Tình bạn có thể mất, tiền thuê phải thu.*
 
@@ -147,8 +147,8 @@ Dùng nhánh main, Dockerfile ở thư mục gốc và một bản chạy duy nh
 Dùng tên miền HTTPS trỏ đến cổng PORT của dịch vụ. Giao diện, API và Socket.IO cùng tên miền. Giữ `COOKIE_SECURE=1`. Kiểm tra `/api/me` trả HTTP 200, mở trang chủ và thử kết nối phòng từ hai trình duyệt. Với bản thử HTTP chỉ mở trên máy cá nhân, chạy lệnh sau trong thư mục dự án.
 
 ```sh
-docker build -t ty-phu-gay .
-docker run --rm -p 127.0.0.1:38271:3000 -e COOKIE_SECURE=0 -v ty-phu-local:/data ty-phu-gay
+docker build -t con-tho-con-go .
+docker run --rm -p 127.0.0.1:38271:3000 -e COOKIE_SECURE=0 -v ty-phu-local:/data con-tho-con-go
 ```
 
 ## Video nền sảnh

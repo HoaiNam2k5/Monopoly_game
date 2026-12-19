@@ -86,7 +86,7 @@ function FlatSurface({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const surface = paintBoard(theme, shape ?? "diamond", 1024);
+    const surface = paintBoard(theme, shape ?? "diamond", 1536);
     const ctx = ref.current!.getContext("2d")!;
     ctx.clearRect(0, 0, surface.width, surface.height);
     ctx.drawImage(surface, 0, 0);
@@ -96,8 +96,8 @@ function FlatSurface({
       aria-hidden="true"
       ref={ref}
       className="flat-surface"
-      width={1024}
-      height={1024}
+      width={1536}
+      height={1536}
       style={{
         width: boardSpan * flatScale(shape, yaw) + "%",
         rotate: -yaw + "rad",
@@ -840,7 +840,10 @@ export default function Board(props: Props) {
                     >
                       {g.players
                         .filter(
-                          (p) => !p.rank && p.id !== trip?.id && p.pos === id,
+                          (p) =>
+                            !p.rank &&
+                            p.id !== display.movingId &&
+                            p.pos === id,
                         )
                         .map((p) => (
                           <i
@@ -854,9 +857,9 @@ export default function Board(props: Props) {
                         ))}
                     </div>
                   ))}
-                  {trip &&
+                  {display.movingId &&
                     g.players
-                      .filter((p) => p.id === trip.id && !p.rank)
+                      .filter((p) => p.id === display.movingId && !p.rank)
                       .map((p) => (
                         <div
                           className="tokens lane-chips"
@@ -874,6 +877,7 @@ export default function Board(props: Props) {
                       ))}
                   {streets ? (
                     <StreetTrack
+                      movingId={display.movingId}
                       {...{ g, tiles, theme }}
                       yaw={spin.yaw}
                       select={setView}

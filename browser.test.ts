@@ -43,7 +43,22 @@ try {
           localStorage.quality = "low";
         });
       p.on("pageerror", (e) => errors.push(e.message));
+      if (!i) {
+        // Hold account restoration so even a warm local build exercises the splash.
+        await p.route(
+          "**/api/me",
+          async (route) => {
+            await p
+              .locator("#boot img")
+              .evaluate((el: HTMLImageElement) => el.decode());
+            await p.screenshot({ path: "test-results/kit-loading.png" });
+            await route.continue();
+          },
+          { times: 1 },
+        );
+      }
       await p.goto(i === 1 || i === 2 ? pages[0].url() : url);
+      await p.locator("#boot").waitFor({ state: "detached" });
       const user = ["Mít", "Bơ", "Cam", "Ổi vui"][i];
       const pass = crypto.randomUUID();
       const fill = async () => {
@@ -130,6 +145,11 @@ try {
         assert.equal(await audio.getAttribute("src"), null);
         const password = p.locator('input[name="password"]');
         await password.focus();
+
+        assert.match(
+          (await p.locator(".login-portrait img").getAttribute("src")) ?? "",
+          /kitten/,
+        );
         const arm = p.locator(".portrait-arm").first();
         await p
           .locator(".login-portrait img")
@@ -175,6 +195,8 @@ try {
         await p.getByRole("button", { name: "Vào game" }).click();
       }
       await p.locator(".hero-choice").waitFor();
+      assert.equal(await p.locator(".sky-cover video").count(), 0);
+      await p.locator(i ? ".fitting-set" : ".journey-preview canvas").waitFor();
       assert.equal(await p.locator(".selection").count(), 0);
       if (!i || i === 3) {
         if (!i) await p.locator(".journey-flat").waitFor({ state: "detached" });

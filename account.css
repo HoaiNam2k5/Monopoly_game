@@ -263,14 +263,11 @@
   pointer-events: none;
 }
 .login-portrait img {
-  clip-path: url(#portrait-outline);
   position: absolute;
-  max-width: none;
-  width: 236.31%;
-  height: auto;
-  left: -78.77%;
-  top: -56%;
-  transform-origin: 54.5% 34%;
+  width: 94%;
+  left: 3%;
+  top: 7%;
+  transform-origin: 50% 60%;
   transition: transform 0.32s ease-out;
 }
 .login-portrait svg {
@@ -290,16 +287,8 @@
 .account:has(.password-field:focus-within) .portrait-arm {
   transform: translate(0, 0) rotate(0);
 }
-.portrait-finger {
-  transform-origin: 47px 89px;
-  transition: transform 0.25s ease;
-}
-.account:has(.password-field[data-reveal="true"]:focus-within)
-  .portrait-finger {
-  transform: rotate(-24deg);
-}
 .account:has(.password-field[data-reveal="true"]:focus-within) .portrait-arm {
-  transform: translateY(10px);
+  transform: translate(-5px, 42px) rotate(-9deg);
 }
 @media (max-height: 760px) {
   .landing:has(.account) {

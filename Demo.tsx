@@ -124,7 +124,7 @@ export default function Demo() {
     >
       <header className="top">
         <a href="/" className="brand">
-          ← Tỷ Phú Gay
+          ← Còn Thở Còn Gỡ
         </a>
         <select
           aria-label="Kiểu bàn"

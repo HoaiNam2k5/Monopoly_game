@@ -3,6 +3,8 @@ import {
   boardOffset,
   boardScale,
   cameraDistance,
+  cornerKinds,
+  landmarkPosition,
   frameWidth,
   tracks,
   rotate,
@@ -91,6 +93,7 @@ export default function StreetTrack({
   tilt,
   select,
   selected,
+  movingId,
 }: {
   g: State;
   tiles: Tile[];
@@ -99,8 +102,12 @@ export default function StreetTrack({
   tilt?: number;
   select: (id: number) => void;
   selected?: number | null;
+  movingId?: string;
 }) {
   const flat = tilt === undefined;
+  const landmarks = flat
+    ? []
+    : cornerKinds.map((_, i) => landmarkPosition(i * 10, yaw, tilt));
   const unit = flat ? flatScale(g.shape, yaw) : 100 / frameWidth;
   const scale = flat ? 1 : boardScale(tilt, yaw, "rectangle");
   const projection = flat
@@ -121,18 +128,17 @@ export default function StreetTrack({
     scale +
     ")";
   const quarter = Math.round(yaw / (Math.PI / 2));
-  const current = g.players.find((p) => p.id === g.turn)?.pos;
+  // The server already reports the destination while the pawn is in transit.
+  const standing = g.players.filter((p) => !p.rank && p.id !== movingId);
+  const current = standing.find((p) => p.id === g.turn)?.pos;
   return (
     <div className="street-track" style={{ transform }}>
       {tiles.map((t) => {
         const a = tracks.rectangle.anchors[t.id];
         const { price, info, detail, owner, tone } = plotDetails(t, g);
-        const here = g.players.filter((p) => !p.rank && p.pos === t.id);
+        const here = standing.filter((p) => p.pos === t.id);
         const turned = quarter % 2 !== 0;
-        const tab = rotate(
-          { x: -a.x * 0.187, z: -a.z * 0.193 },
-          (quarter * Math.PI) / 2,
-        );
+
         const title = [t.name, price, detail, ...here.map((p) => p.name)].join(
           " · ",
         );
@@ -157,8 +163,6 @@ export default function StreetTrack({
                 height: unit * (turned ? 1.207 : 1.008) + "cqw",
                 rotate: quarter * 90 + "deg",
                 "--strip": tone,
-                "--in-x": tab.x * unit + "cqw",
-                "--in-y": tab.z * unit + "cqw",
                 "--holder": owner && colors[owner.color],
               } as CSSProperties
             }
@@ -178,11 +182,25 @@ export default function StreetTrack({
         const prop = g.properties[t.id];
         const owner = g.players.find((p) => p.id === prop?.owner);
         const a = tracks.rectangle.anchors[t.id];
-        if (prop?.level && !flat) return null;
+        if (
+          !flat &&
+          (prop?.level || cornerKinds.some((kind) => kind === t.kind))
+        )
+          return null;
+        // Flat decorations are always above WebGL, even when behind a tower.
+        if (
+          landmarks.some((b) => {
+            const d = rotate(
+              { x: a.x * 0.811 - b.x, z: a.z * 0.803 - b.z },
+              yaw,
+            );
+            return Math.abs(d.x) < 0.74 && d.z > -1.32 && d.z < 0.54;
+          })
+        )
+          return null;
         // Leave the road clear above a pawn's face, including on the two side streets.
         if (
-          g.players.some((p) => {
-            if (p.rank) return false;
+          standing.some((p) => {
             if (p.pos === t.id) return true;
             const b = tracks.rectangle.anchors[p.pos];
             const d = rotate({ x: b.x - a.x, z: b.z - a.z }, yaw);

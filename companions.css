@@ -17,7 +17,8 @@
 .playing .bp-game[data-companions] .bp-board.hex-flat {
   overflow: visible;
 }
-.playing .bp-game[data-companions] .game-scene {
+/* Keep the WebGL viewport constant when auto-follow hides the corner cast. */
+.playing .bp-game[data-shape="rectangle"] .game-scene {
   position: absolute !important;
   inset: 0 -16% !important;
   width: 132% !important;
@@ -231,7 +232,7 @@
     padding-block: min(23vw, calc((100dvh - 166px) * 0.17));
     max-height: none;
   }
-  .playing .bp-game[data-companions] .game-scene {
+  .playing .bp-game[data-shape="rectangle"] .game-scene {
     inset: -23cqw 0 !important;
     width: 100% !important;
     height: calc(100% + 46cqw) !important;

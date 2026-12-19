@@ -342,6 +342,19 @@ function App() {
         : style
           ? "hero"
           : undefined;
+  // The static splash also covers initial JS and session restoration.
+  useEffect(() => {
+    const splash = document.getElementById("boot");
+    if (!splash) return;
+    // A saved login still needs the socket and wardrobe before the fitting room.
+    const ready = !!scene || loadFailed;
+    const delay = ready ? Math.max(0, 850 - performance.now()) : 12000;
+    const timer = window.setTimeout(() => {
+      splash.classList.add("leaving");
+      window.setTimeout(() => splash.remove(), 330);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [scene, loadFailed]);
   // A restored session should open directly on the current board.
   const [lobbyCode, rememberLobby] = useState<string>();
   useEffect(() => {
@@ -370,7 +383,7 @@ function App() {
         if ((e.target as Element).closest("button")) sound();
       }}
     >
-      {!g && <SkyCover theme={world.id} />}
+      {!g && (nick === null || picked) && <SkyCover theme={world.id} />}
       {waiting && scene && <SceneFlight key={scene} scene={scene} />}
       {g?.phase === "finished" && (
         <div className="scene comic-scene" aria-hidden>
@@ -386,8 +399,8 @@ function App() {
             <Dices size={27} />
             {!waiting ? (
               <strong>
-                Tỷ Phú <br />
-                <span>Gay</span>
+                Còn Thở <br />
+                <span>Còn Gỡ</span>
               </strong>
             ) : (
               <>
@@ -695,7 +708,7 @@ function GameLogo() {
     <div className="comic-logo">
       <Crown className="comic-crown" aria-hidden="true" />
       <h1>
-        <span>TỶ PHÚ</span> <span>GAY</span>
+        <span>CÒN THỞ</span> <span>CÒN GỠ</span>
       </h1>
       <i aria-hidden="true" />
     </div>

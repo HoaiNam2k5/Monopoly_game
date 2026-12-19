@@ -13,6 +13,7 @@ import {
 } from "react";
 import * as T from "three";
 import { StreetDistrict } from "./StreetDistrict";
+import { CornerLandmarks } from "./CornerLandmarks";
 import { paintBoard, boardSpan } from "./boardPaint";
 import {
   boardOffset,
@@ -223,12 +224,13 @@ const Plinth = memo(function Plinth({
   shape: BoardShape;
 }) {
   const { corners } = tracks[shape];
+  const gl = useThree((s) => s.gl);
   const texture = useMemo(() => {
     const map = new T.CanvasTexture(paintBoard(theme, shape, 2048));
     map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 4;
+    map.anisotropy = Math.min(12, gl.capabilities.getMaxAnisotropy());
     return map;
-  }, [theme, shape]);
+  }, [theme, shape, gl]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <>
@@ -550,19 +552,22 @@ function Pawn({
 
   const { anchors } = tracks[g.shape ?? "diamond"];
   const point = anchors[p.pos];
-  // Keep the same foot placement along the route so jumping heads clear the inner labels.
-  const strideOffset = rotate({ x: 0, z: 0.21 }, -yaw);
+  // Reserve the lower third of each rectangular cell for its caption.
+  const rectangle = g.shape === "rectangle";
+  const strideOffset = rotate({ x: 0, z: rectangle ? 0.105 : 0.21 }, -yaw);
   const offset = rotate(
     {
       x: ((at.indexOf(p) + 0.5) / at.length - 0.5) * 0.82,
-      z: 0.17,
+      z: rectangle ? 0.105 : 0.17,
     },
     -yaw,
   );
   const dest = {
     x: point.x + offset.x,
     z: point.z + offset.z,
-    scale: [0, 0.58, 0.41, 0.3, 0.24][at.length],
+    scale: (rectangle
+      ? [0, 0.426, 0.375, 0.29, 0.235]
+      : [0, 0.58, 0.41, 0.3, 0.24])[at.length],
   };
   const reaction = useRef({
     previous: g,
@@ -736,6 +741,7 @@ function Scene({
       >
         <Plinth shape={shape} theme={theme} />
         {shape === "rectangle" && <StreetDistrict theme={theme} />}
+        {shape === "rectangle" && <CornerLandmarks yaw={yaw} tilt={tilt} />}
 
         <group rotation-y={sceneryYaw}>
           <group position-y={0.105} position-x={-2.14}>
@@ -835,7 +841,7 @@ export default function Diorama(props: SceneProps) {
       camera={{ position: [0, 22, 10], near: 0.1, far: 80 }}
       flat
       style={{ aspectRatio: frameWidth + "/" + frameHeight(props.tilt) }}
-      dpr={{ low: 1, medium: 1.6, high: 2 }[props.quality]}
+      dpr={{ low: 1, medium: 1.85, high: 2.25 }[props.quality]}
       gl={{ antialias: true, alpha: true }}
       frameloop={!visible ? "never" : props.reduced ? "demand" : "always"}
     >

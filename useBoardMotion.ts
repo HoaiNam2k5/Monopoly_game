@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { trackingTail, trackingView } from "./boardCamera";
 import { boardScale, project, rotate, tracks, worldPoint } from "./layout";
 import { flatScale } from "./plotLayout";
 import { travelMs, type State } from "./shared";
@@ -11,12 +12,6 @@ export type Trip = {
   stops: number[];
 };
 export { stepMs } from "./shared";
-const cameraHold = 400;
-const cameraReturn = 600;
-const ease = (t: number) => {
-  const u = Math.max(0, Math.min(1, t));
-  return u * u * (3 - 2 * u);
-};
 
 // Both renderers and the tracking camera sample the same clock. A restored
 // snapshot has a move too, but only a new sequence should start a trip.
@@ -27,6 +22,7 @@ export function useBoardMotion(
 ) {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [following, follow] = useState(false);
+  const [landed, setLanded] = useState(false);
   const previous = useRef(g);
   useLayoutEffect(() => {
     const before = previous.current;
@@ -56,6 +52,7 @@ export function useBoardMotion(
         step: travelMs(stops.length - 1) / (stops.length - 1),
       };
     });
+    setLanded(false);
     follow(!spin.interacting());
   }, [g]);
   const shape = g.shape ?? "diamond";
@@ -101,7 +98,8 @@ export function useBoardMotion(
       const y = a.y + (b.y - a.y) * t;
       if (index !== previousIndex) {
         clear();
-        if (index < path.length - 1) {
+        if (index === path.length - 1) setLanded(true);
+        else {
           for (const i of [index, index + 1])
             cells[stops[i]]?.setAttribute("data-crossing", "");
         }
@@ -112,22 +110,17 @@ export function useBoardMotion(
         runner.style.top = 50 + y + "%";
       }
       if (following) {
-        const weight =
-          ease(ms / 400) *
-          (1 - ease((ms - duration - cameraHold) / cameraReturn));
-        const scale =
-          view.scale + (Math.max(view.scale, 1.65) - view.scale) * weight;
-        const dx =
-          view.x * (1 - weight) - (x * width * (scale - 0.36) * weight) / 100;
-        const dy =
-          view.y * (1 - weight) -
-          ((y - 1.7) * height * (scale - 0.46) * weight) / 100;
+        const {
+          x: dx,
+          y: dy,
+          scale,
+        } = trackingView(path, step, ms, view, width, height);
         camera.style.setProperty(
           "--tracking",
           `translate(${dx}px,${dy}px) scale(${scale})`,
         );
       }
-      if (ms < duration + (following ? cameraHold + cameraReturn : 0))
+      if (ms < duration + (following ? trackingTail : 0))
         frame = requestAnimationFrame(tick);
       else finish();
     };
@@ -142,5 +135,5 @@ export function useBoardMotion(
       camera.style.removeProperty("--tracking");
     };
   }, [trip, following, stage, interrupt, view, rotation, shape, tilt]);
-  return { trip, following };
+  return { trip, following, movingId: landed ? undefined : trip?.id };
 }

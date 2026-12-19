@@ -208,3 +208,19 @@ Chỉ đọc, ghi và chạy Git trong D:/Monopoly_game, không kho liên quan. 
 ## Rèm sân khấu ghép nhanh
 Chỉ đọc, ghi và chạy Git trong D:/Monopoly_game. Không có kho liên quan. Dùng chung sân khấu phòng chờ, giữ thời gian tìm trận và vị trí theo màu ghế.
 Đã kiểm tra build, 54/54 kiểm thử, ghép nhanh 2D và 3D (10,06 giây), hủy, bot, đủ bốn người, phòng thường và chơi lại trên Edge. Chưa phát hành.
+
+## Âm thanh sân khấu, màn tải, mèo và phòng thử đồ
+Kho duy nhất được sửa và chạy Git là D:/Monopoly_game. Không có kho liên quan. Đồng bộ âm thanh với rèm, thay chân dung, bỏ video ở bước chọn tướng, thêm màn tải trước React. Kiểm tra build, ảnh và luồng Edge.
+Đạt build, 54/54, Edge 4 phiên và ghép nhanh 2D/3D. Đã xem ảnh màn tải, mèo che mắt và phòng thử đồ. Đã đo phát âm thanh ở phòng, ghép và mở trận. Chưa phát hành.
+
+## Phòng thử 3D
+Kho duy nhất đọc, ghi và chạy Git D:/Monopoly_game. Dựng nội thất và đèn cùng cảnh nhân vật. Kiểm tra trên Edge, giữ dự phòng 2D.
+Đã dựng cảnh Three.js và xuất boutique.webp cho 2D. Đạt build, 54/54, Edge 4 phiên, ghép nhanh và lưu trang phục. Kiểm tra ảnh 1440×900, 390×844, 740×360. Chưa phát hành.
+
+## Camera và ô đất
+Kho duy nhất sửa và chạy Git D:/Monopoly_game, không có kho liên quan. Kiểm tra bám quân, nhãn trên ô và độ nét ở các góc xoay. Kiểm thử bằng Edge và unit.
+Đã giảm zoom tự động còn 1,18×, căn nhãn vào ô khi dừng, tăng độ phân giải 2D/3D. Build, 55/55, test:3d và test:browser đạt. Chưa phát hành.
+
+## Mô hình bốn góc
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Dựng mô hình 3D bốn góc, kiểm tra thăm tù và vào tù, xoay bàn, nhãn và chế độ 2D.
+Đã dựng bốn mô hình tại mép trong. Đã xem ảnh Edge khi xoay, zoom 166% và bị giam. test:3d đạt, sau tinh chỉnh đã kiểm tra lại ảnh Edge, build và 55/55 test. Chưa phát hành.

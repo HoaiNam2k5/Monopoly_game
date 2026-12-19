@@ -27,6 +27,7 @@ import { avatar, colors, names } from "./ui";
 import { vnd } from "./currency";
 import { PreviewGuard } from "./Wardrobe";
 import { VehicleIcon } from "./VehicleIcon";
+import { stageSounds } from "./audio";
 import "./theatre.css";
 
 const RoomCast = lazy(() => import("./RoomCast"));
@@ -42,13 +43,31 @@ type Props = {
 
 const modelKey = (p: Player) =>
   [p.id, p.piece, p.look?.gender, p.look?.outfit].join("-");
-function Drapes() {
+function Drapes({ onReveal }: { onReveal: () => void }) {
   const [opened, setOpened] = useState(false);
   if (opened) return null;
   return (
     <div className="velvet" aria-hidden>
-      <i onAnimationEnd={() => setOpened(true)} />
+      <i onAnimationStart={onReveal} onAnimationEnd={() => setOpened(true)} />
       <i />
+    </div>
+  );
+}
+
+function Arrival({ applaud }: { applaud?: () => void }) {
+  // Removing the drapes changes the stars' delay and can restart the animation.
+  const welcomed = useRef(false);
+  function welcome() {
+    if (welcomed.current || !applaud) return;
+    welcomed.current = true;
+    applaud();
+  }
+  return (
+    <div className="arrival-fx" aria-hidden>
+      <span onAnimationStart={welcome}>✦</span>
+      <span>✦</span>
+      <span>✧</span>
+      <span>✦</span>
     </div>
   );
 }
@@ -293,6 +312,8 @@ export function Theatre({
   vacant?: (i: number) => ReactNode;
 }) {
   const intro = mode === "quick-intro";
+  const [sounds] = useState(stageSounds);
+  useEffect(() => sounds.stop, [sounds]);
   const Root = intro ? "section" : "main";
   // Quick matches reuse vacant colors and shuffle turn order at kickoff.
   const seats =
@@ -384,12 +405,7 @@ export function Theatre({
                         <VehicleIcon ship={p.look?.ship} />
                       </div>
                     )}
-                    <div className="arrival-fx" aria-hidden>
-                      <span>✦</span>
-                      <span>✦</span>
-                      <span>✧</span>
-                      <span>✦</span>
-                    </div>
+                    <Arrival applaud={here ? sounds.applause : undefined} />
                     {here && (
                       <span className="actor-description">
                         {names[p.piece]}
@@ -408,7 +424,9 @@ export function Theatre({
                         </small>
                       </div>
                     )}
-                    {(intro || !initial.current.has(p.id)) && <Drapes />}
+                    {(intro || !initial.current.has(p.id)) && (
+                      <Drapes onReveal={sounds.curtain} />
+                    )}
                   </>
                 ) : (
                   <>
@@ -436,7 +454,7 @@ export function Theatre({
       </section>
       {!intro && (
         <div className="curtain-call">
-          <Drapes />
+          <Drapes onReveal={sounds.curtain} />
         </div>
       )}
       {footer}

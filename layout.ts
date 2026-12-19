@@ -1,5 +1,6 @@
 import type { BoardShape } from "./shared";
 import config from "./blender/config.json";
+export const cornerKinds = ["start", "visit", "park", "jail"] as const;
 export const { pitch, cameraTilt, cameraDistance } = config;
 function radial(n: number, r: number, offset = 0) {
   return Array.from({ length: n }, (_, i) => {
@@ -74,6 +75,16 @@ export const tracks = {
   circle: track(radial(40, 6.35), 0.91, 0, 1, true),
   octagon: track(radial(8, 6.5, 0.5), 0.865, 0, 1, true),
 } satisfies Record<BoardShape, ReturnType<typeof track>>;
+// Keep the upper silhouette inside the road, clear of the HTML title strips.
+export function landmarkPosition(id: number, yaw: number, tilt: number) {
+  const a = tracks.rectangle.anchors[id];
+  const inset = rotate(
+    { x: 0, z: Math.min(0.47, 0.37 * Math.tan((tilt * Math.PI) / 180)) },
+    -yaw,
+  );
+  const lane = 0.794 - 0.038 * Math.sin(yaw) ** 2;
+  return { x: a.x * lane + inset.x, z: a.z * 0.735 + inset.z };
+}
 export const { anchors } = tracks.diamond;
 export function anchor(i: number) {
   if (!Number.isInteger(i) || i < 0 || i >= 40)

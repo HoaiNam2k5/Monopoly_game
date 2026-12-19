@@ -10,6 +10,7 @@ import {
   type Group,
 } from "three";
 import { Building, Model, usePawnModel } from "./Diorama";
+import { Boutique } from "./Boutique";
 import { Vehicle } from "./Vehicle";
 import { houses } from "./ui";
 import type { Appearance } from "./shared";
@@ -24,6 +25,7 @@ type Props = Appearance & {
   shots?: (Appearance & { key: string; kind: string })[];
   capture?: (key: string, url: string) => void;
   still?: boolean;
+  boutique?: boolean;
 };
 
 function Hero(props: Props) {
@@ -101,6 +103,12 @@ function Turntable(props: Props) {
         : 0.42 + clock.elapsedTime * 0.29);
   });
   useLayoutEffect(props.ready, []);
+  if (props.boutique)
+    return (
+      <group ref={model} scale={1.07} position-y={-0.005}>
+        <Hero {...props} />
+      </group>
+    );
   return (
     <group
       scale={Math.min(
@@ -217,14 +225,46 @@ export default function Fitting(props: Props) {
   const frame = useRef(-1);
   return (
     <Canvas
-      orthographic
-      camera={{ position: [0, 0, 600], near: 1, far: 1200, zoom: 1 }}
-      dpr={[1, 2]}
+      shadows={!!props.boutique}
+      orthographic={!props.boutique}
+      camera={
+        props.boutique
+          ? { position: [0, 1.12, 3.25], near: 0.06, far: 30 }
+          : { position: [0, 0, 600], near: 1, far: 1200, zoom: 1 }
+      }
+      dpr={[1, props.boutique ? 1.5 : 2]}
       flat
       gl={{ antialias: true, alpha: true }}
     >
-      <ambientLight intensity={1.65} />
-      <directionalLight position={[-2, 4, 3]} intensity={2.4} />
+      {props.boutique ? (
+        <>
+          <Boutique />
+          <hemisphereLight args={["#fff9f5", "#ffbae2", 1.54]} />
+          <directionalLight
+            castShadow
+            shadow-mapSize={[1024, 1024]}
+            shadow-camera-left={-2.6}
+            shadow-camera-right={2.6}
+            shadow-camera-top={2.6}
+            shadow-camera-bottom={-2.6}
+            shadow-normalBias={0.009}
+            shadow-bias={-0.00015}
+            color="#ffebcb"
+            position={[-2, 4, 3]}
+            intensity={2.25}
+          />
+          <directionalLight
+            color="#a6eaff"
+            position={[2, 2, -3]}
+            intensity={2.3}
+          />
+        </>
+      ) : (
+        <>
+          <ambientLight intensity={1.65} />
+          <directionalLight position={[-2, 4, 3]} intensity={2.4} />
+        </>
+      )}
       <Suspense fallback={null}>
         <Turntable {...props} />
       </Suspense>

@@ -81,16 +81,17 @@
   text-shadow: 0 0.045em #ffbb39;
 }
 .welcome .comic-logo h1 span + span {
-  font-size: 1.36em;
+  font-size: 1.05em;
+  margin-top: 0.23em;
   letter-spacing: -0.05em;
   color: var(--pop);
   text-shadow: 0 0.044em #b42a66;
 }
 .comic-logo i {
   position: absolute;
-  right: -8%;
-  bottom: -8%;
-  width: 30%;
+  right: -17%;
+  bottom: -9%;
+  width: 23%;
   aspect-ratio: 1;
   background: url("./toy.svg") center/contain no-repeat;
   transform: rotate(12deg);
@@ -243,7 +244,7 @@
   }
   .welcome .landing .comic-logo h1,
   .comic-logo h1 {
-    font-size: clamp(32px, 10vw, 54px);
+    font-size: min(7.25vw, 54px);
     transform: rotate(-3deg);
   }
   .welcome .comic-logo h1 span {
@@ -251,7 +252,8 @@
     vertical-align: middle;
   }
   .welcome .comic-logo h1 span + span {
-    font-size: 1.08em;
+    margin-top: 0;
+    font-size: 1em;
   }
   .comic-logo i {
     right: -21%;

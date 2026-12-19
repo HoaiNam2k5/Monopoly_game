@@ -60,7 +60,7 @@
   left: calc(48% + 57px);
   fill: #fff;
 }
-.welcome :is(.hero-choice, .selection, .lobby.paper, .account) {
+.welcome :is(.fitting-controls, .selection, .lobby.paper, .account) {
   animation: card-arrive 0.8s 0.48s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
 }
 @keyframes flight-end {
@@ -92,24 +92,49 @@
   border-radius: 16px;
   background: #fffdf2;
 }
-.hero-choice.paper {
+.welcome:has(.hero-choice) {
+  min-height: 100svh;
+  overflow: clip;
+  background: linear-gradient(#352443 0 49%, #944d55 72%, #562839);
+}
+.welcome main.landing.signed:has(.hero-choice) {
+  grid-template-columns: 1fr;
+  width: min(1480px, 92%);
+  padding: 20px 0 40px;
+}
+.landing:has(.hero-choice) .comic-title {
+  display: none;
+}
+.hero-choice {
   display: grid;
   width: 100%;
-  gap: 14px;
-  padding: 18px 22px 22px;
+  grid-template-columns: minmax(0, 1fr) minmax(332px, 31%);
+  align-items: center;
+  gap: 3%;
+}
+.fitting-controls {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  gap: 20px;
+  padding: 22px 24px 30px;
   color: var(--ink);
-  background: #fffdf2;
-  border: 3px solid;
+  background: linear-gradient(140deg, #fffbee, #fff6e6 62%, #ffded1);
+  border: 3px solid #753b51;
   border-radius: 28px;
   box-shadow:
-    7px 8px var(--ink),
-    12px 14px #fd708c;
+    inset 0 0 0 4px #ffdd98,
+    inset 0 0 0 6px #fffdf4,
+    0 5px 0 #bb685e,
+    0 9px 0 #56233a,
+    0 22px 38px #30102f66;
 }
 .hero-choice h2 {
   margin: 0;
   text-transform: uppercase;
   text-align: center;
-  font-size: clamp(21px, 3vw, 26px);
+  font-size: clamp(21px, 3vw, 30px);
   font-weight: 1000;
 }
 .journey-sky {
@@ -118,77 +143,64 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 12px 22px;
-  height: clamp(212px, 33svh, 318px);
-  background:
-    radial-gradient(circle at 55% 80%, #fff2d8 5%, transparent 60%),
-    linear-gradient(#92c7ff, #ccf8ff 62%, #fff8d5);
-  overflow: clip;
-  border: 2px solid;
-  border-radius: 22px;
+  padding-inline: 9%;
+  aspect-ratio: 640/520;
+  width: 100%;
+  max-width: 89svh;
+  margin: auto;
 }
-.journey-sky::before {
-  content: "";
+/* The lightweight mode uses a render of the same room with its own CSS actor. */
+.fitting-set {
   position: absolute;
-  inset: 0;
+  pointer-events: none;
+  left: 50%;
+  top: 47.5%;
+  translate: -50% -50%;
+  width: min(215svh, 284%);
+  aspect-ratio: 2;
+  background: url("./boutique.webp") center/contain no-repeat;
+  mask-image: linear-gradient(black 89%, transparent);
   z-index: -1;
-  background:
-    radial-gradient(circle at 0 85%, #fff 15%, transparent 15.5%),
-    radial-gradient(circle at 17% 108%, #fff 17%, transparent 17.5%),
-    radial-gradient(circle at 80% 118%, #fff 22%, transparent 22.5%),
-    radial-gradient(circle at 100% 92%, #fff 17%, transparent 17.5%),
-    radial-gradient(#fff7 1.5px, transparent 2px) 0 0/15px 15px;
-}
-.flight-glint,
-.flight-star {
-  position: absolute;
-  top: 17%;
-  left: 12%;
-  height: 34px;
-  width: 34px;
-  fill: #ffde4a;
-  animation: bob 3s ease-in-out infinite;
-}
-.flight-star {
-  left: auto;
-  top: 12%;
-  right: 14%;
-  height: 25px;
-  width: 25px;
-  fill: #ff8eae;
-  animation-delay: -1s;
 }
 .journey-preview {
   position: absolute;
-  inset: 0 0 42px;
+  inset: 0;
+}
+.studio-3d {
+  transition: opacity 0.24s ease;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.welcome:has(.hero-choice) .brand {
+  color: white;
+  text-shadow: 0 2px 4px #261532;
 }
 .journey-flat {
   position: absolute;
-  inset: 3% 0 -4%;
+  inset: 12% 11% 14%;
   display: grid;
   place-items: center;
-  animation: bob 3s ease-in-out infinite;
 }
+
 .journey-flat .figurine {
+  translate: 0 7%;
   width: auto;
-  height: 74%;
-  transform: translateY(-6%);
-}
-.journey-flat svg {
-  position: absolute;
-  bottom: 0;
-  width: 76%;
-  height: 39%;
-  filter: drop-shadow(0 4px 2px #542e5d44);
+  height: 87%;
+  filter: drop-shadow(0 6px 3px #73285b35);
 }
 .journey-sky strong {
   position: absolute;
-  bottom: 7px;
+  bottom: 0;
   left: 50%;
   translate: -50%;
   border-radius: 18px;
   padding: 4px 16px;
-  background: var(--ink);
+  background: linear-gradient(#683962, #3a1d48);
+  border: 2px solid #ffd277;
+  box-shadow: 0 3px 0 #713953;
   color: #fffdf2;
   font-weight: 1000;
   white-space: nowrap;
@@ -196,9 +208,11 @@
 }
 .journey-sky button,
 .journey-continue {
-  background: #ffde4a;
-  border: 2px solid var(--ink);
-  box-shadow: 2px 3px var(--ink);
+  background: linear-gradient(#fff292, #ffbb3d);
+  border: 2px solid #6c334b;
+  box-shadow:
+    inset 0 2px 0 #fffacb,
+    0 3px #783547;
 }
 .journey-sky button {
   z-index: 1;
@@ -238,22 +252,51 @@
   font-weight: 1000;
   border-radius: 14px;
 }
-@media (max-width: 840px) {
-  .welcome:has(.land-rush):has(.hero-choice, .journey-loading) {
-    --shot: clamp(176px, 28svh, 286px);
+@media (max-width: 780px) and (orientation: portrait), (max-width: 620px) {
+  .welcome main.landing.signed:has(.hero-choice) {
+    width: min(490px, 91%);
+    padding: 0 0 26px;
   }
-  .hero-choice.paper {
-    padding: 12px 15px 18px;
-    gap: 10px;
+  .journey-flat .figurine {
+    height: 99%;
+    translate: 0 6%;
+  }
+  .hero-choice {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
   .journey-sky {
-    padding-inline: 6px;
-    height: clamp(192px, 29svh, 260px);
+    max-width: 54svh;
+    padding-inline: 6%;
+  }
+  .fitting-controls {
+    padding: 12px 15px 18px;
+    gap: 10px;
   }
   .journey-actions button {
     padding-inline: 9px;
   }
   .journey-continue {
     font-size: 16px;
+  }
+}
+@media (max-height: 520px) and (min-width: 621px) {
+  .welcome main.landing.signed:has(.hero-choice) {
+    padding: 0 0 20px;
+  }
+  .hero-choice {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  .fitting-controls {
+    padding: 8px 12px 14px;
+    gap: 8px;
+  }
+  .journey-sky {
+    padding-inline: 2%;
+    max-width: 82svh;
+  }
+  .journey-continue {
+    font-size: 16px;
+    padding-inline: 8px;
   }
 }

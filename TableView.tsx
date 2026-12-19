@@ -245,6 +245,7 @@ export function TableView({
             )}
             {g.shape === "rectangle" ? (
               <StreetTrack
+                movingId={display.movingId}
                 {...{ g, tiles, theme, yaw, tilt, select }}
                 selected={view}
               />

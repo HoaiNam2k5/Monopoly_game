@@ -11,7 +11,7 @@ import {
   Venus,
 } from "lucide-react";
 import { PreviewGuard, Wardrobe } from "./Wardrobe";
-import { VehicleIcon } from "./VehicleIcon";
+
 import { avatar, colors, names } from "./ui";
 import type { Appearance, Reply } from "./shared";
 import "./journey.css";
@@ -70,26 +70,25 @@ function Preview({ hero, world }: { hero: Appearance; world: string }) {
       inert
       aria-hidden
     >
+      {(flat || !ready) && <div className="fitting-set" />}
       {!flat && (
-        <PreviewGuard fallback={() => setFlat(true)}>
-          <Suspense fallback={null}>
-            <Fitting
-              {...hero}
-              tab="ship"
-              world={world}
-              color={colors[0]}
-              yaw={yaw}
-              ready={() => setReady(true)}
-            />
-          </Suspense>
-        </PreviewGuard>
-      )}
-      {(flat || !ready) && (
-        <div className="journey-flat">
-          {avatar(hero)}
-          <VehicleIcon ship={hero.look.ship} />
+        <div className="studio-3d" style={{ opacity: ready ? 1 : 0 }}>
+          <PreviewGuard fallback={() => setFlat(true)}>
+            <Suspense fallback={null}>
+              <Fitting
+                {...hero}
+                boutique
+                tab="skin"
+                world={world}
+                color={colors[0]}
+                yaw={yaw}
+                ready={() => setReady(true)}
+              />
+            </Suspense>
+          </PreviewGuard>
         </div>
       )}
+      {(flat || !ready) && <div className="journey-flat">{avatar(hero)}</div>}
     </div>
   );
 }
@@ -123,17 +122,8 @@ export function HeroChoice({
     choose({ piece: nextPiece, look: drafts.current[nextPiece] ?? look });
   }
   return (
-    <section className="hero-choice paper" aria-labelledby="journey-title">
-      <div className="identity">
-        <strong>{nick}</strong>
-        <button type="button" disabled={disabled} onClick={logout}>
-          <LogOut size={16} /> Đăng xuất
-        </button>
-      </div>
-      <h2 id="journey-title">Chọn nhân vật</h2>
+    <section className="hero-choice" aria-labelledby="journey-title">
       <div className="journey-sky">
-        <Sparkles className="flight-glint" aria-hidden />
-        <Star className="flight-star" aria-hidden />
         <Preview hero={hero} world={world} />
         <button
           aria-label="Skin trước"
@@ -153,53 +143,62 @@ export function HeroChoice({
           {names[piece]}
         </strong>
       </div>
-      <div className="journey-gender" role="group" aria-label="Nhân vật">
-        {(["male", "female"] as const).map((gender) => (
-          <button
-            key={gender}
-            aria-pressed={look.gender === gender}
-            disabled={disabled}
-            onClick={() => choose({ piece, look: { ...look, gender } })}
-          >
-            {gender === "male" ? (
-              <>
-                <Mars /> Nam
-              </>
-            ) : (
-              <>
-                <Venus /> Nữ
-              </>
-            )}
+      <div className="fitting-controls">
+        <div className="identity">
+          <strong>{nick}</strong>
+          <button type="button" disabled={disabled} onClick={logout}>
+            <LogOut size={16} /> Đăng xuất
           </button>
-        ))}
-      </div>
-      {error && <div role="alert">{error}</div>}
-      <div className="journey-actions">
-        <Wardrobe
-          outfits={outfits}
-          p={{ ...hero, color: 0 }}
-          world={world}
-          disabled={disabled}
-          save={(choice, finish) =>
-            save(choice, (message) => {
-              if (!message) {
-                drafts.current[choice.piece] = choice.look;
-                choose(choice);
-                report("");
-              }
-              finish(message);
-            })
-          }
-        />
-        <button
-          className="journey-continue"
-          disabled={disabled}
-          onClick={() =>
-            save(hero, (message) => (message ? report(message) : next()))
-          }
-        >
-          Vào sảnh <ArrowRight />
-        </button>
+        </div>
+        <h2 id="journey-title">Chọn nhân vật</h2>
+        <div className="journey-gender" role="group" aria-label="Nhân vật">
+          {(["male", "female"] as const).map((gender) => (
+            <button
+              key={gender}
+              aria-pressed={look.gender === gender}
+              disabled={disabled}
+              onClick={() => choose({ piece, look: { ...look, gender } })}
+            >
+              {gender === "male" ? (
+                <>
+                  <Mars /> Nam
+                </>
+              ) : (
+                <>
+                  <Venus /> Nữ
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+        {error && <div role="alert">{error}</div>}
+        <div className="journey-actions">
+          <Wardrobe
+            outfits={outfits}
+            p={{ ...hero, color: 0 }}
+            world={world}
+            disabled={disabled}
+            save={(choice, finish) =>
+              save(choice, (message) => {
+                if (!message) {
+                  drafts.current[choice.piece] = choice.look;
+                  choose(choice);
+                  report("");
+                }
+                finish(message);
+              })
+            }
+          />
+          <button
+            className="journey-continue"
+            disabled={disabled}
+            onClick={() =>
+              save(hero, (message) => (message ? report(message) : next()))
+            }
+          >
+            Vào sảnh <ArrowRight />
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -4,7 +4,7 @@ import { effectText } from "./data";
 import type { Card, State } from "./shared";
 import "./eventCard.css";
 
-const readMs = 9000;
+const readMs = 4500;
 
 export function DeckEmblem({ deck }: { deck: Card["deck"] }) {
   const id = useId();
@@ -125,6 +125,9 @@ export function EventCard({
         <span>{luck ? "Khí vận" : "Cơ hội"}</span>
       </span>
       <span className="ticket-copy" aria-live="polite">
+        {shown.drawnBy && (
+          <span className="ticket-owner">{shown.drawnBy} rút thẻ</span>
+        )}
         <b>{value.title}</b>
         <span>{value.text}</span>
         <strong>{effectText(value.effect)}</strong>

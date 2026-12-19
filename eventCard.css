@@ -59,11 +59,18 @@
   font-weight: 1000;
   white-space: nowrap;
 }
+.event-ticket .ticket-owner {
+  color: var(--deep);
+  font-size: .86em;
+  font-weight: 900;
+  padding-right: 22px;
+  overflow-wrap: anywhere;
+}
 .event-ticket .ticket-copy {
   display: grid;
   justify-items: start;
   align-content: center;
-  gap: 9px;
+  gap: 6px;
   padding: 20px 15px 23px;
   font-weight: 700;
 }

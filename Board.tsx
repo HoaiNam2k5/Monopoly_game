@@ -55,7 +55,7 @@ import {
 import type { Action, Player, State, Tile } from "./shared";
 import { colors, avatar, names, diceStyles, diceSkin } from "./ui";
 import { tiles, config } from "./data";
-import { tradable, legal, worth, redeemCost } from "./engine";
+import { legal, worth, redeemCost } from "./engine";
 import "./board.css";
 import "./streets.css";
 import { Crown, Dices, Trophy, RotateCcw } from "lucide-react";
@@ -423,7 +423,7 @@ export default function Board(props: Props) {
     0,
     Math.ceil(((g.endsAt ?? clockNow) - clockNow) / 1000),
   );
-  const display = useDisplay(g, !!props.demo);
+  const display = useDisplay(g, me, !!props.demo);
   const arrest = useArrest(g, display);
   const prior = useRef(g);
   useEffect(() => stopVoice, []);
@@ -519,13 +519,6 @@ export default function Board(props: Props) {
       {label}
     </button>
   );
-  const tradeEnabled =
-    !props.demo &&
-    mine &&
-    !g.trade &&
-    ["roll", "end"].includes(g.phase) &&
-    g.players.some((p) => p.id !== me && p.online && !p.rank) &&
-    Object.entries(g.properties).some(([i, p]) => tradable(g, +i, p.owner));
   const events = g.log
     .filter(
       (entry) =>
@@ -592,14 +585,6 @@ export default function Board(props: Props) {
             )}
             {action("end", "Kết thúc lượt", legal(g, me, "build", tile.id))}
           </>
-        )}
-        {tradeEnabled && (
-          <button
-            className="secondary deal-link"
-            onClick={() => setView("trade")}
-          >
-            Trao đổi
-          </button>
         )}
       </footer>
     </div>

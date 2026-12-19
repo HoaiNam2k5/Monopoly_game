@@ -284,6 +284,7 @@ test("rút hết từng bộ, không lặp, xáo lại đúng bộ", () => {
       g.phase = "roll";
       dice(g, 1, 2);
       assert.equal(g.card!.value.deck, name);
+      assert.equal(g.card!.drawnBy, p.name);
       ids.add(g.card!.value.id);
     }
     const n = d.draw.length;
@@ -456,7 +457,7 @@ test("Tiền thuê, rút thẻ, phá sản và thắng có tín hiệu riêng", 
   assert.equal(gameCues(prev, g, g.turn, 0.15).at(-1)?.cue, "cry");
   const after = structuredClone(g);
   after.version++;
-  after.card = { seq: after.version, value: cards[0] };
+  after.card = { seq: after.version, drawnBy: after.players[0].name, value: cards[0] };
   assert.deepEqual(gameCues(g, after, owner, 0.15), [{ cue: "card", at: 0 }]);
   const ended = structuredClone(after);
   ended.phase = "finished";

@@ -47,7 +47,7 @@ class Guard extends Component<
     return this.state.failed ? null : this.props.children;
   }
 }
-export function useDisplay(g: State, demo = false) {
+export function useDisplay(g: State, me: string, demo = false) {
   const [mode, set] = useState(demo || localStorage.viewMode !== "2d");
   const [failure, fail] = useState(false);
   const [quality, setQuality] = useState<Quality>(
@@ -59,7 +59,7 @@ export function useDisplay(g: State, demo = false) {
   );
   const spin = useBoardSpin();
   const [tilt, angle] = useState(cameraTilt);
-  const motion = useBoardMotion(g, spin, mode ? tilt : undefined);
+  const motion = useBoardMotion(g, me, spin, mode ? tilt : undefined);
   const [environment, fx] = useState(localStorage.environment !== "off");
 
   function switchMode() {

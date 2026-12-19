@@ -4,13 +4,25 @@ import { MessageCircle, Send, Trophy, X } from "lucide-react";
 import type { Socket } from "socket.io-client";
 import { TableReactions } from "./TableReactions";
 import { throwables, type Player, type Reply, type ChatLine } from "./shared";
+import { avatar, names } from "./ui";
+import type { Appearance } from "./shared";
 import "./club.css";
 
-export function Standings({ socket }: { socket: Socket }) {
+export function Standings({
+  socket,
+  hero,
+  nick,
+}: {
+  socket: Socket;
+  hero: Appearance;
+  nick: string;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [data, set] = useState<Reply["standings"]>();
   const [error, fail] = useState("");
-  function open() {
+  const [profile, setProfile] = useState(false);
+  function open(personal: boolean) {
+    setProfile(personal);
     ref.current?.showModal();
     fail("");
     set(undefined);
@@ -21,16 +33,32 @@ export function Standings({ socket }: { socket: Socket }) {
   }
   return (
     <>
-      <button type="button" className="club-button" onClick={open}>
+      <button
+        type="button"
+        className="club-profile"
+        onClick={() => open(true)}
+        aria-label={"Hồ sơ của " + nick}
+      >
+        {avatar(hero)}
+        <span>
+          <b>{nick}</b>
+          <small>Hồ sơ ›</small>
+        </span>
+      </button>
+      <button type="button" className="club-button" onClick={() => open(false)}>
         <Trophy size={16} /> Xếp hạng
       </button>
       {createPortal(
-        <dialog className="club" ref={ref} aria-label="Bảng xếp hạng">
+        <dialog
+          className="club"
+          ref={ref}
+          aria-label={profile ? "Hồ sơ người chơi" : "Bảng xếp hạng"}
+        >
           <header>
             <Trophy />
-            Bảng xếp hạng
+            {profile ? "Hồ sơ người chơi" : "Bảng xếp hạng"}
             <button
-              aria-label="Đóng bảng xếp hạng"
+              aria-label={profile ? "Đóng hồ sơ" : "Đóng bảng xếp hạng"}
               onClick={() => ref.current?.close()}
             >
               <X />
@@ -38,7 +66,15 @@ export function Standings({ socket }: { socket: Socket }) {
           </header>
           {data ? (
             <>
-              <strong>{data.mine.name}</strong>
+              {profile ? (
+                <div className="club-portrait">
+                  {avatar(hero)}
+                  <strong>{data.mine.name}</strong>
+                  <span>{names[hero.piece]}</span>
+                </div>
+              ) : (
+                <strong>{data.mine.name}</strong>
+              )}
               <div className="club-score">
                 <span>
                   <b>{data.mine.played}</b>Đã chơi
@@ -57,22 +93,26 @@ export function Standings({ socket }: { socket: Socket }) {
                 </span>
               </div>
               <small>
-                Top 20 theo số trận thắng. Chỉ tính ván không có bot kể từ khi
-                cập nhật.
+                {!profile && "Top 20 theo số trận thắng. "}Chỉ tính ván không có
+                bot.
               </small>
-              <ol>
-                {data.top.map((p, i) => (
-                  <li key={p.name} data-me={p.name === data.mine.name}>
-                    <b>{["🥇", "🥈", "🥉"][i] ?? i + 1}</b>
-                    <strong>{p.name}</strong>
-                    <span>
-                      {p.wins} thắng · {p.played} trận
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              {!data.top.length && (
-                <p>Chưa có kết quả. Ai sẽ lên ngôi đầu tiên?</p>
+              {!profile && (
+                <>
+                  <ol>
+                    {data.top.map((p, i) => (
+                      <li key={p.name} data-me={p.name === data.mine.name}>
+                        <b>{["🥇", "🥈", "🥉"][i] ?? i + 1}</b>
+                        <strong>{p.name}</strong>
+                        <span>
+                          {p.wins} thắng · {p.played} trận
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  {!data.top.length && (
+                    <p>Chưa có kết quả. Ai sẽ lên ngôi đầu tiên?</p>
+                  )}
+                </>
               )}
             </>
           ) : (

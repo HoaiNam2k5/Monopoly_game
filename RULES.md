@@ -15,9 +15,6 @@ Chạm vào ô hoặc vào Tài sản rồi chọn tên đất để xem sổ đ
 Sở hữu 1 đến 4 tuyến giao thông thu lần lượt 25.000, 50.000, 100.000, 200.000 ₫. Một tiện ích thu 4.000 ₫ nhân tổng điểm xúc xắc, hai tiện ích thu 10.000 ₫ nhân tổng điểm. Tính cả ô đã thế chấp khi đếm số lượng.
 ## Xây nhà và khách sạn
 Lần đầu mua đất, bạn chưa thể xây ngay. Mỗi lần dừng lại trên đất đã sở hữu, chọn Xây nhà để tăng một cấp hoặc Kết thúc lượt để bỏ qua. Không cần gom nhóm. Ô phải được chuộc và bạn phải đủ tiền. Sau 4 nhà, lần quay lại tiếp theo có thể nâng thành khách sạn. Khi bán, bạn lấy lại nửa giá xây mỗi cấp. Bán khách sạn đưa ô về 4 nhà.
-## Trao đổi
-Trước khi đổ hoặc kết thúc lượt, chọn Trao đổi, chọn đối tác trực tuyến, đất đưa và nhận cùng số tiền bù nếu có. Mỗi bên phải đưa ít nhất một tài sản hoặc tiền. Mỗi đề nghị đổi tối đa một ô mỗi bên. Đất phải hết thế chấp và trên ô không có công trình.
-Đối tác có thể đồng ý hoặc từ chối. Người gửi được hủy. Chỉ khi đối tác đồng ý thì tiền và tài sản mới chuyển cùng lúc. Hết lượt thì đề nghị tự hủy.
 ## Vào tù và rút thẻ
 Bị đưa thẳng vào tù không nhận lương cho đoạn chuyển và mất lượt thưởng. Khi đến lượt, bấm Ra tù để nộp 50.000 ₫ hoặc dùng thẻ miễn phí rồi đổ xúc xắc. Bạn cũng có thể thử lắc đôi miễn phí. Lắc đôi ra tù được đi nhưng không thêm lượt. Trượt lần ba thì nghỉ hết lượt đó và được thả.
 Bộ Cơ Hội có 13 lá, Khí Vận có 12 lá. Hai bộ xáo riêng, rút tự động và xáo lại khi cạn. Thẻ ra tù được giữ đến khi dùng hoặc bị loại. Thẻ về Xuất phát thưởng 200.000 ₫. Thẻ tiến 3 ô xử lý điểm đến và lương qua mốc, không rút nối tiếp.

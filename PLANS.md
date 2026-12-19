@@ -247,3 +247,6 @@ Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Làm d
 ## Xây nhà khi quay lại đất
 Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Kiểm tra mua, quay lại, xây một cấp, thuê và bot.
 Đã sửa luật, sổ đỏ, thao tác xây và hướng dẫn. Build đạt, 58/58 bài kiểm thử đạt.
+## Hồ sơ và lượt chơi
+Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Thêm hồ sơ sảnh, bỏ nút trao đổi, ghi người rút thẻ, giảm thời gian và chỉ bám quân mình. Kiểm tra build, luật và trình duyệt.
+Đã hoàn tất. Build, 58/58 và toàn ván 4 trình duyệt đạt. Edge kiểm tra hồ sơ 375px và hai thẻ trong demo. Chưa phát hành.

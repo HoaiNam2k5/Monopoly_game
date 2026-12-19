@@ -537,10 +537,11 @@ try {
     const ticket = page.locator("button.bp-card");
     await ticket.waitFor();
     assert.equal(await ticket.locator(".deck-emblem").count(), 1);
+    assert.match(await ticket.locator(".ticket-owner").innerText(), /^(Mơ|Tuấn|Bắp|Mi) rút thẻ$/i);
     if (name === "Cơ Hội") {
-      await page.waitForTimeout(5800);
+      await page.waitForTimeout(2700);
       assert.ok(await ticket.isVisible());
-      await ticket.waitFor({ state: "detached", timeout: 5000 });
+      await ticket.waitFor({ state: "detached", timeout: 3000 });
     } else await ticket.click();
   }
   await page.evaluate(() => {

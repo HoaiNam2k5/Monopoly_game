@@ -101,7 +101,7 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 ## Luật và dữ liệu
 
-Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Vốn mặc định 1.500.000 ₫, mỗi lượt 45 giây. Chủ phòng có thể chọn vốn và giới hạn tổng thời gian ván. Thành tích ván không có bot được ghi vào bảng SQLite `match_scores` cùng giao dịch lưu kết quả. Tin nhắn phòng được giữ tạm trong bộ nhớ. Mua đất để thu tiền thuê, mỗi lần quay lại đất của mình được xây một cấp, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Sau 4 nhà có thể nâng thành khách sạn khi quay lại. Có thể trao đổi trong lượt. Khi bỏ qua hoặc hết giờ mua, ô vẫn chưa có chủ và lượt mới bắt đầu ngay.
+Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Vốn mặc định 1.500.000 ₫, mỗi lượt 45 giây. Chủ phòng có thể chọn vốn và giới hạn tổng thời gian ván. Thành tích ván không có bot được ghi vào bảng SQLite `match_scores` cùng giao dịch lưu kết quả. Tin nhắn phòng được giữ tạm trong bộ nhớ. Mua đất để thu tiền thuê, mỗi lần quay lại đất của mình được xây một cấp, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Sau 4 nhà có thể nâng thành khách sạn khi quay lại. Khi bỏ qua hoặc hết giờ mua, ô vẫn chưa có chủ và lượt mới bắt đầu ngay.
 
 [Thông số](data.ts) bao gồm 40 ô, bảng thuê, giá xây và thẻ. Hai mức thuế là 200 và 100 xu. Không giới hạn vòng. Đừng đổi dữ liệu hoặc luật giữa ván.
 

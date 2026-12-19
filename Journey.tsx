@@ -167,7 +167,6 @@ export function HeroChoice({
   onReady,
   outfits,
   initial,
-  nick,
   world,
   logout,
   disabled,
@@ -178,12 +177,11 @@ export function HeroChoice({
   onReady: (value: boolean) => void;
   outfits: Reply["outfits"];
   initial: Appearance;
-  nick: string;
   world: string;
   logout: () => void;
   disabled: boolean;
   save: (choice: Appearance, finish: (error?: string) => void) => void;
-  standings: React.ReactNode;
+  standings: (hero: Appearance) => React.ReactNode;
   children: (hero: Appearance) => React.ReactNode;
 }) {
   const [hero, choose] = useState(initial);
@@ -219,8 +217,7 @@ export function HeroChoice({
       </div>
       <div className="fitting-controls selection">
         <div className="identity">
-          <strong>{nick}</strong>
-          {standings}
+          {standings(hero)}
           <button
             type="button"
             disabled={disabled}

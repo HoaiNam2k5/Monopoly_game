@@ -17,6 +17,7 @@ export { stepMs } from "./shared";
 // snapshot has a move too, but only a new sequence should start a trip.
 export function useBoardMotion(
   g: State,
+  me: string,
   spin: ReturnType<typeof useBoardSpin>,
   tilt?: number,
 ) {
@@ -53,8 +54,8 @@ export function useBoardMotion(
       };
     });
     setLanded(false);
-    follow(!spin.interacting());
-  }, [g]);
+    follow(move.id === me && !spin.interacting());
+  }, [g, me]);
   const shape = g.shape ?? "diamond";
   const { yaw: rotation, stage, interrupt, view } = spin;
   useLayoutEffect(() => {

@@ -435,7 +435,7 @@ function drawCard(g: Game, name: Card["deck"], now: number) {
   }
   const value = d.draw.pop()!;
   if (value.effect.kind !== "free") d.discard.push(value);
-  g.card = { seq: g.version + 1, value };
+  g.card = { seq: g.version + 1, drawnBy: p.name, value };
   const e = value.effect;
   log(
     g,

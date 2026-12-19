@@ -335,3 +335,48 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+
+.fitting-controls .identity .club-profile {
+  order: -1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+  background: #ffde64;
+  border-radius: 14px;
+  padding: 3px 7px;
+  line-height: 1.15;
+}
+.club-profile span {
+  min-width: 0;
+}
+.club-profile b, .club-profile small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.club-profile small {
+  color: #702f43;
+  font-weight: 800;
+}
+.club-profile .figurine {
+  flex: none;
+  height: 34px;
+  width: 34px;
+}
+.club-portrait {
+  display: grid;
+  justify-items: center;
+  padding: 14px 0 6px;
+  background: radial-gradient(ellipse, #ffdf78, transparent 70%);
+}
+.club-portrait .figurine {
+  width: 94px;
+  height: 94px;
+}
+.club-portrait strong {
+  font-size: 1.35rem;
+}
+@container (max-width: 330px) {
+  .club-profile .figurine { display: none; }
+}

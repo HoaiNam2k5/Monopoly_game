@@ -300,6 +300,9 @@ try {
           .fill(new URL(pages[0].url()).searchParams.get("phong")!);
       }
       if (!i) {
+        await p.getByRole("button", { name: /^Hồ sơ của/ }).click();
+        await p.locator(".club-portrait strong").waitFor();
+        await p.getByLabel("Đóng hồ sơ").click();
         await p.getByRole("button", { name: "Xếp hạng", exact: true }).click();
         await p.getByText("Tỉ lệ thắng").waitFor();
         await p.getByLabel("Đóng bảng xếp hạng").click();
@@ -803,25 +806,24 @@ try {
       }
     }
     const firstTurn = await current();
-    // Follow local and remote rolls, but let each player regain camera control independently.
-    const followers = [host, pages[1]].map((page) =>
+    // Remote pieces still move, only their owner gets auto-zoom.
+    const observer = pages.find((p) => p !== firstTurn)!;
+    const followers = [firstTurn, observer].map((page) =>
       page.waitForFunction(
-        () =>
-          document
-            .querySelector<HTMLElement>("[data-following] .board-camera")
-            ?.style.getPropertyValue("--tracking") &&
-          !!document.querySelector("[data-crossing]") &&
-          getComputedStyle(
-            document.querySelector("[data-crossing] .tile-caption")!,
-          ).visibility === "visible",
-        undefined,
+        (local) => {
+          if (!document.querySelector("[data-crossing]")) return false;
+          const tracking = document.querySelector<HTMLElement>(".board-camera")?.style.getPropertyValue("--tracking");
+          return (!!tracking === local && !!document.querySelector("[data-following]") === local &&
+            getComputedStyle(document.querySelector("[data-crossing] .tile-caption")!).visibility === "visible");
+        },
+        page === firstTurn,
         { timeout: 6500 },
       ),
     );
     await roll(firstTurn, [3, 3]);
     await Promise.all(followers);
-    await pages[1].getByLabel("Đặt lại bàn cờ").click();
-    await pages[1].locator("[data-following]").waitFor({ state: "detached" });
+    await firstTurn.getByLabel("Đặt lại bàn cờ").click();
+    await firstTurn.locator("[data-following]").waitFor({ state: "detached" });
     await host.locator("[data-following]").waitFor({ state: "detached" });
     assert.equal(
       await host
@@ -849,33 +851,9 @@ try {
       .click();
     const buyer = await current();
     assert.notEqual(firstTurn, buyer);
-    await buyer.getByRole("button", { name: "Trao đổi", exact: true }).click();
-    const seller = await firstTurn
-      .locator(".bp-player")
-      .filter({ hasText: "(bạn)" })
-      .locator("b span")
-      .first()
-      .innerText();
-    const option = buyer
-      .getByLabel("Đối tác")
-      .locator("option")
-      .filter({ hasText: seller });
-    await buyer
-      .getByLabel("Đối tác")
-      .selectOption((await option.getAttribute("value")) as string);
-    await buyer.getByLabel("Đất bạn nhận").selectOption("9");
-    await buyer.getByLabel("Số tiền (VNĐ)").fill("90000");
-    await buyer
-      .locator(".bp-sheet")
-      .screenshot({ path: "test-results/trade.png" });
-    await buyer.getByRole("button", { name: "Gửi đề nghị" }).click();
-    await firstTurn.getByRole("button", { name: "Đồng ý đổi" }).click();
-    await buyer.locator(".market").waitFor({ state: "hidden" });
+    assert.equal(await buyer.getByRole("button", { name: "Trao đổi", exact: true }).count(), 0);
     await buyer.locator(".bp-tile,.square3").nth(9).click();
     await buyer.locator(".deed").waitFor();
-    assert.ok(
-      !(await buyer.locator(".deed-holder").innerText()).includes(seller),
-    );
     await buyer.keyboard.press("Escape");
     await buyer
       .getByRole("button", { name: "Đổ xúc xắc", exact: true })

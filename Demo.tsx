@@ -101,7 +101,7 @@ export default function Demo() {
     } else if (action === "chance" || action === "luck") {
       const list = cards.filter((c) => c.deck === action);
       const value = list[Math.floor(Math.random() * list.length)];
-      next.card = { seq: next.version, value };
+      next.card = { seq: next.version, drawnBy: p.name, value };
       next.log.push("Rút thử · " + value.title);
     } else if (action === "sell" || action === "build") {
       if (action === "build") delete next.buildAt;

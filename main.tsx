@@ -439,17 +439,16 @@ function App() {
               onReady={setHeroReady}
               outfits={outfits}
               initial={style}
-              nick={nick}
               world={world.id}
               logout={logout}
               disabled={!online || busy}
               save={saveStyle}
-              standings={
+              standings={(hero) => (
                 <>
                   <Friends socket={socket} />
-                  <Standings socket={socket} />
+                  <Standings socket={socket} hero={hero} nick={nick} />
                 </>
-              }
+              )}
             >
               {(hero) => {
                 function play(quick = false) {

@@ -130,7 +130,7 @@ export type State = {
   properties: Record<number, Property>;
   debt: null | { amount: number; to: string | null };
   log: string[];
-  card: null | { seq: number; value: Card };
+  card: null | { seq: number; drawnBy: string; value: Card };
   move: null | { seq: number; id: string; path: number[] };
 };
 export function canStart(g: Pick<State, "phase" | "players">) {

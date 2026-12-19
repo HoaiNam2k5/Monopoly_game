@@ -1,0 +1,155 @@
+.playing .bp-game .arena-play > button.event-ticket {
+  --accent: #ffbf30;
+  --deep: #853510;
+  --edge: #df6015;
+  position: absolute;
+  z-index: 9;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: min(438px, 90vw, 62vw + 90px);
+  max-height: 68dvh;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  align-items: stretch;
+  justify-items: stretch;
+  border: 3px solid #391b44;
+  border-radius: 23px;
+  gap: 0;
+  padding: 0;
+  background: #fffaf0;
+  color: #321939;
+  box-shadow:
+    0 5px #391b44,
+    0 15px 38px #18053270;
+  font-size: clamp(14px, 1.25vw, 17px);
+  text-align: left;
+  line-height: 1.3;
+  animation: ticket-arrive 0.52s cubic-bezier(0.19, 0.84, 0.35, 1.11) both;
+}
+.playing .bp-game .arena-play > button.event-ticket.bp-luck {
+  --accent: #bf8bff;
+  --deep: #50218e;
+  --edge: #6b30bf;
+}
+.event-ticket .ticket-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background:
+    radial-gradient(circle, #fff6 1px, transparent 1.6px) 0 0/13px 13px,
+    linear-gradient(155deg, var(--accent), var(--edge));
+  border-right: 2px dashed var(--deep);
+  padding: 14px 3px 18px;
+}
+.ticket-art .deck-emblem {
+  width: 88%;
+  max-width: 100px;
+  filter: drop-shadow(0 4px 0 #310c5533);
+}
+.ticket-art span {
+  text-transform: uppercase;
+  color: white;
+  background: var(--deep);
+  font-size: clamp(11px, 1vw, 14px);
+  border-radius: 15px;
+  padding: 4px 8px;
+  font-weight: 1000;
+  white-space: nowrap;
+}
+.event-ticket .ticket-copy {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 9px;
+  padding: 20px 15px 23px;
+  font-weight: 700;
+}
+.playing .bp-game .event-ticket .ticket-copy b {
+  font-size: clamp(18px, 1.65vw, 24px);
+  line-height: 1.12;
+  font-weight: 1000;
+  padding-right: 21px;
+}
+.event-ticket .ticket-copy strong {
+  background: var(--deep);
+  color: white;
+  font-weight: 1000;
+  font-size: 0.93em;
+  letter-spacing: 0.02em;
+}
+.event-ticket .ticket-x {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  stroke-width: 3;
+  color: var(--deep);
+}
+.event-ticket:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: ticket-time var(--reading) linear forwards;
+}
+@keyframes ticket-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes ticket-arrive {
+  from {
+    opacity: 0;
+    transform: perspective(700px) rotateX(42deg) translateY(18px) scale(0.78);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.playing .bp-game .deck3 svg.deck-emblem,
+.playing .bp-game .bp-deck svg.deck-emblem {
+  stroke: none;
+  fill: none;
+  filter: drop-shadow(0 0.13cqw 0.08cqw #40124366);
+  width: 4.1cqw;
+  height: 4.1cqw;
+}
+.playing .bp-game .bp-deck svg.deck-emblem {
+  width: 9cqw;
+  height: 9cqw;
+}
+.playing .bp-game .deck3 {
+  gap: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+@media (max-height: 480px) {
+  .playing .bp-game .arena-play > button.event-ticket {
+    width: min(390px, 69vw);
+    grid-template-columns: 24% 1fr;
+  }
+  .event-ticket .ticket-copy {
+    padding: 10px 12px 14px;
+    gap: 5px;
+  }
+  .ticket-art .deck-emblem {
+    max-width: 60px;
+  }
+}
+
+@media (max-width: 920px) and (orientation: portrait) {
+  .playing .bp-game .arena-play > button.event-ticket {
+    top: 42%;
+  }
+}
+@media (max-width: 920px) and (orientation: landscape) {
+  .playing:not(.playground) .bp-game .arena-play > button.event-ticket {
+    left: calc(50% - clamp(82px, 13vw, 113px));
+    width: min(390px, 60vw);
+  }
+}

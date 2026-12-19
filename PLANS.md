@@ -228,3 +228,15 @@ Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Dựng
 ## Vào game
 Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Giữ màn chuyển tiếp khi chờ tủ đồ và cảnh nhân vật. Kiểm tra tải chậm, 2D và 3D trên Edge.
 Đã giữ màn chờ đến khi có ảnh nền 2D hoặc khung hình 3D, giới hạn 12 giây. Edge xác nhận tải trễ 2,2 và 3,55 giây sau đăng nhập, typecheck và Vite đạt. Chưa phát hành.
+
+## Sảnh chung phòng thử đồ
+Chỉ sửa và chạy Git tại D:/Monopoly_game, không có kho liên quan. Gộp chọn tướng và vào phòng, lưu trước khi vào, rút ngắn chuyển cảnh. Thử Edge, ghép nhanh và phòng mời.
+Đã gộp phần tạo phòng vào phòng thử đồ. Build đạt, Edge 4 phiên đạt, ghép nhanh 10,095 giây đạt. Đã xem bố cục 375×812, 740×360 và máy tính. Chưa phát hành.
+
+## Rời trận và trao giải
+Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Giữ thứ hạng khi rời trận, xem và tương tác đối thủ, nền trao giải. Kiểm tra máy chủ, Edge và di động.
+Đã kiểm tra rời trận, chuyển chủ phòng, kết quả và tương tác. 56/56, Edge 4 phiên và build đạt. Đã xem lại ảnh 3D sau khi sửa avatar và tràn nền. Chưa phát hành.
+
+## Thẻ sự kiện và xoay nhân vật
+Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Đồng bộ minh họa hai bộ thẻ, giữ thẻ 9 giây, xoay nhân vật phòng thử đồ và kiểm tra Edge.
+Đã vẽ hai loại thẻ và biểu tượng, hẹn 9 giây, thêm xoay nhân vật 3D. Build và test:3d đạt. Edge kéo 98 độ, giả lập vuốt 113 độ, Home về 0. Chưa phát hành.

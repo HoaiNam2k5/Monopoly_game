@@ -534,7 +534,14 @@ try {
       .locator(".demo-actions")
       .getByRole("button", { name, exact: true })
       .click();
-    await page.locator("button.bp-card").click();
+    const ticket = page.locator("button.bp-card");
+    await ticket.waitFor();
+    assert.equal(await ticket.locator(".deck-emblem").count(), 1);
+    if (name === "Cơ Hội") {
+      await page.waitForTimeout(5800);
+      assert.ok(await ticket.isVisible());
+      await ticket.waitFor({ state: "detached", timeout: 5000 });
+    } else await ticket.click();
   }
   await page.evaluate(() => {
     const start = OscillatorNode.prototype.start;

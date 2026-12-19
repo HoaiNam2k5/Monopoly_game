@@ -311,3 +311,113 @@
     width: min(75%, var(--size));
   }
 }
+
+/* The projected pilot and its nameplate share one keyboard and pointer target. */
+.playing .corner-cast .bp-player button.inspect-rival {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  z-index: 2;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
+  border-radius: inherit;
+}
+.bp-game[data-companions] .inspect-rival:before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: 14cqw;
+}
+.playing .corner-cast .bp-player .inspect-rival:is(:hover, :focus-visible) {
+  outline: 3px solid #ffe372;
+}
+@media (max-width: 920px) and (orientation: portrait) {
+  .bp-game[data-companions] .inspect-rival:before {
+    inset: 50% auto auto -9cqw;
+    translate: -50% -50%;
+    width: 16cqw;
+    height: 16cqw;
+  }
+  .bp-game[data-companions]
+    .bp-player:is([data-seat="1"], [data-seat="2"])
+    .inspect-rival:before {
+    left: calc(100% + 9cqw);
+  }
+}
+.rival-card {
+  display: grid;
+  gap: 12px;
+  color: #432541;
+}
+.rival-card header,
+.rival-card p,
+.rival-card dl,
+.rival-items {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.rival-card header .figurine {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  flex: 0 0 64px;
+  background-color: color-mix(in srgb, var(--player) 32%, white);
+}
+.rival-card header h2 {
+  margin: 0;
+  font-weight: 1000;
+}
+.rival-card dl > div {
+  flex: 1;
+  border-radius: 14px;
+  background: #ffe6a0;
+  padding: 10px;
+  min-width: 0;
+}
+.rival-card dl > div + div {
+  background: #c6f9ec;
+}
+.rival-card dd {
+  margin: 0;
+  font-weight: 1000;
+  font-size: clamp(14px, 4vw, 19px);
+}
+.rival-card dt {
+  font-weight: 800;
+  font-size: 13px;
+}
+.rival-deeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 22svh;
+  overflow: auto;
+}
+.rival-card .rival-deeds button {
+  background: #eee5ff;
+  padding: 5px 9px;
+  font-size: 13px;
+  color: #48296b;
+  box-shadow: none;
+}
+.rival-card .rival-items button {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid #f6c773;
+  background: #fff6dd;
+  border-radius: 14px;
+  font-size: clamp(19px, 6vw, 28px);
+  padding: 4px;
+  box-shadow: 0 3px #d99b57;
+}

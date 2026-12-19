@@ -1,3 +1,7 @@
+import { AwardsBackdrop } from "./AwardsBackdrop";
+import { throwables } from "./shared";
+import { LogOut } from "lucide-react";
+import { EventCard, DeckEmblem } from "./EventCard";
 import { AwardFireworks } from "./AwardFireworks";
 import { Podium } from "./Podium";
 import "./arena.css";
@@ -51,21 +55,15 @@ import {
 import type { Action, Player, State, Tile } from "./shared";
 import { colors, avatar, names, diceStyles, diceSkin } from "./ui";
 import { tiles, config } from "./data";
-import { tradable, legal, worth, redeemCost, effectText } from "./engine";
+import { tradable, legal, worth, redeemCost } from "./engine";
 import "./board.css";
 import "./streets.css";
-import {
-  Crown,
-  Dices,
-  Lightbulb,
-  Sparkles,
-  Trophy,
-  RotateCcw,
-} from "lucide-react";
+import { Crown, Dices, Trophy, RotateCcw } from "lucide-react";
 
 type Props = {
   fromLobby?: boolean;
   chat?: React.ReactNode;
+  toss?: (target: string, text: string) => void;
   help?: () => void;
   preview?: PreviewReaction;
   theme?: string;
@@ -116,7 +114,9 @@ function PlayerPanel({
   me,
   flat,
   seat,
+  inspect,
 }: {
+  inspect: () => void;
   p: Player;
   g: State;
   me: string;
@@ -184,6 +184,16 @@ function PlayerPanel({
       <small title={p.online ? "Trực tuyến" : "Mất kết nối"}>
         {p.online ? "🟢" : "📵"}
       </small>
+      {p.id !== me && (
+        <button
+          type="button"
+          className="inspect-rival"
+          aria-label={"Xem thông tin " + p.name}
+          aria-haspopup="dialog"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={inspect}
+        />
+      )}
     </article>
   );
 }
@@ -192,18 +202,21 @@ function Results({ g, me, send, three }: Props & { three: boolean }) {
   const order = [...g.players].sort((a, b) => (a.rank ?? 1) - (b.rank ?? 1));
   return (
     <>
+      <AwardsBackdrop />
       <AwardFireworks />
       <section className="bp-results awards">
-        {Array.from({ length: 45 }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              left: i * 2.2 + "%",
-              background: groups[i % 8],
-              animationDelay: -i * 0.37 + "s",
-            }}
-          />
-        ))}
+        <div className="award-confetti" aria-hidden>
+          {Array.from({ length: 45 }, (_, i) => (
+            <i
+              key={i}
+              style={{
+                left: i * 2.2 + "%",
+                background: groups[i % 8],
+                animationDelay: -i * 0.37 + "s",
+              }}
+            />
+          ))}
+        </div>
         <header className="champion" style={tint(order[0])}>
           <Crown aria-hidden="true" size={38} fill="#ffe249" />
           <h1>{order[0].name} thắng!</h1>
@@ -245,6 +258,13 @@ function Results({ g, me, send, three }: Props & { three: boolean }) {
           ) : (
             <p>Chờ chủ phòng mở lại phòng chờ…</p>
           )}
+          <button
+            className="award-exit secondary"
+            onClick={() => send("leave")}
+          >
+            <LogOut size={18} />
+            Thoát về phòng thử đồ
+          </button>
         </div>
       </section>
     </>
@@ -420,8 +440,19 @@ export default function Board(props: Props) {
   const tiles = themedTiles(theme);
 
   const [view, setView] = useState<
-    number | "surrender" | "assets" | "log" | "trade" | "jail" | null
+    | number
+    | { rival: string }
+    | "surrender"
+    | "assets"
+    | "log"
+    | "trade"
+    | "jail"
+    | null
   >(null);
+  const rival =
+    view && typeof view === "object"
+      ? g.players.find((x) => x.id === view.rival)
+      : undefined;
   const menu = useRef<HTMLDialogElement>(null);
   const settings = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -429,7 +460,6 @@ export default function Board(props: Props) {
   const zoom = spin.scale > 1;
   const compact = zoom || following;
   const streets = g.shape === "rectangle";
-  const [dismissed, setDismissed] = useState<number>();
 
   const skin = diceSkin(g);
   const plots = useMemo(
@@ -446,8 +476,6 @@ export default function Board(props: Props) {
         const p = rotate(a, display.spin.yaw);
         return [50 + p.x * laneScale, 50 + p.z * laneScale];
       });
-  // Keep the centre clear until the moving pawn and the camera have settled.
-  const card = trip ? null : g.card;
 
   useEffect(() => {
     if (view !== null) {
@@ -456,11 +484,7 @@ export default function Board(props: Props) {
       dialog.current?.showModal();
     } else dialog.current?.close();
   }, [view]);
-  useEffect(() => {
-    if (!card) return;
-    const timer = setTimeout(() => setDismissed(card.seq), 5200);
-    return () => clearTimeout(timer);
-  }, [card?.seq]);
+
   const negotiating = g.trade?.from === me || g.trade?.to === me;
   useEffect(() => {
     if (negotiating) setView("trade");
@@ -520,7 +544,12 @@ export default function Board(props: Props) {
         {phaseText[g.phase]}
       </div>
       <footer>
-        {negotiating ? (
+        {g.players.find((x) => x.id === me)?.rank && !props.demo ? (
+          <button className="leave-match" onClick={() => send("leave")}>
+            <LogOut size={16} />
+            Thoát ván
+          </button>
+        ) : negotiating ? (
           <button onClick={() => setView("trade")}>Xem đề nghị</button>
         ) : !mine ? (
           <b className="waiting-turn">Đợi {active.name}…</b>
@@ -569,20 +598,6 @@ export default function Board(props: Props) {
       </footer>
     </div>
   );
-  const popup = card && dismissed !== card.seq && (
-    <button
-      key={card.seq}
-      className={"bp-card bp-" + card.value.deck}
-      onClick={() => setDismissed(card.seq)}
-    >
-      <small>
-        {card.value.deck === "luck" ? "🔮 KHÍ VẬN" : "💡 CƠ HỘI"} · ĐÓNG ×
-      </small>
-      <b>{card.value.title}</b>
-      {card.value.text}
-      <strong>{effectText(card.value.effect)}</strong>
-    </button>
-  );
   const seats = viewerSeats(g.players, props.demo ? g.players[0].id : me);
   const arena = (
     <>
@@ -628,6 +643,7 @@ export default function Board(props: Props) {
       <div className="corner-cast">
         {g.players.map((p, i) => (
           <PlayerPanel
+            inspect={() => setView({ rival: p.id })}
             seat={seats[i]}
             flat={!display.mode || compact}
             key={p.id}
@@ -748,6 +764,7 @@ export default function Board(props: Props) {
         />
       )}
       <section className="arena-play" inert={opening.start !== null}>
+        <EventCard draw={g.card} moving={!!trip} />
         {props.chat}
         <button
           type="button"
@@ -816,7 +833,6 @@ export default function Board(props: Props) {
               )}
             </div>
             {controls}
-            {popup}
           </TableView>
         ) : (
           <div className="bp-scroll">
@@ -998,7 +1014,7 @@ export default function Board(props: Props) {
                 </small>
                 <div className="bp-table">
                   <div className="bp-deck">
-                    <Lightbulb aria-hidden="true" />
+                    <DeckEmblem deck="chance" />
                     <b>CƠ HỘI</b>
                   </div>
                   <div
@@ -1015,12 +1031,11 @@ export default function Board(props: Props) {
                     <Die n={g.dice[1] || 1} />
                   </div>
                   <div className="bp-deck">
-                    <Sparkles aria-hidden="true" />
+                    <DeckEmblem deck="luck" />
                     <b>KHÍ VẬN</b>
                   </div>
                 </div>
                 {controls}
-                {popup}
               </div>
             </div>
           </div>
@@ -1072,7 +1087,79 @@ export default function Board(props: Props) {
         >
           ×
         </button>
-        {view === "surrender" && canSurrender ? (
+        {rival ? (
+          <div className="rival-card" style={tint(rival)}>
+            <header>
+              {avatar(rival)}
+              <div>
+                <h2>{rival.name}</h2>
+                <span>
+                  {names[rival.piece]} ·{" "}
+                  {rival.rank
+                    ? rival.surrendered
+                      ? "Đầu hàng"
+                      : "Phá sản"
+                    : rival.bot
+                      ? "Bot"
+                      : rival.online
+                        ? "Trực tuyến"
+                        : "Mất kết nối"}
+                </span>
+              </div>
+            </header>
+            <dl>
+              <div>
+                <dt>Tiền mặt</dt>
+                <dd>{money(rival.cash)}</dd>
+              </div>
+              <div>
+                <dt>Tổng tài sản</dt>
+                <dd>{money(worth(g, rival.id))}</dd>
+              </div>
+            </dl>
+            <p>
+              <MapPin size={16} />
+              {rival.jail !== null ? "Đang bị giam" : tiles[rival.pos].name}
+            </p>
+            <strong>Nhà đất · {ownersTiles(g, rival.id).length}</strong>
+            <div className="rival-deeds">
+              {ownersTiles(g, rival.id).map((t) => {
+                const prop = g.properties[t.id]!;
+                return (
+                  <button key={t.id} onClick={() => setView(t.id)}>
+                    {tiles[t.id].name} ·{" "}
+                    {prop.mortgaged
+                      ? "Thế chấp"
+                      : prop.level === 5
+                        ? "Khách sạn"
+                        : prop.level
+                          ? prop.level + " nhà"
+                          : "Đất"}
+                  </button>
+                );
+              })}
+            </div>
+            {props.toss && (
+              <>
+                <strong>Ném đồ cho {rival.name}</strong>
+                <div className="rival-items">
+                  {throwables.map((item) => (
+                    <button
+                      key={item}
+                      aria-label={"Ném " + item + " cho " + rival.name}
+                      onClick={() => {
+                        props.toss?.(rival.id, item);
+                        setView(null);
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        ) : view === "surrender" && canSurrender ? (
           <div className="surrender-confirm">
             <h2>Đầu hàng ván này?</h2>
             <p>

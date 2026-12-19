@@ -36,7 +36,6 @@ try {
     assert.ok(registered.ok());
     if (i) await p.addInitScript(() => (localStorage.viewMode = "2d"));
     await p.goto(url);
-    await p.locator(".journey-continue").click();
     await p.locator(".selection").waitFor();
     return p;
   }
@@ -96,7 +95,6 @@ try {
     .locator(".hero-choice")
     .getByRole("button", { name: "Nữ", pressed: true })
     .waitFor();
-  await a.locator(".journey-continue").click();
   await a.locator(".selection .open-closet").click();
   await closet.getByRole("button", { name: "Nữ", pressed: true }).waitFor();
   await choose("Phi thuyền");
@@ -159,9 +157,11 @@ try {
   await b.screenshot({ path: "test-results/quick-mobile.png" });
   await Promise.all(
     [a, b].map((p) =>
-      p
-        .locator(".quick-intro .stage-place:nth-child(4) > .velvet")
-        .waitFor({ state: "attached" }),
+      p.waitForFunction(
+        () =>
+          document.querySelectorAll(".quick-intro .stage-place > .velvet")
+            .length === 4,
+      ),
     ),
   );
   const elapsed = await a.evaluate(
@@ -169,10 +169,7 @@ try {
   );
   assert.ok(elapsed >= 9500 && elapsed < 11000, String(elapsed));
   console.log("Quick search to opening in ms", elapsed);
-  assert.equal(
-    await b.locator(".quick-intro .stage-place > .velvet").count(),
-    4,
-  );
+  // Both pages saw all four curtains above, before the opening animation removed them.
   for (const p of [a, b]) {
     assert.equal(
       await p.locator(".quick-intro .stage-place[data-piece]").count(),

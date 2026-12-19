@@ -270,7 +270,7 @@
     transform: translateY(42%) scale(0.68);
   }
 }
-.welcome .selection > button.quick-start:not(.secondary) {
+.welcome .room-entry > button.quick-start:not(.secondary) {
   color: #fff;
   background: linear-gradient(115deg, #512690, #40257e 58%, #263278);
   padding-inline: 10px;

@@ -802,4 +802,40 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
       assert.equal(fifth.state.players.filter((p) => p.bot).length, 2);
     },
   );
+
+  await t.test(
+    "Chủ phòng đầu hàng và thoát vẫn giữ hạng, người ở lại tiếp tục và mở lại phòng",
+    async () => {
+      const a = await enter("Dưa đỏ");
+      const b = await enter("Mận tím", a.state.code, undefined, 1);
+      const c = await enter("Ổi vàng", a.state.code, undefined, 2);
+      let state = await run(a, "ready", c.state.version);
+      state = await run(b, "ready", state.version);
+      state = await run(c, "ready", state.version);
+      state = await run(a, "start", state.version);
+      assert.ok((await request(a, "leave", undefined, state.version)).error);
+      now += openingMs + 1;
+      state = await run(a, "surrender", state.version);
+      assert.notEqual(state.phase, "finished");
+      await run(a, "leave", state.version);
+      await until(() => b.state.host === b.me);
+      state = b.state;
+      assert.equal(state.host, b.me);
+      assert.equal(state.players.find((p) => p.id === a.me)?.rank, 3);
+      assert.ok((await enter(a.name, state.code, a.token)).invalidSession);
+      state = await run(b, "surrender", state.version);
+      assert.equal(state.phase, "finished");
+      await run(b, "leave", state.version);
+      await until(() => c.state.host === c.me);
+      state = c.state;
+      assert.equal(state.players.length, 3);
+      assert.equal(state.host, c.me);
+      state = await run(c, "reset", state.version);
+      assert.deepEqual(
+        state.players.map((p) => p.id),
+        [c.me],
+      );
+      await run(c, "leave", state.version);
+    },
+  );
 });

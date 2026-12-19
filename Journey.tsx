@@ -1,6 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -31,7 +30,7 @@ export function useHeroHold(active: boolean) {
       setExpired(false);
       return;
     }
-    const intro = window.setTimeout(() => setEntered(true), 650);
+    const intro = window.setTimeout(() => setEntered(true), 240);
     // Let users reach the fallback or connection controls even on a stalled GPU.
     const limit = window.setTimeout(() => setExpired(true), 12000);
     return () => {
@@ -74,6 +73,12 @@ function Preview({
   onReady: (value: boolean) => void;
 }) {
   const yaw = useRef(0);
+  const lastX = useRef(0);
+  function setAngle(el: HTMLDivElement, radians: number) {
+    yaw.current = radians;
+    const degrees = Math.round((radians * 180) / Math.PI);
+    el.setAttribute("aria-valuenow", String(((degrees % 360) + 360) % 360));
+  }
   const [backdrop, setBackdrop] = useState(false);
   const [ready, setReady] = useState(false);
   const [flat, setFlat] = useState(
@@ -84,7 +89,49 @@ function Preview({
     if (loaded) onReady(true);
   }, [loaded, onReady]);
   return (
-    <div className="journey-preview" data-loaded={loaded} inert aria-hidden>
+    <div className="journey-preview" data-loaded={loaded}>
+      {!flat && ready && (
+        <div
+          className="hero-spin"
+          role="slider"
+          aria-label="Xoay nhân vật"
+          aria-valuemin={0}
+          aria-valuemax={359}
+          aria-valuenow={0}
+          tabIndex={0}
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            lastX.current = e.clientX;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!e.isPrimary || !e.currentTarget.hasPointerCapture(e.pointerId))
+              return;
+            setAngle(
+              e.currentTarget,
+              yaw.current + (e.clientX - lastX.current) * 0.018,
+            );
+            lastX.current = e.clientX;
+          }}
+          onKeyDown={(e) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
+              return;
+            e.preventDefault();
+            const angle =
+              e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? (359 * Math.PI) / 180
+                  : yaw.current +
+                    ((e.key === "ArrowRight" ? 1 : -1) * Math.PI) / 6;
+            setAngle(e.currentTarget, angle);
+          }}
+          onDoubleClick={(e) => setAngle(e.currentTarget, 0)}
+          title="Kéo để xoay · Nhấp đúp để nhìn thẳng"
+        >
+          <span>↔ Kéo để xoay</span>
+        </div>
+      )}
       {(flat || !ready) && (
         <img
           alt=""
@@ -125,7 +172,8 @@ export function HeroChoice({
   logout,
   disabled,
   save,
-  next,
+  standings,
+  children,
 }: {
   onReady: (value: boolean) => void;
   outfits: Reply["outfits"];
@@ -135,10 +183,11 @@ export function HeroChoice({
   logout: () => void;
   disabled: boolean;
   save: (choice: Appearance, finish: (error?: string) => void) => void;
-  next: () => void;
+  standings: React.ReactNode;
+  children: (hero: Appearance) => React.ReactNode;
 }) {
   const [hero, choose] = useState(initial);
-  const [error, report] = useState("");
+
   const { piece, look } = hero;
   const drafts = useRef({ ...outfits });
   function cycle(step: number) {
@@ -168,36 +217,37 @@ export function HeroChoice({
           {names[piece]}
         </strong>
       </div>
-      <div className="fitting-controls">
+      <div className="fitting-controls selection">
         <div className="identity">
           <strong>{nick}</strong>
+          {standings}
           <button type="button" disabled={disabled} onClick={logout}>
             <LogOut size={16} /> Đăng xuất
           </button>
         </div>
         <h2 id="journey-title">Chọn nhân vật</h2>
-        <div className="journey-gender" role="group" aria-label="Nhân vật">
-          {(["male", "female"] as const).map((gender) => (
-            <button
-              key={gender}
-              aria-pressed={look.gender === gender}
-              disabled={disabled}
-              onClick={() => choose({ piece, look: { ...look, gender } })}
-            >
-              {gender === "male" ? (
-                <>
-                  <Mars /> Nam
-                </>
-              ) : (
-                <>
-                  <Venus /> Nữ
-                </>
-              )}
-            </button>
-          ))}
-        </div>
-        {error && <div role="alert">{error}</div>}
         <div className="journey-actions">
+          <div className="journey-gender" role="group" aria-label="Nhân vật">
+            {(["male", "female"] as const).map((gender) => (
+              <button
+                key={gender}
+                aria-pressed={look.gender === gender}
+                disabled={disabled}
+                onClick={() => choose({ piece, look: { ...look, gender } })}
+              >
+                {gender === "male" ? (
+                  <>
+                    <Mars /> Nam
+                  </>
+                ) : (
+                  <>
+                    <Venus /> Nữ
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
+
           <Wardrobe
             outfits={outfits}
             p={{ ...hero, color: 0 }}
@@ -208,22 +258,13 @@ export function HeroChoice({
                 if (!message) {
                   drafts.current[choice.piece] = choice.look;
                   choose(choice);
-                  report("");
                 }
                 finish(message);
               })
             }
           />
-          <button
-            className="journey-continue"
-            disabled={disabled}
-            onClick={() =>
-              save(hero, (message) => (message ? report(message) : next()))
-            }
-          >
-            Vào sảnh <ArrowRight />
-          </button>
         </div>
+        {children(hero)}
       </div>
     </section>
   );

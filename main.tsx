@@ -5,13 +5,7 @@ import { vnd } from "./currency";
 import { AlbumProvider } from "./Album";
 import { SkyCover } from "./SkyCover";
 import { Chat, Standings } from "./Club";
-import {
-  stakes,
-  limits,
-  defaultLook,
-  type Appearance,
-  type ChatLine,
-} from "./shared";
+import { stakes, limits, type Appearance, type ChatLine } from "./shared";
 import { assetBase } from "./assetBase";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -20,7 +14,6 @@ import {
   BookOpen,
   Plus,
   LogIn,
-  LogOut,
   UsersRound,
   X,
   ArrowLeft,
@@ -50,7 +43,6 @@ import { sound } from "./audio";
 function App() {
   const [style, wear] = useState<Appearance>();
   const [outfits, remember] = useState<Reply["outfits"]>({});
-  const [picked, setPicked] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [capital, setCapital] = useState(1500),
@@ -102,7 +94,6 @@ function App() {
   function signOut() {
     wear(undefined);
     remember({});
-    setPicked(false);
     setLoadFailed(false);
     set(undefined);
     identify("");
@@ -171,7 +162,6 @@ function App() {
         // The last seat can receive a running game in the entry acknowledgement.
         if (quick) rememberLobby(key);
         remember(r.outfits);
-        setPicked(true);
         identify(r.me);
         sync(r.state, r.now!);
         tell("");
@@ -209,6 +199,9 @@ function App() {
           remember((old) => ({ ...old, [index]: details.look }));
         if (action === "leave") {
           localStorage.removeItem(seat(g.code));
+          localStorage.removeItem("seat-" + g.code);
+          setLines([]);
+          rememberLobby(undefined);
           home();
           // The player might have changed outfits in this room.
           wear(undefined);
@@ -250,7 +243,7 @@ function App() {
       if (err || !r.appearance)
         return finish(r?.error || "Chưa lưu được tủ đồ. Thử lại nhé.");
       remember((old) => ({ ...old, [choice.piece]: choice.look }));
-      wear(r.appearance);
+      wear(choice);
       finish();
     });
   }
@@ -337,11 +330,9 @@ function App() {
       : "room"
     : nick === null
       ? "login"
-      : picked
-        ? "rooms"
-        : style
-          ? "hero"
-          : undefined;
+      : style
+        ? "hero"
+        : undefined;
   // Keep one transition mounted across the wardrobe request and the first render.
   const flight = scene ?? (nick && !loadFailed ? "hero" : undefined);
   const { hold, setReady: setHeroReady } = useHeroHold(
@@ -388,18 +379,11 @@ function App() {
         if ((e.target as Element).closest("button")) sound();
       }}
     >
-      {!g && (nick === null || picked) && <SkyCover theme={world.id} />}
+      {!g && nick === null && <SkyCover theme={world.id} />}
       {waiting && flight && (
         <SceneFlight key={flight} scene={flight} hold={hold} />
       )}
-      {g?.phase === "finished" && (
-        <div className="scene comic-scene" aria-hidden>
-          <div className="hills" />
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
+
       {(!g || g?.phase === "finished") && (
         <header className="top">
           <div className="brand">
@@ -434,9 +418,7 @@ function App() {
             <p>
               {!nick
                 ? "Tiền thì ảo, tình bạn mất là thật."
-                : picked
-                  ? "Tạo phòng, rủ hội bạn hoặc ghép nhanh!"
-                  : "Chọn tướng, lên đồ, sẵn sàng cất cánh!"}
+                : "Chọn tướng, lên đồ, sẵn sàng cất cánh!"}
             </p>
           </section>
           {nick === undefined ? (
@@ -447,11 +429,11 @@ function App() {
             <button className="secondary" onClick={() => setLoadFailed(false)}>
               Chưa tải được tủ đồ. Thử lại
             </button>
-          ) : !picked && !style ? (
+          ) : !style ? (
             <div className="journey-loading" role="status">
               {busy ? "Đang trở lại phòng…" : "Đang chuẩn bị tướng…"}
             </div>
-          ) : !picked && style ? (
+          ) : (
             <HeroChoice
               onReady={setHeroReady}
               outfits={outfits}
@@ -461,143 +443,141 @@ function App() {
               logout={logout}
               disabled={!online || busy}
               save={saveStyle}
-              next={() => setPicked(true)}
-            />
-          ) : (
-            <form
-              className="paper selection"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (joining && !code) return tell("Hãy nhập mã phòng.");
-                enter(
-                  joining ? code : undefined,
-                  localStorage.getItem(seat(code!)) || undefined,
+              standings={<Standings socket={socket} />}
+            >
+              {(hero) => {
+                function play(quick = false) {
+                  if (busy || !online) return;
+                  if (joining && !code) return tell("Hãy nhập mã phòng.");
+                  const start = () =>
+                    enter(
+                      joining ? code : undefined,
+                      joining
+                        ? localStorage.getItem(seat(code!)) || undefined
+                        : undefined,
+                      quick,
+                    );
+                  if (hero === style) return start();
+                  saveStyle(hero, (error) => (error ? tell(error) : start()));
+                }
+                return (
+                  <form
+                    className="room-entry"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      play();
+                    }}
+                  >
+                    {!joining && (
+                      <button
+                        type="button"
+                        className="quick-start"
+                        aria-label="Ghép nhanh"
+                        disabled={busy || !online}
+                        onClick={() => play(true)}
+                      >
+                        <Zap aria-hidden fill="currentColor" /> Ghép nhanh
+                        <span>4 ghế · 10 giây</span>
+                      </button>
+                    )}
+
+                    {!joining && (
+                      <>
+                        <p className="random-board">
+                          <Dices size={18} aria-hidden /> Bàn chữ nhật · Bản đồ
+                          ngẫu nhiên
+                        </p>
+                        <div className="club-options">
+                          <div>
+                            Vốn mỗi người
+                            <select
+                              disabled={busy}
+                              aria-label="Vốn mỗi người"
+                              value={capital}
+                              onChange={(e) =>
+                                setCapital(Number(e.target.value))
+                              }
+                            >
+                              {stakes.map((n) => (
+                                <option key={n} value={n}>
+                                  {vnd(n)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            Thời gian ván
+                            <select
+                              disabled={busy}
+                              aria-label="Thời gian ván"
+                              value={minutes}
+                              onChange={(e) =>
+                                setMinutes(Number(e.target.value))
+                              }
+                            >
+                              {limits.map((n) => (
+                                <option key={n} value={n}>
+                                  {n ? n + " phút" : "Không giới hạn"}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    {joining && (
+                      <label>
+                        Mã phòng
+                        <div>
+                          <Dices />
+                          <input
+                            disabled={busy}
+                            required
+                            autoCapitalize="characters"
+                            placeholder="Nhập mã phòng"
+                            maxLength={10}
+                            value={code}
+                            onChange={(e) => {
+                              change(e.target.value.trim().toUpperCase());
+                            }}
+                          />
+                        </div>
+                      </label>
+                    )}
+                    <div className="room-buttons">
+                      <button disabled={busy || !online}>
+                        {joining ? (
+                          <>
+                            <LogIn /> Vào phòng
+                          </>
+                        ) : (
+                          <>
+                            <Plus /> Tạo phòng
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => (joining ? home() : join(true))}
+                      >
+                        {joining ? (
+                          <>
+                            <ArrowLeft /> Quay lại
+                          </>
+                        ) : (
+                          <>
+                            <LogIn /> Vào phòng
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </form>
                 );
               }}
-            >
-              <div className="identity">
-                <strong>{nick}</strong>
-                <Standings socket={socket} />
-                <button type="button" disabled={busy} onClick={logout}>
-                  <LogOut size={16} /> Đăng xuất
-                </button>
-              </div>
-              {!joining && (
-                <button
-                  type="button"
-                  className="quick-start"
-                  aria-label="Ghép nhanh"
-                  disabled={busy || !online}
-                  onClick={() => enter(undefined, undefined, true)}
-                >
-                  <Zap aria-hidden fill="currentColor" /> Ghép nhanh
-                  <span>4 ghế · 10 giây</span>
-                </button>
-              )}
-              <div className="pick-title">
-                {joining ? "Tham gia bằng mã" : "Mở phòng mới"}
-              </div>
-              <small className="room-hint">
-                Đổi diện mạo bất cứ lúc nào trong phòng chờ.
-              </small>
-              {!joining && (
-                <>
-                  <p className="random-board">
-                    <Dices size={18} aria-hidden /> Bàn chữ nhật · Bản đồ ngẫu
-                    nhiên
-                  </p>
-                  <div className="club-options">
-                    <div>
-                      Vốn mỗi người
-                      <select
-                        aria-label="Vốn mỗi người"
-                        value={capital}
-                        onChange={(e) => setCapital(Number(e.target.value))}
-                      >
-                        {stakes.map((n) => (
-                          <option key={n} value={n}>
-                            {vnd(n)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      Thời gian ván
-                      <select
-                        aria-label="Thời gian ván"
-                        value={minutes}
-                        onChange={(e) => setMinutes(Number(e.target.value))}
-                      >
-                        {limits.map((n) => (
-                          <option key={n} value={n}>
-                            {n ? n + " phút" : "Không giới hạn"}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </>
-              )}
-              {joining && (
-                <label>
-                  Mã phòng
-                  <div>
-                    <Dices />
-                    <input
-                      required
-                      autoCapitalize="characters"
-                      placeholder="Nhập mã phòng"
-                      maxLength={10}
-                      value={code}
-                      onChange={(e) => {
-                        change(e.target.value.trim().toUpperCase());
-                      }}
-                    />
-                  </div>
-                </label>
-              )}
-              <button disabled={busy || !online}>
-                {joining ? (
-                  <>
-                    <LogIn /> Vào phòng
-                  </>
-                ) : (
-                  <>
-                    <Plus /> Tạo phòng
-                  </>
-                )}
-              </button>
-              <div className="join-actions">
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => (joining ? home() : join(true))}
-                >
-                  {joining ? (
-                    <>
-                      <ArrowLeft /> Quay lại
-                    </>
-                  ) : (
-                    <>
-                      <LogIn /> Vào phòng
-                    </>
-                  )}
-                </button>
-                {!joining && (
-                  <Wardrobe
-                    outfits={outfits}
-                    p={{
-                      piece: style?.piece ?? 0,
-                      look: style?.look ?? defaultLook,
-                      color: 0,
-                    }}
-                    world={world.id}
-                    disabled={busy || !online || !style}
-                    save={saveStyle}
-                  />
-                )}
-              </div>
-            </form>
+            </HeroChoice>
           )}
         </main>
       ) : searching && player ? (
@@ -642,6 +622,13 @@ function App() {
         </RoomStage>
       ) : player ? (
         <Board
+          toss={(target, text) => {
+            socket
+              .timeout(5000)
+              .emit("chat", { target, text }, (err: Error, r: Reply) => {
+                if (err || r?.error) tell(r?.error || "Chưa gửi được món đồ.");
+              });
+          }}
           fromLobby={lobbyCode === g.code}
           {...{ g, me, send, now }}
           chat={
@@ -675,10 +662,10 @@ function App() {
           ghế trống.
         </p>
         <p>
-          Sau khi đăng nhập, chọn tướng và bấm Vào sảnh. Tạo phòng hoặc vào
-          phòng bằng mã hay liên kết mời. Mỗi ván dùng bàn chữ nhật. Máy chủ bốc
-          bản đồ khi bắt đầu. Chủ phòng có thể thêm bot để chơi một mình. Dùng
-          Tủ đồ ở sảnh hoặc phòng chờ để đổi nhân vật và skin. Nhiều người có
+          Chọn tướng ngay trong phòng thử đồ, rồi tạo phòng hoặc vào phòng bằng
+          mã hay liên kết mời. Mỗi ván dùng bàn chữ nhật. Máy chủ bốc bản đồ khi
+          bắt đầu. Chủ phòng có thể thêm bot để chơi một mình. Dùng Tủ đồ ở
+          phòng thử đồ hoặc phòng chờ để đổi nhân vật và skin. Nhiều người có
           thể dùng chung skin. Khi vào phòng, bấm Sẵn sàng. Khi có 2–4 người và
           tất cả đều sẵn sàng, chủ phòng bấm Bắt đầu.
         </p>

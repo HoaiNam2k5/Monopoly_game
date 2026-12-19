@@ -80,6 +80,32 @@ try {
         await p.getByPlaceholder("Ít nhất 8 ký tự").fill(pass);
       };
       await p.getByRole("button", { name: "Vào game", exact: true }).waitFor();
+      assert.equal(await p.locator(".sky-cover video").count(), 1);
+      await p.waitForFunction(() => {
+        const v = document.querySelector("video.land-rush");
+        return (
+          v instanceof HTMLVideoElement &&
+          v.videoWidth === 1920 &&
+          v.videoHeight === 1080 &&
+          v.muted &&
+          v.loop &&
+          !v.paused &&
+          v.currentTime > 0.1
+        );
+      });
+      if (!i) {
+        await p.getByRole("button", { name: "Tạm dừng video nền" }).click();
+        await p.waitForFunction(
+          () =>
+            document.querySelector<HTMLVideoElement>("video.land-rush")?.paused,
+        );
+        await p.getByRole("button", { name: "Phát tiếp video nền" }).click();
+        await p.waitForFunction(
+          () =>
+            document.querySelector<HTMLVideoElement>("video.land-rush")
+              ?.paused === false,
+        );
+      }
       if (!i || i === 3)
         await p.screenshot({
           path: "test-results/auth" + i + ".png",
@@ -229,9 +255,16 @@ try {
           false,
         );
       }
-      assert.equal(await p.locator(".selection").count(), 0);
+      await p.locator(".hero-choice .room-entry").waitFor();
+      assert.equal(await p.getByText("Vào sảnh", { exact: true }).count(), 0);
       if (!i || i === 3) {
-        if (!i) await p.locator(".journey-flat").waitFor({ state: "detached" });
+        if (!i) {
+          const spin = p.locator(".hero-spin");
+          await spin.press("ArrowRight");
+          assert.equal(await spin.getAttribute("aria-valuenow"), "30");
+          await spin.press("Home");
+          assert.equal(await spin.getAttribute("aria-valuenow"), "0");
+        } else assert.equal(await p.locator(".hero-spin").count(), 0);
         if (i === 3) {
           await p.getByRole("button", { name: "Nữ", exact: true }).click();
           await p
@@ -247,39 +280,13 @@ try {
           fullPage: true,
         });
       }
-      await p.locator(".journey-continue").click();
+
       await p.locator(".selection").waitFor();
       if (i === 1 || i === 2)
         assert.equal(
           await p.getByPlaceholder("Nhập mã phòng").inputValue(),
           new URL(pages[0].url()).searchParams.get("phong"),
         );
-      assert.equal(await p.locator(".sky-cover video").count(), 1);
-      await p.waitForFunction(() => {
-        const v = document.querySelector("video.land-rush");
-        return (
-          v instanceof HTMLVideoElement &&
-          v.videoWidth === 1920 &&
-          v.videoHeight === 1080 &&
-          v.muted &&
-          v.loop &&
-          !v.paused &&
-          v.currentTime > 0.1
-        );
-      });
-      if (!i) {
-        await p.getByRole("button", { name: "Tạm dừng video nền" }).click();
-        await p.waitForFunction(
-          () =>
-            document.querySelector<HTMLVideoElement>("video.land-rush")?.paused,
-        );
-        await p.getByRole("button", { name: "Phát tiếp video nền" }).click();
-        await p.waitForFunction(
-          () =>
-            document.querySelector<HTMLVideoElement>("video.land-rush")
-              ?.paused === false,
-        );
-      }
       assert.equal(await p.locator(".roster").count(), 0);
       if (!i || i === 3)
         await p.screenshot({
@@ -992,6 +999,11 @@ try {
       .locator('.table-stage[data-loaded]:not([data-loaded=""]) canvas')
       .waitFor();
     await host.screenshot({ path: "test-results/duel.png", fullPage: true });
+    await host.locator(".inspect-rival").first().click();
+    await host.locator(".rival-card h2").getByText("Bot Báo").waitFor();
+    await host.screenshot({ path: "test-results/rival.png" });
+    await host.locator(".rival-items button").nth(2).click();
+    await host.locator(".table-throw").waitFor();
     const surrender = host.getByRole("button", {
       name: "Đầu hàng",
       exact: true,
@@ -1017,6 +1029,9 @@ try {
         .innerText(),
       /Đầu hàng/,
     );
+    await host.locator(".award-exit").click();
+    await host.locator(".room-entry").waitFor();
+    assert.equal(new URL(host.url()).search, "");
     assert.deepEqual(errors, []);
     console.log(
       "4 browsers, 40 tiles, roll, refresh, end turn, disconnect, win and replay OK",

@@ -13,7 +13,8 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
-import { Sparkles, Lightbulb, RotateCcw } from "lucide-react";
+import { DeckEmblem } from "./EventCard";
+import { RotateCcw } from "lucide-react";
 import {
   boardOffset,
   boardScale,
@@ -357,7 +358,7 @@ export function TableView({
                   0.45 * fit,
                 )}
               >
-                {i ? <Sparkles /> : <Lightbulb />}
+                <DeckEmblem deck={i ? "luck" : "chance"} />
                 {i ? "KHÍ VẬN" : "CƠ HỘI"}
               </div>
             ))}

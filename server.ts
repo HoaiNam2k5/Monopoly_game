@@ -151,6 +151,21 @@ function command(room: Room, p: Player, c: Command, now: number) {
   const g = room.game;
   if (c.action === "world")
     throw new Error("Máy chủ chọn bản đồ ngẫu nhiên khi bắt đầu ván.");
+  if (c.action === "leave" && g.phase !== "lobby") {
+    check(
+      g.phase === "finished" || p.rank !== null,
+      "Hãy đầu hàng trước khi thoát.",
+    );
+    // Retain the ranked seat and owner for scoring, but revoke re-entry.
+    delete room.keys[p.id];
+    p.online = false;
+    p.offlineAt = now - GRACE;
+    const remaining = g.players.filter((x) => !x.bot && room.keys[x.id]);
+    if (g.host === p.id)
+      g.host = (remaining.find((x) => x.online) ?? remaining[0])?.id ?? "";
+    if (!remaining.length) g.players = [];
+    return;
+  }
   if (g.phase === "finished") {
     check(
       c.action === "reset" && g.host === p.id,
@@ -960,6 +975,7 @@ export function createGameServer(
         return { state: snapshot(room.game), now: clock() };
       check(
         c.version === room.game.version ||
+          (c.action === "leave" && p.rank !== null) ||
           (room.game.matchUntil !== undefined &&
             room.game.phase === "lobby" &&
             (c.action === "leave" || c.action === "piece")),

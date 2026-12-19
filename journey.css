@@ -5,11 +5,11 @@
   z-index: 90;
   overflow: clip;
   pointer-events: auto;
-  --flight-time: 1.45s;
+  --flight-time: 0.86s;
   animation: flight-end var(--flight-time) forwards;
 }
 .scene-flight[data-scene="hero"] {
-  --flight-time: 1.75s;
+  --flight-time: 0.95s;
 }
 .scene-flight[data-scene="hero"] > div {
   animation-timing-function: cubic-bezier(0.42, 0, 0.34, 1);
@@ -24,7 +24,7 @@
   white-space: nowrap;
 }
 .scene-flight[data-scene="room"] {
-  --flight-time: 1.2s;
+  --flight-time: 0.78s;
 }
 .scene-flight[data-hold="true"],
 .scene-flight[data-hold="true"] > div {
@@ -32,8 +32,8 @@
 }
 .scene-flight[data-scene="hero"] svg:nth-child(2) {
   animation:
-    flight-arrive 0.52s ease-out both,
-    flight-idle 0.74s ease-in-out 0.52s 18 alternate;
+    flight-arrive 0.28s ease-out both,
+    flight-idle 0.74s ease-in-out 0.28s 18 alternate;
 }
 @keyframes flight-arrive {
   from {
@@ -83,8 +83,8 @@
   left: calc(48% + 57px);
   fill: #fff;
 }
-.welcome :is(.fitting-controls, .selection, .lobby.paper, .account) {
-  animation: card-arrive 0.8s 0.48s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
+.welcome :is(.fitting-controls, .lobby.paper, .account) {
+  animation: card-arrive 0.5s 0.18s cubic-bezier(0.2, 0.8, 0.3, 1.1) backwards;
 }
 @keyframes flight-end {
   0%,
@@ -131,7 +131,7 @@
 .hero-choice {
   display: grid;
   width: 100%;
-  grid-template-columns: minmax(0, 1fr) minmax(332px, 31%);
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 34%);
   align-items: center;
   gap: 3%;
 }
@@ -140,8 +140,8 @@
   z-index: 1;
   display: grid;
   width: 100%;
-  gap: 20px;
-  padding: 22px 24px 30px;
+  gap: 14px;
+  padding: 18px 20px 24px;
   color: var(--ink);
   background: linear-gradient(140deg, #fffbee, #fff6e6 62%, #ffded1);
   border: 3px solid #753b51;
@@ -179,7 +179,7 @@
   left: 50%;
   top: 47.5%;
   translate: -50% -50%;
-  width: min(215svh, 284%);
+  width: max(146vw, min(215svh, 284%));
   aspect-ratio: 2;
   max-width: none;
   object-fit: contain;
@@ -230,8 +230,7 @@
   white-space: nowrap;
   animation: card-arrive 0.2s ease-out;
 }
-.journey-sky button,
-.journey-continue {
+.journey-sky button {
   background: linear-gradient(#fff292, #ffbb3d);
   border: 2px solid #6c334b;
   box-shadow:
@@ -269,12 +268,59 @@
   background: #ffbdd6;
 }
 .journey-actions {
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
-.journey-continue {
-  font-size: 19px;
+
+.landing .fitting-controls form.room-entry {
+  width: 100%;
+  gap: 11px;
+  border-top: 2px dashed #753b5144;
+  padding-top: 14px;
+}
+.room-entry .random-board {
+  padding: 5px;
+  font-size: 13px;
+}
+.room-entry .club-options {
+  margin: 0;
+}
+.room-entry .club-options select {
+  width: 100%;
+  font-size: 14px;
+}
+.room-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.landing .room-entry button {
+  min-height: 44px;
+  padding: 7px 8px;
+  font-size: 16px;
+  border: 2px solid var(--ink);
   font-weight: 1000;
+  box-shadow: 0 3px var(--ink);
   border-radius: 14px;
+}
+.room-buttons button:first-child {
+  background: linear-gradient(#fff292, #ffbb3d);
+  color: var(--ink);
+}
+.room-buttons button.secondary {
+  background: #fff;
+  color: var(--ink);
+}
+.fitting-controls .identity {
+  gap: 5px;
+}
+.fitting-controls .identity button {
+  padding: 4px;
+  gap: 3px;
+  font-size: 13px;
+}
+.fitting-controls .identity strong {
+  font-size: 15px;
+  padding: 3px 7px;
 }
 @media (max-width: 780px) and (orientation: portrait), (max-width: 620px) {
   .welcome main.landing.signed:has(.hero-choice) {
@@ -290,37 +336,98 @@
     gap: 8px;
   }
   .journey-sky {
-    max-width: 54svh;
+    max-width: 46svh;
     padding-inline: 6%;
   }
   .fitting-controls {
     padding: 12px 15px 18px;
-    gap: 10px;
+    gap: 9px;
   }
   .journey-actions button {
     padding-inline: 9px;
-  }
-  .journey-continue {
-    font-size: 16px;
   }
 }
 @media (max-height: 520px) and (min-width: 621px) {
   .welcome main.landing.signed:has(.hero-choice) {
     padding: 0 0 20px;
   }
+  .fitting-controls {
+    max-height: calc(100svh - 76px);
+    overflow: auto;
+  }
   .hero-choice {
-    grid-template-columns: minmax(0, 1fr) 310px;
+    grid-template-columns: minmax(0, 1fr) 330px;
   }
   .fitting-controls {
-    padding: 8px 12px 14px;
-    gap: 8px;
+    padding: 8px 12px 12px;
+    gap: 6px;
   }
+  .hero-choice h2,
+  .hero-choice .random-board {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .landing .fitting-controls form.room-entry {
+    gap: 7px;
+    padding-top: 7px;
+  }
+  .fitting-controls .identity {
+    padding-bottom: 4px;
+  }
+  .landing .room-entry button,
+  .journey-actions button {
+    min-height: 34px;
+    padding-block: 4px;
+    font-size: 15px;
+  }
+  .room-entry .club-options select {
+    padding: 2px;
+  }
+
   .journey-sky {
     padding-inline: 2%;
     max-width: 82svh;
   }
-  .journey-continue {
-    font-size: 16px;
-    padding-inline: 8px;
+}
+
+.journey-sky .hero-spin {
+  position: absolute;
+  inset: 7% 21% 9%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  border-radius: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1;
+}
+.hero-spin:active {
+  cursor: grabbing;
+}
+.hero-spin:focus-visible {
+  outline: 3px dashed #ffdc69;
+}
+.hero-spin span {
+  background: #311838bf;
+  color: #fff7dd;
+  border-radius: 22px;
+  font-weight: 900;
+  padding: 3px 12px;
+  font-size: clamp(11px, 1vw, 14px);
+  pointer-events: none;
+}
+.hero-spin:active span {
+  opacity: 0;
+}
+@media (max-height: 520px), (max-width: 620px) {
+  .journey-sky .hero-spin {
+    bottom: 12%;
+  }
+  .hero-spin span {
+    align-self: flex-start;
   }
 }

@@ -102,7 +102,14 @@ function Turntable(props: Props) {
           0.09 * Math.sin(clock.elapsedTime * 1.5)
         : 0.42 + clock.elapsedTime * 0.29);
   });
-  useLayoutEffect(props.ready, []);
+  useLayoutEffect(() => {
+    if (!props.boutique) return props.ready();
+    // Let R3F draw the resolved scene before revealing the canvas.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(props.ready);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   if (props.boutique)
     return (
       <group ref={model} scale={1.07} position-y={-0.005}>

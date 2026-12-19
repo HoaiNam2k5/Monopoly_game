@@ -14,32 +14,38 @@ import { PreviewGuard, Wardrobe } from "./Wardrobe";
 
 import { avatar, colors, names } from "./ui";
 import type { Appearance, Reply } from "./shared";
+import boutique from "./boutique.webp";
 import "./journey.css";
 
 const Fitting = lazy(() => import("./Fitting"));
 
 // Keyed by screen, never by a room update or a turn timer.
-export function SceneFlight({ scene }: { scene: string }) {
-  const [hold, setHold] = useState(false);
+export function useHeroHold(active: boolean) {
+  const [ready, setReady] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [expired, setExpired] = useState(false);
+  useLayoutEffect(() => {
+    if (!active) {
+      setReady(false);
+      setEntered(false);
+      setExpired(false);
+      return;
+    }
+    const intro = window.setTimeout(() => setEntered(true), 650);
+    // Let users reach the fallback or connection controls even on a stalled GPU.
+    const limit = window.setTimeout(() => setExpired(true), 12000);
+    return () => {
+      window.clearTimeout(intro);
+      window.clearTimeout(limit);
+    };
+  }, [active]);
+  return { hold: active && !expired && (!entered || !ready), setReady };
+}
+
+export function SceneFlight({ scene, hold }: { scene: string; hold: boolean }) {
+  const hero = scene === "hero";
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
-    if (scene !== "hero") return;
-    // Cover a cold model load, but never block the fallback view.
-    const started = performance.now();
-    let timer: number;
-    function check() {
-      const waiting = !document.querySelector(
-        '.journey-preview[data-loaded="true"]',
-      );
-      if (!waiting || performance.now() - started >= 1600) {
-        setHold(false);
-        return;
-      }
-      setHold(true);
-      timer = window.setTimeout(check, 80);
-    }
-    check();
-    return () => window.clearTimeout(timer);
   }, [scene]);
   return (
     <div
@@ -52,25 +58,42 @@ export function SceneFlight({ scene }: { scene: string }) {
         <Star />
         <Plane />
         <Sparkles />
+        {hero && <strong>Đang chuẩn bị tướng…</strong>}
       </div>
     </div>
   );
 }
 
-function Preview({ hero, world }: { hero: Appearance; world: string }) {
+function Preview({
+  hero,
+  world,
+  onReady,
+}: {
+  hero: Appearance;
+  world: string;
+  onReady: (value: boolean) => void;
+}) {
   const yaw = useRef(0);
+  const [backdrop, setBackdrop] = useState(false);
   const [ready, setReady] = useState(false);
   const [flat, setFlat] = useState(
     () => localStorage.viewMode === "2d" || !window.WebGL2RenderingContext,
   );
+  const loaded = ready || (flat && backdrop);
+  useLayoutEffect(() => {
+    if (loaded) onReady(true);
+  }, [loaded, onReady]);
   return (
-    <div
-      className="journey-preview"
-      data-loaded={ready || flat}
-      inert
-      aria-hidden
-    >
-      {(flat || !ready) && <div className="fitting-set" />}
+    <div className="journey-preview" data-loaded={loaded} inert aria-hidden>
+      {(flat || !ready) && (
+        <img
+          alt=""
+          className="fitting-set"
+          src={boutique}
+          onLoad={() => setBackdrop(true)}
+          onError={() => setBackdrop(true)}
+        />
+      )}
       {!flat && (
         <div className="studio-3d" style={{ opacity: ready ? 1 : 0 }}>
           <PreviewGuard fallback={() => setFlat(true)}>
@@ -94,6 +117,7 @@ function Preview({ hero, world }: { hero: Appearance; world: string }) {
 }
 
 export function HeroChoice({
+  onReady,
   outfits,
   initial,
   nick,
@@ -103,6 +127,7 @@ export function HeroChoice({
   save,
   next,
 }: {
+  onReady: (value: boolean) => void;
   outfits: Reply["outfits"];
   initial: Appearance;
   nick: string;
@@ -124,7 +149,7 @@ export function HeroChoice({
   return (
     <section className="hero-choice" aria-labelledby="journey-title">
       <div className="journey-sky">
-        <Preview hero={hero} world={world} />
+        <Preview onReady={onReady} hero={hero} world={world} />
         <button
           aria-label="Skin trước"
           disabled={disabled}

@@ -8,6 +8,21 @@
   --flight-time: 1.45s;
   animation: flight-end var(--flight-time) forwards;
 }
+.scene-flight[data-scene="hero"] {
+  --flight-time: 1.75s;
+}
+.scene-flight[data-scene="hero"] > div {
+  animation-timing-function: cubic-bezier(0.42, 0, 0.34, 1);
+}
+.scene-flight strong {
+  position: absolute;
+  top: calc(50% + 64px);
+  left: 48%;
+  transform: translateX(-50%);
+  color: #271739;
+  font-size: clamp(16px, 2vw, 21px);
+  white-space: nowrap;
+}
 .scene-flight[data-scene="room"] {
   --flight-time: 1.2s;
 }
@@ -15,8 +30,16 @@
 .scene-flight[data-hold="true"] > div {
   animation-play-state: paused;
 }
-.scene-flight[data-hold="true"] svg:nth-child(2) {
-  animation: flight-idle 0.74s ease-in-out infinite alternate;
+.scene-flight[data-scene="hero"] svg:nth-child(2) {
+  animation:
+    flight-arrive 0.52s ease-out both,
+    flight-idle 0.74s ease-in-out 0.52s 18 alternate;
+}
+@keyframes flight-arrive {
+  from {
+    opacity: 0;
+    translate: -54px 22px;
+  }
 }
 @keyframes flight-idle {
   to {
@@ -48,14 +71,14 @@
   transform: translateY(-50%) rotate(35deg);
 }
 .scene-flight svg:first-child,
-.scene-flight svg:last-child {
+.scene-flight svg:last-of-type {
   width: 32px;
   left: calc(48% - 87px);
   top: 47%;
   fill: #70f3d5;
   transform: translateY(-50%) rotate(18deg);
 }
-.scene-flight svg:last-child {
+.scene-flight svg:last-of-type {
   top: 53%;
   left: calc(48% + 57px);
   fill: #fff;
@@ -158,7 +181,8 @@
   translate: -50% -50%;
   width: min(215svh, 284%);
   aspect-ratio: 2;
-  background: url("./boutique.webp") center/contain no-repeat;
+  max-width: none;
+  object-fit: contain;
   mask-image: linear-gradient(black 89%, transparent);
   z-index: -1;
 }

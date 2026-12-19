@@ -57,6 +57,20 @@ try {
           { times: 1 },
         );
       }
+      let releaseBackdrop: (() => void) | undefined;
+      if (i === 3) {
+        const delayed = new Promise<void>((resolve) => {
+          releaseBackdrop = resolve;
+        });
+        await p.route(
+          "**/boutique-*.webp",
+          async (route) => {
+            await delayed;
+            await route.continue();
+          },
+          { times: 1 },
+        );
+      }
       await p.goto(i === 1 || i === 2 ? pages[0].url() : url);
       await p.locator("#boot").waitFor({ state: "detached" });
       const user = ["Mít", "Bơ", "Cam", "Ổi vui"][i];
@@ -197,6 +211,24 @@ try {
       await p.locator(".hero-choice").waitFor();
       assert.equal(await p.locator(".sky-cover video").count(), 0);
       await p.locator(i ? ".fitting-set" : ".journey-preview canvas").waitFor();
+      if (releaseBackdrop) {
+        const cover = p.locator('.scene-flight[data-scene="hero"]');
+        // A slow room must stay covered past the former 1.6 second cutoff.
+        await p.waitForTimeout(2200);
+        assert.equal(await cover.getAttribute("data-hold"), "true");
+        assert.ok(await cover.isVisible());
+        assert.equal(
+          await p.locator("main").evaluate((el) => el.hasAttribute("inert")),
+          true,
+        );
+        releaseBackdrop();
+        await p.locator('.journey-preview[data-loaded="true"]').waitFor();
+        await cover.waitFor({ state: "hidden" });
+        assert.equal(
+          await p.locator("main").evaluate((el) => el.hasAttribute("inert")),
+          false,
+        );
+      }
       assert.equal(await p.locator(".selection").count(), 0);
       if (!i || i === 3) {
         if (!i) await p.locator(".journey-flat").waitFor({ state: "detached" });

@@ -224,3 +224,7 @@ Kho duy nhất sửa và chạy Git D:/Monopoly_game, không có kho liên quan.
 ## Mô hình bốn góc
 Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Dựng mô hình 3D bốn góc, kiểm tra thăm tù và vào tù, xoay bàn, nhãn và chế độ 2D.
 Đã dựng bốn mô hình tại mép trong. Đã xem ảnh Edge khi xoay, zoom 166% và bị giam. test:3d đạt, sau tinh chỉnh đã kiểm tra lại ảnh Edge, build và 55/55 test. Chưa phát hành.
+
+## Vào game
+Chỉ sửa và chạy Git tại D:/Monopoly_game. Không kho liên quan. Giữ màn chuyển tiếp khi chờ tủ đồ và cảnh nhân vật. Kiểm tra tải chậm, 2D và 3D trên Edge.
+Đã giữ màn chờ đến khi có ảnh nền 2D hoặc khung hình 3D, giới hạn 12 giây. Edge xác nhận tải trễ 2,2 và 3,55 giây sau đăng nhập, typecheck và Vite đạt. Chưa phát hành.

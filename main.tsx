@@ -1,6 +1,6 @@
 import { RoomStage } from "./RoomStage";
 import { Wardrobe } from "./Wardrobe";
-import { HeroChoice, SceneFlight } from "./Journey";
+import { HeroChoice, SceneFlight, useHeroHold } from "./Journey";
 import { vnd } from "./currency";
 import { AlbumProvider } from "./Album";
 import { SkyCover } from "./SkyCover";
@@ -342,6 +342,11 @@ function App() {
         : style
           ? "hero"
           : undefined;
+  // Keep one transition mounted across the wardrobe request and the first render.
+  const flight = scene ?? (nick && !loadFailed ? "hero" : undefined);
+  const { hold, setReady: setHeroReady } = useHeroHold(
+    waiting && flight === "hero",
+  );
   // The static splash also covers initial JS and session restoration.
   useEffect(() => {
     const splash = document.getElementById("boot");
@@ -384,7 +389,9 @@ function App() {
       }}
     >
       {!g && (nick === null || picked) && <SkyCover theme={world.id} />}
-      {waiting && scene && <SceneFlight key={scene} scene={scene} />}
+      {waiting && flight && (
+        <SceneFlight key={flight} scene={flight} hold={hold} />
+      )}
       {g?.phase === "finished" && (
         <div className="scene comic-scene" aria-hidden>
           <div className="hills" />
@@ -421,7 +428,7 @@ function App() {
         </header>
       )}
       {!g ? (
-        <main className={nick ? "landing signed" : "landing"}>
+        <main inert={hold} className={nick ? "landing signed" : "landing"}>
           <section className="comic-title">
             <GameLogo />
             <p>
@@ -446,6 +453,7 @@ function App() {
             </div>
           ) : !picked && style ? (
             <HeroChoice
+              onReady={setHeroReady}
               outfits={outfits}
               initial={style}
               nick={nick}

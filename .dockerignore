@@ -6,6 +6,8 @@
 !*.tsx
 !*.css
 !*.svg
+!kitten.webp
+!boutique.webp
 !index.html
 !RULES.md
 !toan.jpg

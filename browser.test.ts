@@ -845,6 +845,15 @@ try {
     }
     await host.locator('.podium[data-render="3d"] canvas').waitFor();
     for (const page of pages) {
+      await page.locator(".award-fireworks").waitFor();
+      const fourth = await page
+        .locator(".bp-results article b")
+        .nth(3)
+        .evaluate((el) => el.firstChild?.textContent);
+      assert.equal(
+        await page.locator(".fourth-place b").getAttribute("title"),
+        fourth,
+      );
       const names = await page
         .locator(".bp-results article b")
         .evaluateAll((nodes) =>
@@ -856,6 +865,8 @@ try {
       );
     }
     await pages[3].locator(".award-flat").nth(2).waitFor();
+    await pages[3].locator(".flat-sob .figurine").waitFor();
+    assert.equal(await host.locator(".flat-sob").count(), 0);
     await host.screenshot({ path: "test-results/results.png", fullPage: true });
     await pages[3].screenshot({
       path: "test-results/results-mobile.png",
@@ -945,6 +956,7 @@ try {
     assert.match(await host.locator(".champion h1").innerText(), /Bot Báo/);
     await host.locator('.podium[data-render="3d"] canvas').waitFor();
     assert.equal(await host.locator(".award-place").count(), 2);
+    assert.equal(await host.locator(".fourth-place").count(), 0);
     assert.match(
       await host
         .locator('.bp-results article[aria-current="true"]')

@@ -150,6 +150,155 @@ export function RoomStage({
   children,
 }: Props) {
   const host = player.id === g.host;
+  return (
+    <Theatre
+      g={g}
+      me={player.id}
+      mode="lobby"
+      header={
+        <>
+          <header className="house-bar">
+            <button
+              className="exit-stage"
+              aria-label="Rời phòng"
+              onClick={() => send("leave")}
+              disabled={disabled}
+            >
+              <LogOut size={18} />
+              <span>Rời phòng</span>
+            </button>
+            <div className="ticket">
+              <span>Mã phòng</span>
+              <strong>{g.code}</strong>
+              <button
+                type="button"
+                onClick={copy}
+                aria-label="Chép link mời"
+                title="Chép link mời"
+              >
+                <Link2 size={18} />
+                <span>Chép link mời</span>
+              </button>
+            </div>
+            <div className="house-tools">{tools}</div>
+          </header>
+          <section className="stage-heading">
+            <h2>
+              <span>Phòng chờ</span>
+              <b> · {g.players.length}/4</b>
+            </h2>
+            <div className="show-info">
+              <span className="room-map">
+                <MapPin aria-hidden />
+                Bàn chữ nhật · Bản đồ ngẫu nhiên
+              </span>
+              <span>
+                <Coins aria-hidden />
+                {vnd(g.capital ?? 1500)}
+              </span>
+              <span>
+                <Clock3 aria-hidden />
+                {g.minutes ? g.minutes + " phút" : "Không giới hạn"}
+              </span>
+            </div>
+          </section>
+        </>
+      }
+      footer={
+        <footer className="stage-controls">
+          <div className="stage-colors" role="group" aria-label="Màu của bạn">
+            {colors.map((color, i) => (
+              <button
+                key={color}
+                aria-label={["Xanh ngọc", "San hô", "Xanh dương", "Tím"][i]}
+                title={["Xanh ngọc", "San hô", "Xanh dương", "Tím"][i]}
+                aria-pressed={player.color === i}
+                disabled={
+                  disabled ||
+                  g.players.some((p) => p.id !== player.id && p.color === i)
+                }
+                style={{ backgroundColor: color }}
+                onClick={() => send("color", i)}
+              >
+                {player.color === i && <Check size={18} />}
+              </button>
+            ))}
+          </div>
+          <div className="dress-rail">{children}</div>
+          <div className="go-rail">
+            <button
+              className="ready-stage"
+              aria-pressed={player.ready}
+              disabled={disabled || player.piece < 0}
+              onClick={() => send("ready")}
+            >
+              <Check size={20} />
+              {player.ready ? "Hủy sẵn sàng" : "Sẵn sàng"}
+            </button>
+            {host && (
+              <button
+                className="start-show"
+                disabled={!canStart(g) || disabled}
+                onClick={() => send("start")}
+              >
+                <Play size={19} fill="currentColor" />
+                Bắt đầu
+              </button>
+            )}
+          </div>
+        </footer>
+      }
+      nameplate={(p, i) => (
+        <Nameplate
+          p={p}
+          host={p.id === g.host}
+          self={p.id === player.id}
+          canRemove={!!p.bot && host}
+          disabled={disabled}
+          remove={() => send("removeBot", i)}
+        />
+      )}
+      vacant={(i) => {
+        const bot = host && i === g.players.length;
+        return (
+          <button
+            className="empty-podium"
+            type="button"
+            onClick={() => (bot ? send("addBot") : copy())}
+            disabled={bot && disabled}
+          >
+            {bot ? <Bot /> : <UserRoundPlus />}
+            <span>{bot ? "Thêm bot" : "Mời bạn"}</span>
+          </button>
+        );
+      }}
+    />
+  );
+}
+export function Theatre({
+  g,
+  me,
+  mode,
+  header,
+  footer,
+  nameplate,
+  vacant,
+}: {
+  g: State;
+  me: string;
+  mode: "lobby" | "quick-search" | "quick-intro";
+  header: ReactNode;
+  footer?: ReactNode;
+  nameplate?: (p: Player, i: number) => ReactNode;
+  vacant?: (i: number) => ReactNode;
+}) {
+  const intro = mode === "quick-intro";
+  const Root = intro ? "section" : "main";
+  // Quick matches reuse vacant colors and shuffle turn order at kickoff.
+  const seats =
+    mode === "lobby"
+      ? g.players
+      : colors.map((_, i) => g.players.find((p) => p.color === i));
   const initial = useRef(new Set(g.players.map((p) => p.id)));
   const [flat, setFlat] = useState(
     () => localStorage.viewMode === "2d" || !window.WebGL2RenderingContext,
@@ -179,67 +328,27 @@ export function RoomStage({
     g.players.some((p) => p.piece >= 0 && rendered[p.id] !== modelKey(p));
   useEffect(() => {
     if (!pending) return;
-    const id = setTimeout(fallback, 6000);
+    const id = setTimeout(
+      fallback,
+      mode === "lobby" ? 6000 : intro ? 900 : 2200,
+    );
     return () => clearTimeout(id);
-  }, [pending, fallback]);
+  }, [pending, fallback, mode, intro]);
   return (
-    <main
-      className="theatre lobby"
+    <Root
+      aria-label={mode === "quick-search" ? "Ghép nhanh" : undefined}
+      className={"theatre " + mode}
       data-lit={lit}
       data-world={g.world}
       data-mode={flat ? "2d" : "3d"}
     >
       <Scenery />
-      <header className="house-bar">
-        <button
-          className="exit-stage"
-          aria-label="Rời phòng"
-          onClick={() => send("leave")}
-          disabled={disabled}
-        >
-          <LogOut size={18} />
-          <span>Rời phòng</span>
-        </button>
-        <div className="ticket">
-          <span>Mã phòng</span>
-          <strong>{g.code}</strong>
-          <button
-            type="button"
-            onClick={copy}
-            aria-label="Chép link mời"
-            title="Chép link mời"
-          >
-            <Link2 size={18} />
-            <span>Chép link mời</span>
-          </button>
-        </div>
-        <div className="house-tools">{tools}</div>
-      </header>
-      <section className="stage-heading">
-        <h2>
-          <span>Phòng chờ</span>
-          <b> · {g.players.length}/4</b>
-        </h2>
-        <div className="show-info">
-          <span className="room-map">
-            <MapPin aria-hidden />
-            Bàn chữ nhật · Bản đồ ngẫu nhiên
-          </span>
-          <span>
-            <Coins aria-hidden />
-            {vnd(g.capital ?? 1500)}
-          </span>
-          <span>
-            <Clock3 aria-hidden />
-            {g.minutes ? g.minutes + " phút" : "Không giới hạn"}
-          </span>
-        </div>
-      </section>
+      {header}
       <section className="stage-window" aria-label="Người chơi">
         <div className="stage-seats">
           {[0, 1, 2, 3].map((i) => {
-            const p = g.players[i];
-            const bot = host && i === g.players.length;
+            const p = seats[i];
+
             const here = p && p.piece >= 0;
             return (
               <article
@@ -251,6 +360,7 @@ export function RoomStage({
                     "--stagger": i * 0.115 + "s",
                   } as CSSProperties
                 }
+                data-self={p && p.id === me}
                 data-piece={p?.piece}
                 data-outfit={
                   p &&
@@ -285,27 +395,31 @@ export function RoomStage({
                         {names[p.piece]}
                       </span>
                     )}
-                    <Nameplate
-                      p={p}
-                      host={p.id === g.host}
-                      self={p.id === player.id}
-                      canRemove={!!p.bot && host}
-                      disabled={disabled}
-                      remove={() => send("removeBot", i)}
-                    />
-                    {!initial.current.has(p.id) && <Drapes />}
+                    {nameplate ? (
+                      nameplate(p, i)
+                    ) : (
+                      <div className="billing">
+                        <strong title={p.name}>
+                          <span>{p.name}</span>
+                          {p.id === me && <em>Bạn</em>}
+                        </strong>
+                        <small data-ready="true">
+                          {p.bot ? "Bot" : "Đã vào"}
+                        </small>
+                      </div>
+                    )}
+                    {(intro || !initial.current.has(p.id)) && <Drapes />}
                   </>
                 ) : (
                   <>
-                    <button
-                      className="empty-podium"
-                      type="button"
-                      onClick={() => (bot ? send("addBot") : copy())}
-                      disabled={bot && disabled}
-                    >
-                      {bot ? <Bot /> : <UserRoundPlus />}
-                      <span>{bot ? "Thêm bot" : "Mời bạn"}</span>
-                    </button>
+                    {vacant ? (
+                      vacant(i)
+                    ) : (
+                      <div className="empty-podium">
+                        <UserRoundPlus aria-hidden />
+                        <span>Đang tìm…</span>
+                      </div>
+                    )}
                   </>
                 )}
               </article>
@@ -315,56 +429,17 @@ export function RoomStage({
         {!flat && (
           <PreviewGuard fallback={fallback}>
             <Suspense fallback={null}>
-              <RoomCast players={g.players} ready={ready} fail={fallback} />
+              <RoomCast players={seats} ready={ready} fail={fallback} />
             </Suspense>
           </PreviewGuard>
         )}
       </section>
-      <div className="curtain-call">
-        <Drapes />
-      </div>
-      <footer className="stage-controls">
-        <div className="stage-colors" role="group" aria-label="Màu của bạn">
-          {colors.map((color, i) => (
-            <button
-              key={color}
-              aria-label={["Xanh ngọc", "San hô", "Xanh dương", "Tím"][i]}
-              title={["Xanh ngọc", "San hô", "Xanh dương", "Tím"][i]}
-              aria-pressed={player.color === i}
-              disabled={
-                disabled ||
-                g.players.some((p) => p.id !== player.id && p.color === i)
-              }
-              style={{ backgroundColor: color }}
-              onClick={() => send("color", i)}
-            >
-              {player.color === i && <Check size={18} />}
-            </button>
-          ))}
+      {!intro && (
+        <div className="curtain-call">
+          <Drapes />
         </div>
-        <div className="dress-rail">{children}</div>
-        <div className="go-rail">
-          <button
-            className="ready-stage"
-            aria-pressed={player.ready}
-            disabled={disabled || player.piece < 0}
-            onClick={() => send("ready")}
-          >
-            <Check size={20} />
-            {player.ready ? "Hủy sẵn sàng" : "Sẵn sàng"}
-          </button>
-          {host && (
-            <button
-              className="start-show"
-              disabled={!canStart(g) || disabled}
-              onClick={() => send("start")}
-            >
-              <Play size={19} fill="currentColor" />
-              Bắt đầu
-            </button>
-          )}
-        </div>
-      </footer>
-    </main>
+      )}
+      {footer}
+    </Root>
   );
 }

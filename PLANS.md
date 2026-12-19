@@ -201,3 +201,10 @@ Chỉ đọc, ghi và chạy Git tại D:/Monopoly_game, không kho liên quan. 
 ## Bục trao giải 3D
 Kho duy nhất cho đọc, ghi và Git là D:/Monopoly_game, không kho liên quan. Giữ thay đổi bàn chữ nhật. Dựng bục theo thứ hạng có sẵn, giữ danh sách đầy đủ và nút chơi lại. Kiểm tra 2–4 người, 2D, 3D, màn dọc ngang.
 Đã dựng bục vàng bạc đồng 3D, giữ tên, trang phục, bảng tài sản, chơi lại và bản 2D. Đạt build, 54/54, test:browser 4 phiên, Prettier, kiểm tra hình ảnh 2–4 người với Edge mô phỏng 1440, 390, 320 và 780 ngang. Chưa phát hành.
+## Pháo hoa và tướng hạng tư
+Chỉ đọc, ghi và chạy Git trong D:/Monopoly_game, không kho liên quan. Thêm pháo hoa có giới hạn thời gian, nhạc trao giải dùng âm lượng nhạc và hạng tư ngồi khóc dưới bục. Kiểm tra hình ảnh và âm thanh, ván 2–4 người, chơi lại và tắt tiếng.
+Đã thêm pháo hoa 9 giây, nhạc chiến thắng một lần, tự giảm và phục hồi nhạc cá nhân, tướng hạng tư ngồi khóc với lời thoại. Đạt build, 54/54, bốn phiên Edge, ảnh 2D/3D, ván 2–4 người, kiểm tra âm lượng và tự dừng. Chưa phát hành.
+
+## Rèm sân khấu ghép nhanh
+Chỉ đọc, ghi và chạy Git trong D:/Monopoly_game. Không có kho liên quan. Dùng chung sân khấu phòng chờ, giữ thời gian tìm trận và vị trí theo màu ghế.
+Đã kiểm tra build, 54/54 kiểm thử, ghép nhanh 2D và 3D (10,06 giây), hủy, bot, đủ bốn người, phòng thường và chơi lại trên Edge. Chưa phát hành.

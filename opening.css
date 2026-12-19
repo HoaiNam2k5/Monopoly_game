@@ -67,7 +67,7 @@
   text-align: center;
 }
 .playing .opening-lineup h1,
-.quick-search .opening-lineup h1 {
+.theatre .quick-heading h1 {
   margin: 0.2em 0 0.5em;
   line-height: 1.22;
   color: #fff9e3;
@@ -82,7 +82,8 @@
     0 0.17em 0.32em #130224ba;
   animation: opening-title 0.52s cubic-bezier(0.2, 0.9, 0.29, 1.26) both;
 }
-.opening-lineup h1 em {
+.opening-lineup h1 em,
+.quick-heading h1 em {
   color: #ffd54c;
   font-style: normal;
 }
@@ -288,38 +289,61 @@
   background: #7effde;
   font-size: clamp(11px, 3vw, 14px);
 }
-.quick-search {
-  position: fixed;
-  inset: 0;
-  overflow: auto;
-  isolation: isolate;
-  background: #180f36;
-  color: white;
-  font-weight: 1000;
+
+.welcome .theatre.quick-search,
+.match-opening .theatre.quick-intro {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
   text-align: center;
+  font-weight: 1000;
+  padding: max(2.5dvh, env(safe-area-inset-top)) 0
+    max(3dvh, env(safe-area-inset-bottom));
 }
-.opening-lineup[data-quick] {
-  display: grid;
-  grid-template-columns: 100%;
-  grid-template-rows: 1fr auto 1fr;
-  justify-items: center;
-  padding: 0;
+.match-opening .theatre.quick-intro {
+  animation: opening-curtain var(--opening-ms)
+    calc(var(--opening-ms) * 0.1 - var(--cast-elapsed)) both;
+  padding-bottom: max(64px, 9dvh);
 }
-.quick-search .opening-lineup {
+/* A newcomer can join while the main curtains are still closed. */
+.quick-search:has(.curtain-call .velvet) .stage-place > .velvet i,
+.quick-search:has(.curtain-call .velvet)
+  .stage-place:has(> .velvet)
+  .arrival-fx
+  span {
+  animation-play-state: paused;
+}
+.quick-intro .stage-place[data-arrived="true"] > .velvet i {
+  animation-delay: var(--stagger);
+}
+.quick-heading,
+.search-actions {
   position: relative;
-  min-height: 100%;
-  animation: none;
-  isolation: isolate;
-  overflow: clip;
-  padding: 12px 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vmin, 22px);
 }
-.opening-lineup[data-quick] .lineup-heading {
-  align-self: end;
-  padding-bottom: 2vmin;
+.quick-heading {
+  flex-direction: column;
+  gap: 1.2vmin;
 }
-.opening-lineup[data-quick] h1 {
-  font-size: clamp(23px, min(7.4vw, 6.6dvh), 80px);
-  margin: 0.2em 0 0.24em;
+.theatre .quick-heading h1 {
+  font-size: clamp(21px, min(7vw, 5.6dvh), 64px);
+  margin: 0;
+}
+.quick-heading .opening-map {
+  font-size: clamp(12px, 2vmin, 18px);
+}
+.quick-search .empty-podium svg {
+  animation: seat-pulse 1.4s ease-in-out infinite alternate;
+  animation-delay: var(--stagger);
+}
+@keyframes seat-pulse {
+  to {
+    box-shadow: 0 0 22px #e0bfff99;
+    scale: 1.08;
+  }
 }
 @property --search-angle {
   syntax: "<angle>";
@@ -348,55 +372,6 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.opening-lineup[data-quick] li {
-  flex-basis: min(23vw, 23dvh, 210px);
-  min-height: 0;
-}
-.match-opening [data-quick] li:not([data-arrival]) {
-  animation: hero-ready 0.55s var(--delay) ease-out both;
-}
-@keyframes hero-ready {
-  45% {
-    transform: translateY(-5%) scale(1.05);
-  }
-}
-.opening-lineup[data-quick] li b {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.opening-lineup li.vacant {
-  --player: #a8a1e0;
-  animation: none;
-}
-.vacant div {
-  aspect-ratio: 1/1.02;
-  align-items: center;
-}
-.opening-lineup .vacant div:before {
-  border-style: dashed;
-  background: #301a507a;
-  box-shadow: 0 0 20px #c6bdff80;
-}
-.vacant svg {
-  position: relative;
-  color: #fff;
-  fill: #311850a8;
-  height: 62%;
-  width: 62%;
-  stroke-width: 1.1;
-  animation: searching 1.5s ease-in-out infinite alternate;
-}
-@keyframes searching {
-  from {
-    opacity: 0.5;
-    transform: translateY(5%);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-5%);
-  }
-}
 .opening-lineup li[data-arrival] div:after {
   content: "";
   position: absolute;
@@ -418,11 +393,8 @@
   }
 }
 .search-actions {
-  align-self: start;
-  display: grid;
-  justify-items: center;
-  gap: clamp(10px, 1.8dvh, 22px);
-  margin-top: 2vmin;
+  margin-top: 1.4dvh;
+  flex-direction: column;
 }
 .search-actions p {
   margin: 0;
@@ -441,21 +413,17 @@
   .quick-search .opening-map {
     display: none;
   }
-  .quick-search .lineup-heading,
+  .quick-heading,
   .search-actions {
-    display: flex;
-    align-items: center;
+    flex-direction: row;
     gap: 12px;
   }
-  .quick-search .opening-lineup h1 {
-    font-size: clamp(19px, 5vw, 38px);
+  .search-clock {
+    width: 48px;
+    padding: 3px;
   }
-  .search-actions {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .search-actions p {
-    flex-basis: 100%;
+  .search-clock strong {
+    font-size: 23px;
   }
 }
 @keyframes opening-pan {

@@ -145,27 +145,49 @@ try {
     await b.locator('.quick-search .figurine[data-piece="0"]').count(),
     2,
   );
-  await a.waitForTimeout(1300);
+  await a
+    .locator(".quick-search [data-self=false] .velvet")
+    .waitFor({ state: "attached" });
+  await a.locator(".quick-search .room-cast canvas").waitFor();
+  await b
+    .locator(".quick-search .curtain-call .velvet")
+    .waitFor({ state: "detached" });
+  await a
+    .locator(".quick-search .stage-place .velvet")
+    .waitFor({ state: "detached" });
   await a.screenshot({ path: "test-results/quick.png" });
   await b.screenshot({ path: "test-results/quick-mobile.png" });
-  await a.locator(opening).waitFor();
+  await Promise.all(
+    [a, b].map((p) =>
+      p
+        .locator(".quick-intro .stage-place:nth-child(4) > .velvet")
+        .waitFor({ state: "attached" }),
+    ),
+  );
   const elapsed = await a.evaluate(
     () => performance.getEntriesByName("match")[0].duration,
   );
   assert.ok(elapsed >= 9500 && elapsed < 11000, String(elapsed));
   console.log("Quick search to opening in ms", elapsed);
-  await b.waitForTimeout(650);
-  await b.screenshot({ path: "test-results/quick-full.png" });
+  assert.equal(
+    await b.locator(".quick-intro .stage-place > .velvet").count(),
+    4,
+  );
   for (const p of [a, b]) {
-    assert.equal(await p.locator(".opening-lineup li").count(), 4);
+    assert.equal(
+      await p.locator(".quick-intro .stage-place[data-piece]").count(),
+      4,
+    );
     assert.equal(
       await p
-        .locator(".opening-lineup small")
+        .locator(".quick-intro .billing small")
         .getByText("Bot", { exact: true })
         .count(),
       2,
     );
   }
+  await b.waitForTimeout(900);
+  await b.screenshot({ path: "test-results/quick-full.png" });
   await b.locator(".opening-skip").click();
   await b.locator(".bp-board").waitFor();
   await a.locator(opening).waitFor({ state: "detached" });
@@ -176,7 +198,9 @@ try {
   await match(c);
   await match(d);
   await c.getByText("2/4", { exact: true }).waitFor();
-  await c.waitForTimeout(600);
+  await c
+    .locator(".quick-search .curtain-call .velvet")
+    .waitFor({ state: "detached" });
   await c.screenshot({ path: "test-results/quick-wide.png" });
   assert.ok(
     await c
@@ -189,6 +213,10 @@ try {
   );
   await cancel(c);
   await d.getByText("1/4", { exact: true }).waitFor();
+  assert.equal(
+    await d.locator(".stage-place:nth-child(2)[data-self=true]").count(),
+    1,
+  );
   await cancel(d);
   await d.locator(".selection").waitFor();
   const e = await player("Dâu", 1);
@@ -199,7 +227,10 @@ try {
   await Promise.all(
     [c, d, e, f].map((p) => p.locator(opening).waitFor({ timeout: 4000 })),
   );
-  assert.equal(await f.locator(".opening-lineup li").count(), 4);
+  assert.equal(
+    await f.locator(".quick-intro .stage-place[data-piece]").count(),
+    4,
+  );
   assert.equal(await f.getByText("Bot", { exact: true }).count(), 0);
   await f.locator(".opening-skip").click();
   await f.locator(".bp-board").waitFor();

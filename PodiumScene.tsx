@@ -76,7 +76,38 @@ function Finalist({ place }: { place: Place }) {
     </group>
   );
 }
-function Stage({ places, ready }: { places: Place[]; ready: () => void }) {
+function Fourth({ player }: { player: Player }) {
+  const { actor, pose } = usePawnModel(player, false, true);
+  const head = actor.getObjectByName("Blink")!.parent!;
+  const model = useRef<Group>(null!);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const cycle = t % 2.85;
+    head.rotation.x = -0.27 + 0.12 * Math.sin(10 * t);
+    model.current.rotation.z = 0.06 * Math.sin(t * 7);
+    pose(t, null, 0, cycle < 2.15 ? "cry" : null, cycle, false, 0, 0, true);
+  });
+  return (
+    <group position={[-69, -142, 0]} rotation-x={0.2}>
+      <mesh rotation-x={-Math.PI / 2} scale={[39, 32, 1]}>
+        <circleGeometry args={[1, 40]} />
+        <meshBasicMaterial color="#592448" transparent opacity={0.35} />
+      </mesh>
+      <group ref={model} scale={74} position-y={-20} rotation-y={0.22}>
+        <primitive object={actor} dispose={null} />
+      </group>
+    </group>
+  );
+}
+function Stage({
+  places,
+  fourth,
+  ready,
+}: {
+  places: Place[];
+  fourth?: Player;
+  ready: () => void;
+}) {
   const size = useThree((s) => s.size);
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(ready);
@@ -84,21 +115,25 @@ function Stage({ places, ready }: { places: Place[]; ready: () => void }) {
   }, [ready]);
   return (
     <group
-      scale={Math.min(size.width / 360, size.height / 220)}
-      rotation-x={0.18}
+      scale={Math.min(size.width / 360, size.height / (fourth ? 302 : 220))}
     >
-      {places.map((place) => (
-        <Finalist key={place.player.id} place={place} />
-      ))}
+      <group position-y={fourth ? 41 : 0} rotation-x={0.18}>
+        {places.map((place) => (
+          <Finalist key={place.player.id} place={place} />
+        ))}
+      </group>
+      {fourth && <Fourth player={fourth} />}
     </group>
   );
 }
 export default function PodiumScene({
   places,
+  fourth,
   ready,
   fail,
 }: {
   places: Place[];
+  fourth?: Player;
   ready: () => void;
   fail: () => void;
 }) {
@@ -121,7 +156,7 @@ export default function PodiumScene({
       />
       <directionalLight position={[2, 4, -3]} color="#fff3ba" intensity={2.6} />
       <Suspense fallback={null}>
-        <Stage places={places} ready={ready} />
+        <Stage fourth={fourth} places={places} ready={ready} />
       </Suspense>
     </Canvas>
   );

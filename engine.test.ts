@@ -441,7 +441,10 @@ test("Tiền thuê, rút thẻ, phá sản và thắng có tín hiệu riêng", 
   ended.version++;
   ended.players[1].rank = 1;
   ended.players[0].rank = 2;
-  assert.equal(gameCues(after, ended, owner, 0.15)[0].cue, "win");
+  ended.move = { ...g.move!, seq: ended.version };
+  assert.deepEqual(gameCues(after, ended, owner, 0.15), [
+    { cue: "win", at: 0 },
+  ]);
   assert.equal(gameCues(after, ended, g.turn, 0.15)[0].cue, "broke");
 });
 

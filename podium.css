@@ -266,3 +266,148 @@
     padding: 6px;
   }
 }
+
+.podium[data-fourth] {
+  aspect-ratio: 360/302;
+}
+.podium[data-fourth] .award-place {
+  top: 0;
+  height: 61.111cqw;
+}
+.fourth-place {
+  position: absolute;
+  inset: auto 0 0;
+  height: 21cqw;
+  pointer-events: none;
+}
+.sob-bubble {
+  position: absolute;
+  left: 43%;
+  bottom: 2.1cqw;
+  display: grid;
+  gap: 0.25em;
+  max-width: 55%;
+  font-size: clamp(11px, 3.1cqw, 19px);
+  font-weight: 1000;
+  line-height: 1.22;
+  text-align: left;
+  background: #fffdf3;
+  border: 2px solid #301836;
+  box-shadow: 0 0.7cqw #301836;
+  padding: 1.35cqw 2.6cqw;
+  border-radius: 4cqw;
+  transform: rotate(-3deg);
+}
+.sob-bubble:before {
+  content: "";
+  position: absolute;
+  left: -1.5cqw;
+  top: 48%;
+  width: 2.3cqw;
+  aspect-ratio: 1;
+  background: #fffdf3;
+  transform: rotate(-45deg);
+  border-left: 2px solid #301836;
+  border-top: 2px solid #301836;
+}
+.sob-bubble b {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #623582;
+  font-size: 0.92em;
+}
+.sob-bubble b:before {
+  content: "";
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+  background: var(--seat);
+  margin-right: 0.4em;
+}
+.flat-sob {
+  position: absolute;
+  left: 21%;
+  width: 18%;
+  bottom: 1cqw;
+  animation: sob-wobble 0.31s infinite alternate;
+  transform-origin: bottom;
+}
+.flat-sob .figurine {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  clip-path: inset(0 0 18% round 20%);
+}
+.flat-sob::before,
+.flat-sob::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  bottom: 12%;
+  left: 33%;
+  width: 13%;
+  height: 12%;
+  background: radial-gradient(ellipse at 38% 28%, #aa91c8, #382451 52%);
+  border: 1px solid #2c1637;
+  border-radius: 55% 55% 42% 42%;
+  transform: rotate(-20deg);
+  box-shadow: 0 0.5cqw 0.4cqw #51104244;
+}
+.flat-sob::after {
+  left: 52%;
+  transform: rotate(20deg);
+}
+.flat-sob span {
+  position: absolute;
+  top: 44%;
+  left: 35%;
+  width: 1.65cqw;
+  height: 2.6cqw;
+  background: #50d7ff;
+  border-radius: 80% 20% 70% 70%;
+  box-shadow: inset 0 0 0 0.3cqw #e7ffff;
+  animation: tear-fall 0.63s infinite ease-in;
+}
+.flat-sob span:last-child {
+  left: 58%;
+  scale: -1 1;
+  animation-delay: -0.24s;
+}
+@keyframes sob-wobble {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes tear-fall {
+  to {
+    transform: translate(-5cqw, 7cqw);
+    opacity: 0;
+  }
+}
+@media (min-width: 620px) and (max-height: 530px) and (orientation: landscape) {
+  .awards .podium[data-fourth] {
+    max-width: min(100%, calc((100dvh - 112px) * 1.19));
+  }
+  .awards .podium[data-fourth] .sob-bubble {
+    font-size: clamp(9px, 3.3cqw, 14px);
+  }
+}
+
+.award-fireworks {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.playing .bp-results.awards {
+  z-index: 1;
+}

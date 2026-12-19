@@ -63,7 +63,7 @@ export default function RoomCast({
   ready,
   fail,
 }: {
-  players: Player[];
+  players: (Player | undefined)[];
   ready: Ready;
   fail: () => void;
 }) {
@@ -95,6 +95,7 @@ export default function RoomCast({
       <directionalLight position={[2, 3, -4]} intensity={2.5} color="#94ecff" />
       {players.map(
         (p, i) =>
+          p &&
           p.piece >= 0 && (
             <Suspense key={p.id} fallback={null}>
               <Pilot player={p} index={i} ready={ready} />

@@ -1,46 +1,33 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { ChevronsRight, Dices, Crown, UserRound, X } from "lucide-react";
+import { ChevronsRight, Dices, Crown, X } from "lucide-react";
 import { openingMs, quickMatchMs, worlds, type State } from "./shared";
 import { avatar, colors } from "./ui";
 import { effect } from "./audio";
 import { tracks } from "./layout";
 import { flatScale } from "./plotLayout";
+import { Theatre } from "./RoomStage";
 import "./opening.css";
 
 function Lineup({ g, me }: { g: State; me: string }) {
-  // The game shuffles turn order at kickoff. Keep quick-match seats stationary.
-  const seats =
-    g.matchUntil === undefined
-      ? g.players
-      : colors.map((_, i) => g.players.find((p) => p.color === i));
   return (
     <ol aria-live="polite">
-      {seats.map((p, i) =>
-        p ? (
-          <li
-            key={p.id + "-" + p.piece}
-            data-self={p.id === me}
-            data-arrival={g.phase === "lobby" || p.bot || undefined}
-            style={
-              {
-                "--player": colors[p.color],
-                "--delay": g.phase === "lobby" ? "0ms" : i * 175 + 175 + "ms",
-              } as CSSProperties
-            }
-          >
-            <div>{avatar(p)}</div>
-            <b title={p.name}>{p.name}</b>
-            {p.id === me ? <small>Bạn</small> : p.bot && <small>Bot</small>}
-          </li>
-        ) : (
-          <li key={i} className="vacant">
-            <div>
-              <UserRound aria-hidden />
-            </div>
-            <b>Đang tìm…</b>
-          </li>
-        ),
-      )}
+      {g.players.map((p, i) => (
+        <li
+          key={p.id + "-" + p.piece}
+          data-self={p.id === me}
+          data-arrival={p.bot || undefined}
+          style={
+            {
+              "--player": colors[p.color],
+              "--delay": i * 175 + 175 + "ms",
+            } as CSSProperties
+          }
+        >
+          <div>{avatar(p)}</div>
+          <b title={p.name}>{p.name}</b>
+          {p.id === me ? <small>Bạn</small> : p.bot && <small>Bot</small>}
+        </li>
+      ))}
     </ol>
   );
 }
@@ -77,14 +64,17 @@ export function QuickMatch({
     effect("card");
   }, [team.length]);
   return (
-    <main className="quick-search" aria-label="Ghép nhanh">
-      <div className="opening-lineup" data-quick>
-        <div className="lineup-heading">
+    <Theatre
+      g={g}
+      me={me}
+      mode="quick-search"
+      header={
+        <div className="quick-heading">
           <div className="opening-map">
             <Dices aria-hidden />
             Bàn chữ nhật · Bản đồ ngẫu nhiên
           </div>
-          <h1>
+          <h1 aria-live="polite">
             Đang tìm đối thủ <em>{team.length}/4</em>
           </h1>
           <div
@@ -100,7 +90,8 @@ export function QuickMatch({
             <strong>{seconds}</strong>
           </div>
         </div>
-        <Lineup g={g} me={me} />
+      }
+      footer={
         <div className="search-actions">
           <p>Hết giờ, bot sẽ vào ghế trống.</p>
 
@@ -113,8 +104,8 @@ export function QuickMatch({
             <X aria-hidden size={18} /> Hủy tìm
           </button>
         </div>
-      </div>
-    </main>
+      }
+    />
   );
 }
 
@@ -177,6 +168,18 @@ export function MatchOpening({
   start: number;
 }) {
   const first = g.players[0];
+  const quick = g.matchUntil !== undefined;
+  const [elapsed] = useState(() => Math.max(0, performance.now() - start));
+  const [showCast, setShowCast] = useState(elapsed < openingMs * 0.56);
+  useEffect(() => {
+    if (!quick) return;
+    // Release the extra WebGL renderer after the delayed quick-match fade.
+    const timer = setTimeout(
+      () => setShowCast(false),
+      Math.max(0, start + openingMs * 0.56 - performance.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [quick, start]);
   const world = worlds.find((w) => w.id === theme)!;
   useEffect(() => {
     effect("card");
@@ -189,25 +192,44 @@ export function MatchOpening({
   return (
     <div
       className="match-opening"
+      style={{ "--cast-elapsed": elapsed + "ms" } as CSSProperties}
       role="dialog"
       aria-label="Mở màn ván chơi"
       aria-modal="true"
     >
-      <div
-        className="opening-lineup"
-        data-quick={g.matchUntil !== undefined || undefined}
-      >
-        <div className="lineup-heading">
-          <div className="opening-map">
-            <Dices aria-hidden />
-            {world.name}
+      {quick ? (
+        showCast && (
+          <Theatre
+            g={g}
+            me={me}
+            mode="quick-intro"
+            header={
+              <div className="quick-heading">
+                <div className="opening-map">
+                  <Dices aria-hidden />
+                  {world.name}
+                </div>
+                <h1>
+                  Trận đấu <em>bắt đầu!</em>
+                </h1>
+              </div>
+            }
+          />
+        )
+      ) : (
+        <div className="opening-lineup">
+          <div className="lineup-heading">
+            <div className="opening-map">
+              <Dices aria-hidden />
+              {world.name}
+            </div>
+            <h1>
+              Trận đấu <em>bắt đầu!</em>
+            </h1>
           </div>
-          <h1>
-            Trận đấu <em>bắt đầu!</em>
-          </h1>
+          <Lineup g={g} me={me} />
         </div>
-        <Lineup g={g} me={me} />
-      </div>
+      )}
       <div
         className="opening-first"
         role="status"

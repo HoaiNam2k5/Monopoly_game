@@ -18,6 +18,12 @@ export function gameCues(
     prev.phase === "lobby"
   )
     return cues;
+  // Results replace the board immediately, including on a decisive roll.
+  if (g.phase === "finished") {
+    const winner = g.players.find((p) => p.rank === 1);
+    add(winner?.id === me ? "win" : "broke");
+    return cues;
+  }
   const moving = g.move && g.move.seq !== prev.move?.seq ? g.move : null;
   let landing = 0;
   if (moving) {
@@ -40,11 +46,6 @@ export function gameCues(
       p.rank > 1 &&
       prev.players.some((q) => q.id === p.id && q.rank === null),
   );
-  if (g.phase === "finished") {
-    const winner = g.players.find((p) => p.rank === 1);
-    add(winner?.id === me ? "win" : "broke", landing);
-    return cues;
-  }
   if (eliminated) {
     add("broke", landing);
     return cues;

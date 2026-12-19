@@ -35,9 +35,11 @@ export function Podium({ order, three }: { order: Player[]; three: boolean }) {
     ...awards[i],
     x: order.length === 2 ? [56, -56][i] : [0, -110, 110][i],
   }));
+  const fourth = order[3];
   return (
     <figure
       className="podium"
+      data-fourth={fourth ? true : undefined}
       data-render={enabled && loaded ? "3d" : "2d"}
       aria-label="Bục trao giải"
     >
@@ -45,7 +47,12 @@ export function Podium({ order, three }: { order: Player[]; three: boolean }) {
         <div className="award-scene" aria-hidden>
           <PreviewGuard fallback={fail}>
             <Suspense fallback={null}>
-              <Scene places={places} ready={ready} fail={fail} />
+              <Scene
+                fourth={fourth}
+                places={places}
+                ready={ready}
+                fail={fail}
+              />
             </Suspense>
           </PreviewGuard>
         </div>
@@ -77,6 +84,25 @@ export function Podium({ order, three }: { order: Player[]; three: boolean }) {
           <strong title={player.name}>{player.name}</strong>
         </div>
       ))}
+      {fourth && (
+        <div
+          className="fourth-place"
+          data-rank="4"
+          style={{ "--seat": colors[fourth.color] } as CSSProperties}
+        >
+          {(!enabled || !loaded) && (
+            <div className="flat-sob" aria-hidden>
+              {avatar(fourth)}
+              <span />
+              <span />
+            </div>
+          )}
+          <div className="sob-bubble">
+            <b title={fourth.name}>#4 · {fourth.name}</b>
+            <span>Hết đất, còn nước mắt!</span>
+          </div>
+        </div>
+      )}
     </figure>
   );
 }

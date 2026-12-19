@@ -1,3 +1,4 @@
+import { AwardFireworks } from "./AwardFireworks";
 import { Podium } from "./Podium";
 import "./arena.css";
 import { VehicleIcon } from "./VehicleIcon";
@@ -190,60 +191,63 @@ function PlayerPanel({
 function Results({ g, me, send, three }: Props & { three: boolean }) {
   const order = [...g.players].sort((a, b) => (a.rank ?? 1) - (b.rank ?? 1));
   return (
-    <section className="bp-results awards">
-      {Array.from({ length: 45 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: i * 2.2 + "%",
-            background: groups[i % 8],
-            animationDelay: -i * 0.37 + "s",
-          }}
-        />
-      ))}
-      <header className="champion" style={tint(order[0])}>
-        <Crown aria-hidden="true" size={38} fill="#ffe249" />
-        <h1>{order[0].name} thắng!</h1>
-        <p>
-          {g.timedOut
-            ? "Hết giờ · Xếp hạng theo tổng tài sản"
-            : "Tiền đầy ví, bạn còn mấy đứa?"}
-        </p>
-      </header>
-      <Podium order={order} three={three} />
-      <div className="award-sheet">
-        <div className="rank-heading">
-          <span>
-            <Trophy size={17} aria-hidden="true" /> Thứ hạng
-          </span>{" "}
-          Tổng tài sản
-        </div>
-        {order.map((p, i) => (
-          <article
-            key={p.id}
-            style={tint(p)}
-            aria-current={p.id === me ? "true" : undefined}
-          >
-            <span className="rank-number">#{i + 1}</span>
-            {avatar(p)}
-            <b>
-              {p.name}
-              {p.id === me && <small> (bạn)</small>}
-              {p.surrendered && <small> · Đầu hàng</small>}
-            </b>
-            <strong>{money(worth(g, p.id))}</strong>
-          </article>
+    <>
+      <AwardFireworks />
+      <section className="bp-results awards">
+        {Array.from({ length: 45 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: i * 2.2 + "%",
+              background: groups[i % 8],
+              animationDelay: -i * 0.37 + "s",
+            }}
+          />
         ))}
-        {g.host === me ? (
-          <button onClick={() => send("reset")}>
-            <RotateCcw aria-hidden="true" size={20} />
-            Về phòng chờ để chơi lại
-          </button>
-        ) : (
-          <p>Chờ chủ phòng mở lại phòng chờ…</p>
-        )}
-      </div>
-    </section>
+        <header className="champion" style={tint(order[0])}>
+          <Crown aria-hidden="true" size={38} fill="#ffe249" />
+          <h1>{order[0].name} thắng!</h1>
+          <p>
+            {g.timedOut
+              ? "Hết giờ · Xếp hạng theo tổng tài sản"
+              : "Tiền đầy ví, bạn còn mấy đứa?"}
+          </p>
+        </header>
+        <Podium order={order} three={three} />
+        <div className="award-sheet">
+          <div className="rank-heading">
+            <span>
+              <Trophy size={17} aria-hidden="true" /> Thứ hạng
+            </span>{" "}
+            Tổng tài sản
+          </div>
+          {order.map((p, i) => (
+            <article
+              key={p.id}
+              style={tint(p)}
+              aria-current={p.id === me ? "true" : undefined}
+            >
+              <span className="rank-number">#{i + 1}</span>
+              {avatar(p)}
+              <b>
+                {p.name}
+                {p.id === me && <small> (bạn)</small>}
+                {p.surrendered && <small> · Đầu hàng</small>}
+              </b>
+              <strong>{money(worth(g, p.id))}</strong>
+            </article>
+          ))}
+          {g.host === me ? (
+            <button onClick={() => send("reset")}>
+              <RotateCcw aria-hidden="true" size={20} />
+              Về phòng chờ để chơi lại
+            </button>
+          ) : (
+            <p>Chờ chủ phòng mở lại phòng chờ…</p>
+          )}
+        </div>
+      </section>
+    </>
   );
 }
 

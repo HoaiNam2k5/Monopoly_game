@@ -391,3 +391,87 @@ export function effect(cue: Cue, at = 0) {
         hit(0.6 + i * 0.054, 320 + i * 14, 750 + i * 18, 0.86, 0.043, "sine");
   }
 }
+
+// Keep the saved volume untouched while the result fanfare has the foreground.
+let celebrating = false;
+export const localMusicGain = () => (celebrating ? 0.12 : 1);
+export function victoryMusic() {
+  unlock();
+  if (!mix || levels.muted || !levels.music || document.hidden) return;
+  const { ctx, music } = mix;
+  const band = ctx.createGain();
+  band.connect(music);
+  // Let the existing win / elimination sound answer first. Four bars in C major.
+  const beat = 0.4,
+    start = 1.8;
+  const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
+  const notes = [
+    [0, 67, 0.5],
+    [0.5, 72, 0.5],
+    [1, 76, 0.75],
+    [2, 79, 1.35],
+    [3.5, 76, 0.45],
+    [4, 77, 0.75],
+    [5, 81, 0.5],
+    [5.5, 79, 0.5],
+    [6, 77, 1.35],
+    [7.5, 72, 0.45],
+    [8, 74, 0.5],
+    [8.5, 76, 0.5],
+    [9, 77, 0.5],
+    [9.5, 79, 0.5],
+    [10, 83, 1.2],
+    [11.5, 79, 0.45],
+    [12, 84, 2.8],
+    [14, 79, 0.4],
+    [14.5, 84, 1.5],
+  ];
+  for (const [offset, key, length] of notes) {
+    const t = start + offset * beat,
+      f = hz(key);
+    tone(band, t, length * beat + 0.09, f, f, 0.21, "triangle", 0.38);
+    tone(band, t, 0.38, f * 2, f * 2, 0.052);
+  }
+  for (const [i, chord] of [
+    [48, 60, 64, 67],
+    [41, 60, 65, 69],
+    [43, 59, 62, 67],
+    [48, 60, 64, 67],
+  ].entries()) {
+    const t = start + i * 4 * beat;
+    for (const pulse of [0, 2]) {
+      const bass = hz(chord[0] + (pulse && i !== 3 ? 7 : 0));
+      tone(band, t + pulse * beat, 0.56, bass, bass, 0.24, "triangle", 0.2);
+      tone(band, t + pulse * beat, 0.16, 140, 51, 0.16);
+    }
+    for (const key of chord.slice(1)) {
+      for (const pulse of i === 3 ? [0, 2.5] : [0.5, 1.5, 2.5, 3.5]) {
+        const f = hz(key);
+        tone(
+          band,
+          t + pulse * beat,
+          i === 3 ? 0.84 : 0.24,
+          f,
+          f,
+          0.074,
+          "triangle",
+          0.13,
+        );
+      }
+    }
+  }
+  function duck(value: boolean) {
+    celebrating = value;
+    document.dispatchEvent(new Event("award-volume"));
+  }
+  duck(true);
+  // A background tab may have suspended the audio clock while this timer ran.
+  function finish() {
+    if (!celebrating) return;
+    clearTimeout(end);
+    band.disconnect();
+    duck(false);
+  }
+  const end = window.setTimeout(finish, 8600);
+  return finish;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { levels } from "./audio";
+import { levels, localMusicGain } from "./audio";
 
 // Replace the whole list atomically. A quota error leaves the previous list intact.
 export function playlist(files?: File[]): Promise<File[]> {
@@ -58,7 +58,7 @@ export function useLocalMusic(file: File | undefined, next: () => void) {
   function sync() {
     const el = audio.current;
     if (!el || !file) return;
-    el.volume = levels.music / 100;
+    el.volume = (levels.music / 100) * localMusicGain();
     if (document.hidden || paused || levels.muted || !levels.music) {
       el.pause();
       return;
@@ -101,7 +101,13 @@ export function useLocalMusic(file: File | undefined, next: () => void) {
     const retry = () => {
       if (!el.ended) sync();
     };
-    const events = ["click", "keydown", "pointerup", "visibilitychange"];
+    const events = [
+      "award-volume",
+      "click",
+      "keydown",
+      "pointerup",
+      "visibilitychange",
+    ];
     for (const name of events) document.addEventListener(name, retry, true);
     return () => {
       el.onended = null;

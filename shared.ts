@@ -126,6 +126,7 @@ export type State = {
   deadline: number;
   dice: number[];
   doubles: number;
+  buildAt?: number;
   properties: Record<number, Property>;
   debt: null | { amount: number; to: string | null };
   log: string[];
@@ -179,7 +180,15 @@ export type Command = {
   index?: number;
   offer?: Offer;
 };
+export type FriendAction =
+  "list" | "send" | "accept" | "reject" | "cancel" | "remove";
+export type FriendList = {
+  incoming: string[];
+  outgoing: string[];
+  accepted: string[];
+};
 export type Reply = {
+  friends?: FriendList;
   outfits?: Partial<Record<number, Look>>;
   appearance?: Appearance;
   chat?: ChatLine[];

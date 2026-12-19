@@ -1,0 +1,99 @@
+.fitting-controls .identity .friends-button {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.friends-button span {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  min-width: 18px;
+  border-radius: 12px;
+  padding: 2px 4px;
+  background: #c32051;
+  color: white;
+  font-size: 11px;
+}
+.fitting-controls {
+  container-type: inline-size;
+}
+@container (max-width:390px) {
+  .identity .logout-label {
+    display: none;
+  }
+}
+@container (max-width:300px) {
+  .identity button:not([aria-label="Đăng xuất"]) svg {
+    display: none;
+  }
+}
+.club.friends-dialog {
+  padding: 19px;
+  width: min(440px, 94vw);
+  box-shadow:
+    0 5px #341433,
+    0 15px 52px #14042377;
+}
+.club.friends-dialog header {
+  border-bottom: 2px dashed #ccad91;
+  padding-bottom: 10px;
+}
+.friends-dialog form input {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  background: #fff;
+  color: #321b36;
+  border: 2px solid #d7b7a5;
+  border-radius: 12px;
+  padding: 10px 8px;
+  font: inherit;
+  font-size: 15px;
+}
+.friends-dialog section h3 {
+  font-size: 15px;
+  margin: 20px 0 8px;
+  color: #60397b;
+}
+.friends-dialog section > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  background: #f1e5ff;
+  border-radius: 13px;
+  padding: 9px;
+}
+.friends-dialog .friends-incoming > div {
+  background: #ffe4ac;
+}
+.friends-dialog section b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 1000;
+}
+.club.friends-dialog :is(form, section) button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 8px 10px;
+  font-size: 14px;
+  color: #301635;
+  border: 2px solid #351b39;
+  box-shadow: 0 2px #351b39;
+  background: #79efd7;
+  border-radius: 12px;
+}
+.club.friends-dialog section button.secondary {
+  background: #fffdfa;
+}
+.friends-dialog p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.friends-dialog p[role="alert"] {
+  color: #aa233b;
+}

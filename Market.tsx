@@ -156,7 +156,7 @@ export function Trade({ g, me, send, tiles, secs }: Props) {
         )}
         <small>
           Nhập bội số 1.000 ₫. Mỗi bên phải đưa đất hoặc tiền. Đất cần hết thế
-          chấp và cả nhóm không có nhà. Đồng hồ lượt vẫn chạy.
+          chấp và không có nhà trên ô. Đồng hồ lượt vẫn chạy.
         </small>
         <button disabled={!valid}>Gửi đề nghị</button>
       </form>

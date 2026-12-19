@@ -180,7 +180,7 @@ try {
         await p.locator(".local-library select").waitFor({ state: "detached" });
         await p
           .locator(".music-player")
-          .getByRole("button", { name: "Nhạc dễ thương", exact: true })
+          .getByRole("button", { name: "Piano Beethoven", exact: true })
           .click();
         assert.equal(await audio.getAttribute("src"), null);
         const password = p.locator('input[name="password"]');

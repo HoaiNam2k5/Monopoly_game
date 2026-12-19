@@ -366,6 +366,32 @@ export function createGameServer(
     "SELECT played,wins FROM match_scores WHERE account=?",
   );
   const chats = new Map<string, ChatLine[]>();
+  // A single directed request becomes a shared friendship on acceptance.
+  db.exec(`CREATE TABLE IF NOT EXISTS friendships (
+    sender INTEGER NOT NULL REFERENCES accounts(id),
+    recipient INTEGER NOT NULL REFERENCES accounts(id),
+    accepted INTEGER NOT NULL DEFAULT 0,
+    CHECK(sender <> recipient),
+    PRIMARY KEY(sender,recipient));
+    CREATE UNIQUE INDEX IF NOT EXISTS friend_pair ON friendships(min(sender,recipient),max(sender,recipient));
+    CREATE INDEX IF NOT EXISTS friend_recipient ON friendships(recipient);`);
+  const accountNamed = db.prepare("SELECT id FROM accounts WHERE canonical=?");
+  const listFriends =
+    db.prepare(`SELECT a.name, f.sender, f.accepted FROM friendships f
+    JOIN accounts a ON a.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END
+    WHERE f.sender=? OR f.recipient=? ORDER BY a.canonical`);
+  const invite = db.prepare(
+    "INSERT OR IGNORE INTO friendships(sender,recipient) VALUES(?,?)",
+  );
+  const accept = db.prepare(
+    "UPDATE friendships SET accepted=1 WHERE sender=? AND recipient=? AND accepted=0",
+  );
+  const withdraw = db.prepare(
+    "DELETE FROM friendships WHERE sender=? AND recipient=? AND accepted=0",
+  );
+  const unfriend = db.prepare(
+    "DELETE FROM friendships WHERE accepted=1 AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))",
+  );
   db.exec(`CREATE TABLE IF NOT EXISTS wardrobe (
     account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     piece INTEGER NOT NULL, look TEXT NOT NULL, PRIMARY KEY(account,piece))`);
@@ -640,7 +666,14 @@ export function createGameServer(
     let until = 0,
       count = 0;
     function handle(
-      event: "enter" | "command" | "face" | "chat" | "standings" | "wardrobe",
+      event:
+        | "enter"
+        | "command"
+        | "face"
+        | "chat"
+        | "standings"
+        | "wardrobe"
+        | "friends",
       run: (data: any, user: { id: number; name: string }) => Reply,
     ) {
       socket.on(event, (data, ack) => {
@@ -879,6 +912,62 @@ export function createGameServer(
       },
     );
 
+    handle("friends", ({ action, name }, { id }) => {
+      socket.join("friends:" + id);
+      if (action !== "list") {
+        check(
+          typeof name === "string" && name.length <= 64,
+          "Tên tài khoản không hợp lệ.",
+        );
+        const target = accountNamed.get(
+          name.normalize("NFC").trim().toLowerCase(),
+        );
+        check(target, "Không tìm thấy tài khoản này.");
+        const other = Number(target.id);
+        check(other !== id, "Hãy nhập tên của người khác.");
+        let changed;
+        switch (action) {
+          case "send":
+            check(
+              invite.run(id, other).changes,
+              "Đã là bạn bè hoặc đã có lời mời.",
+            );
+            changed = true;
+            break;
+          case "accept":
+            changed = accept.run(other, id).changes;
+            break;
+          case "reject":
+            changed = withdraw.run(other, id).changes;
+            break;
+          case "cancel":
+            changed = withdraw.run(id, other).changes;
+            break;
+          case "remove":
+            changed = unfriend.run(id, other, other, id).changes;
+            break;
+          default:
+            throw new Error("Thao tác không hợp lệ.");
+        }
+        check(changed, "Danh sách đã thay đổi. Hãy mở lại Bạn bè.");
+        // Push only an invalidation. Fetching any names requires a valid session.
+        socket.to(["friends:" + id, "friends:" + other]).emit("friendsChanged");
+      }
+      const friends: NonNullable<Reply["friends"]> = {
+        incoming: [],
+        outgoing: [],
+        accepted: [],
+      };
+      for (const row of listFriends.all(id, id, id)) {
+        const group = row.accepted
+          ? "accepted"
+          : row.sender === id
+            ? "outgoing"
+            : "incoming";
+        friends[group].push(String(row.name));
+      }
+      return { friends };
+    });
     handle("standings", (_, user) => {
       const mine = personal.get(user.id);
       return {

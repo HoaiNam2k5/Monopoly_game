@@ -39,6 +39,11 @@ function dice(g: Game, x: number, y: number) {
     crypto.getRandomValues = random;
   }
 }
+function revisit(g: Game, index: number) {
+  g.phase = "roll";
+  g.players.find((p) => p.id === g.turn)!.pos = (index + 37) % 40;
+  dice(g, 1, 2);
+}
 function own(g: Game, index: number, owner = g.turn, level = 0) {
   g.properties[index] = { owner, level, mortgaged: false };
 }
@@ -132,29 +137,45 @@ test("qua và dừng ở mốc mỗi lần chỉ +200; mua đúng giá, từ ch�
   assert.equal(g.phase, "roll");
   assert.equal(g.turn, g.players[1].id);
 });
-test("xây bán đều, thế chấp và chuộc, tiền thuê theo loại", () => {
+test("Bỏ qua xây, không xây từ xa và không xây khi thiếu tiền", () => {
+  const g = game();
+  own(g, 3);
+  own(g, 1);
+  revisit(g, 3);
+  assert.throws(() => cmd(g, "build", 1));
+  cmd(g, "end");
+  assert.equal(g.buildAt, undefined);
+  assert.equal(g.properties[3].level, 0);
+  own(g, 3);
+  revisit(g, 3);
+  g.players.find((p) => p.id === g.turn)!.cash = tiles[3].build! - 1;
+  assert.throws(() => cmd(g, "build", 3));
+});
+test("xây bán từng ô, thế chấp và chuộc, tiền thuê theo loại", () => {
   const g = game(),
     p = g.players[0];
   own(g, 1);
   assert.throws(() => cmd(g, "build", 1));
-  own(g, 3);
+  revisit(g, 1);
   cmd(g, "build", 1);
   assert.equal(rent(g, tiles[1]), 45);
   assert.throws(() => cmd(g, "build", 1));
-  assert.throws(() => cmd(g, "mortgage", 3));
+  assert.throws(() => cmd(g, "mortgage", 1));
+  own(g, 3);
+  revisit(g, 3);
   cmd(g, "build", 3);
+  revisit(g, 3);
   cmd(g, "build", 3);
-  assert.throws(() => cmd(g, "sell", 1));
   cmd(g, "sell", 3);
   cmd(g, "sell", 1);
   cmd(g, "sell", 3);
-  assert.equal(p.cash, 1425);
+  assert.equal(p.cash, 1425 + config.salary);
   cmd(g, "mortgage", 1);
-  assert.equal(p.cash, 1455);
+  assert.equal(p.cash, 1455 + config.salary);
   assert.equal(rent(g, tiles[1]), 0);
   assert.throws(() => cmd(g, "build", 3));
   cmd(g, "redeem", 1);
-  assert.equal(p.cash, 1422);
+  assert.equal(p.cash, 1422 + config.salary);
   own(g, 5);
   own(g, 15);
   own(g, 12);
@@ -417,7 +438,8 @@ test("Âm thanh theo lượt, không lặp khi nhận cùng trạng thái", () =
   assert.deepEqual(gameCues(beforeBuy, g, g.turn, 0.15), [
     { cue: "buy", at: 0 },
   ]);
-  own(g, 1);
+  assert.throws(() => cmd(g, "build", 3));
+  revisit(g, 3);
   const beforeBuild = structuredClone(g);
   cmd(g, "build", 3);
   assert.deepEqual(gameCues(beforeBuild, g, g.turn, 0.15), [
@@ -448,22 +470,22 @@ test("Tiền thuê, rút thẻ, phá sản và thắng có tín hiệu riêng", 
   assert.equal(gameCues(after, ended, g.turn, 0.15)[0].cue, "broke");
 });
 
-test("Đủ nhóm tăng gấp đôi, khách sạn cần xây đều và bán về 4 nhà", () => {
+test("Đủ nhóm vẫn thuê giá gốc, mỗi lần quay lại xây một cấp tới khách sạn", () => {
   const g = game();
   own(g, 1);
   own(g, 3);
-  assert.equal(rent(g, tiles[1]), 28);
+  assert.equal(rent(g, tiles[1]), 14);
   cmd(g, "mortgage", 3);
-  assert.equal(rent(g, tiles[1]), 28);
-  cmd(g, "redeem", 3);
-  for (let i = 0; i < 4; i++) {
+  revisit(g, 3);
+  assert.throws(() => cmd(g, "build", 3));
+  for (let i = 0; i < 5; i++) {
+    revisit(g, 1);
+    assert.throws(() => cmd(g, "build", 3));
     cmd(g, "build", 1);
     assert.throws(() => cmd(g, "build", 1));
-    cmd(g, "build", 3);
   }
-  cmd(g, "build", 1);
   assert.equal(rent(g, tiles[1]), 400);
-  cmd(g, "build", 3);
+  revisit(g, 1);
   assert.throws(() => cmd(g, "build", 1));
   cmd(g, "sell", 1);
   assert.equal(rent(g, tiles[1]), 270);
@@ -536,9 +558,10 @@ test("Giao dịch phải đủ tiền, đúng chủ, không thế chấp hay có
   assert.throws(() => offer(1, 5, NaN));
   assert.throws(() => offer(5, 1, 0));
   assert.throws(() => offer(undefined, undefined, 0));
-  cmd(g, "build", 3);
+  revisit(g, 1);
+  cmd(g, "build", 1);
   assert.throws(() => offer(1, 5, 0));
-  cmd(g, "sell", 3);
+  cmd(g, "sell", 1);
   cmd(g, "mortgage", 1);
   assert.throws(() => offer(1, 5, 0));
   cmd(g, "redeem", 1);
@@ -654,7 +677,8 @@ test("Bot mua đất, xây nhà, xử lý nợ và ra tù", () => {
   p.pos = 1;
   g.phase = "buy";
   step("buy");
-  own(g, 3);
+  assert.equal(botMove(g)?.action, "end");
+  revisit(g, 1);
   step("build");
   g.phase = "debt";
   p.cash = 0;

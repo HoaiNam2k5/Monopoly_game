@@ -240,3 +240,10 @@ Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Giữ 
 ## Thẻ sự kiện và xoay nhân vật
 Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Đồng bộ minh họa hai bộ thẻ, giữ thẻ 9 giây, xoay nhân vật phòng thử đồ và kiểm tra Edge.
 Đã vẽ hai loại thẻ và biểu tượng, hẹn 9 giây, thêm xoay nhân vật 3D. Build và test:3d đạt. Edge kéo 98 độ, giả lập vuốt 113 độ, Home về 0. Chưa phát hành.
+
+## Âm thanh và bạn bè
+Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Làm dịu rèm và hiệu ứng, nhạc Beethoven không lời, kết bạn theo tài khoản, đo âm thanh và thử hai phiên Edge.
+Đã làm dịu rèm, vỗ tay và hiệu ứng, dựng 5 đoạn piano Beethoven, thêm bạn bè SQLite. Build, 57/57, Edge hai tài khoản và toàn ván đạt. Chưa phát hành.
+## Xây nhà khi quay lại đất
+Chỉ sửa và chạy Git tại D:/Monopoly_game, không kho liên quan. Kiểm tra mua, quay lại, xây một cấp, thuê và bot.
+Đã sửa luật, sổ đỏ, thao tác xây và hướng dẫn. Build đạt, 58/58 bài kiểm thử đạt.

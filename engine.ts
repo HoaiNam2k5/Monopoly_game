@@ -36,8 +36,6 @@ const deck = (name: Card["deck"]) => ({
 const player = (g: State, id = g.turn) => g.players.find((p) => p.id === id)!;
 const owned = (g: State, id: string) =>
   tiles.filter((t) => g.properties[t.id]?.owner === id);
-const group = (t: Tile) =>
-  t.kind === "land" ? tiles.filter((x) => x.group === t.group) : [t];
 const sale = (t: Tile) => (t.build! * config.salePercent) / 100;
 export const redeemCost = (t: Tile) =>
   Math.ceil((t.mortgage! * config.redemptionPercent) / 100);
@@ -55,14 +53,7 @@ export function worth(g: State, id: string) {
 export function rent(g: State, t: Tile) {
   const a = g.properties[t.id];
   if (!a || a.mortgaged || !t.rent) return 0;
-  if (t.kind === "land") {
-    if (
-      !a.level &&
-      group(t).every((x) => g.properties[x.id]?.owner === a.owner)
-    )
-      return t.rent[0] * 2;
-    return t.rent[a.level];
-  }
+  if (t.kind === "land") return t.rent[a.level];
   const count = owned(g, a.owner).filter((x) => x.kind === t.kind).length;
   return (
     t.rent[count - 1] *
@@ -116,6 +107,7 @@ function next(g: Game, now: number) {
     g.turn = [...g.players.slice(i + 1), ...g.players.slice(0, i + 1)].find(
       (p) => p.rank === null,
     )!.id;
+  delete g.buildAt;
   g.phase = "roll";
   g.deadline = now + config.duration;
   log(g, (g.doubles ? "Lượt thưởng của " : "Đến lượt ") + player(g).name);
@@ -193,7 +185,7 @@ export function tradable(g: State, index: number, owner: string) {
     !!t &&
     a?.owner === owner &&
     !a.mortgaged &&
-    group(t).every((x) => !g.properties[x.id]?.level)
+    !a.level
   );
 }
 function validDeal(g: State, from: string, o: Offer) {
@@ -214,6 +206,7 @@ function exchange(g: Game) {
   const o = g.trade!;
   const a = player(g, o.from),
     b = player(g, o.to);
+  if (o.give === g.buildAt) delete g.buildAt;
   if (o.give !== undefined) g.properties[o.give].owner = b.id;
   if (o.take !== undefined) g.properties[o.take].owner = a.id;
   a.cash -= o.cash;
@@ -290,21 +283,22 @@ export function legal(
   const t = tiles[index],
     a = g.properties[index];
   if (!t || a?.owner !== id) return false;
-  const all = group(t).map((x) => g.properties[x.id]);
   switch (action) {
     case "sell":
-      return a.level > 0 && all.every((x) => x.level <= a.level);
+      return a.level > 0;
     case "mortgage":
-      return !a.mortgaged && all.every((x) => !x?.level);
+      return !a.mortgaged && !a.level;
     case "redeem":
       return g.phase !== "debt" && a.mortgaged && p.cash >= redeemCost(t);
     case "build":
       return (
-        g.phase !== "debt" &&
+        g.phase === "end" &&
+        g.buildAt === index &&
+        p.pos === index &&
+        !a.mortgaged &&
         t.kind === "land" &&
         a.level < t.rent!.length - 1 &&
-        p.cash >= t.build! &&
-        all.every((x) => x?.owner === id && !x.mortgaged && x.level >= a.level)
+        p.cash >= t.build!
       );
     default:
       return false;
@@ -321,6 +315,7 @@ function manage(g: Game, t: Tile, action: Action) {
       label = a.level === 4 ? "bán khách sạn" : "bán nhà";
       break;
     case "build":
+      delete g.buildAt;
       a.level++;
       amount = -t.build!;
       label = a.level === 5 ? "xây khách sạn" : "xây nhà";
@@ -492,6 +487,7 @@ function land(g: Game, now: number, canDraw = true) {
     case "rail":
     case "utility":
       if (!a) g.phase = "buy";
+      else if (a.owner === p.id && t.kind === "land") g.buildAt = t.id;
       else if (a.owner !== p.id && !a.mortgaged)
         charge(g, rent(g, t), a.owner, now);
       break;
@@ -502,6 +498,7 @@ function roll(g: Game, now: number) {
   const p = player(g),
     x = random(6) + 1,
     y = random(6) + 1;
+  delete g.buildAt;
   g.dice = [x, y];
   g.move = { id: p.id, seq: g.version + 1, path: [] };
   g.card = null;

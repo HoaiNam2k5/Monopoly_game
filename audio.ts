@@ -28,7 +28,12 @@ function createMixer() {
   const backing = ctx.createGain(),
     speech = ctx.createGain();
   music.connect(backing);
-  effects.connect(backing);
+  // Roll off metallic transients without filtering the piano or speech.
+  const warmth = ctx.createBiquadFilter();
+  warmth.type = "highshelf";
+  warmth.frequency.value = 1700;
+  warmth.gain.value = -6;
+  effects.connect(warmth).connect(backing);
   backing.connect(master);
   speech.connect(master);
   speech.gain.value = 0;
@@ -63,7 +68,7 @@ async function playTrack() {
   const id = track;
   const request = (loading = new AbortController());
   try {
-    const response = await fetch("/music/" + id + ".mp3?v=cute1", {
+    const response = await fetch("/music/" + id + ".mp3?v=beethoven1", {
       signal: request.signal,
     });
     if (!response.ok) throw Error("Không tải được nhạc " + id);
@@ -97,7 +102,7 @@ function applyLevels() {
   const { ctx, music, effects, speech } = mix;
   for (const [gain, value] of [
     [music, levels.music],
-    [effects, levels.effects],
+    [effects, levels.effects * 0.82],
     [speech, levels.effects],
   ] as const)
     gain.gain.setTargetAtTime(
@@ -161,21 +166,23 @@ function theatreClip(ctx: AudioContext, applause: boolean) {
     if (!applause) {
       // Velvet picks up speed, rustles along the rail, then pools at the sides.
       let soft = 0,
+        cloth = 0,
         low = 0;
       for (let i = 0; i < rate; i++) {
         const t = i / rate;
         const speed = Math.sin(Math.PI * Math.pow(t, 0.75));
-        soft += (Math.random() * 2 - 1 - soft) * (0.08 + speed * 0.29);
-        low += (soft - low) * 0.045;
+        soft += (Math.random() * 2 - 1 - soft) * (0.08 + speed * 0.08);
+        cloth += (soft - cloth) * 0.19;
+        low += (cloth - low) * 0.035;
         const folds = Math.sin(2 * Math.PI * (7 * t + 8 * t * t) + side);
-        samples[i] = (soft - low) * speed * (0.38 + 0.09 * folds);
+        samples[i] = (cloth - low) * speed ** 2 * (0.19 + 0.035 * folds);
       }
       continue;
     }
     // Independent rhythms, distances and short double impacts of palms/fingers.
     for (let person = 0; person < 14; person++) {
       const beat = 0.19 + Math.random() * 0.17;
-      const level = person < 3 ? 0.46 : 0.21;
+      const level = person < 3 ? 0.29 : 0.13;
       const end = 1.15 + Math.random() * 0.65;
       for (
         let t = Math.random() * 0.24;
@@ -185,13 +192,15 @@ function theatreClip(ctx: AudioContext, applause: boolean) {
         const start = Math.floor(t * rate);
         const gap = 90 + Math.floor(Math.random() * 180);
         let body = 0,
+          palm = 0,
           bass = 0,
           energy = level;
         for (let j = 0; j < 3600; j++) {
           if (j === gap) energy += level * 0.52;
           body += (Math.random() * 2 - 1 - body) * 0.63;
-          bass += (body - bass) * 0.19;
-          samples[start + j] += (body - bass) * energy;
+          palm += (body - palm) * 0.36;
+          bass += (palm - bass) * 0.13;
+          samples[start + j] += (palm - bass) * energy;
           energy *= 0.997;
         }
       }
@@ -204,14 +213,15 @@ let curtainClip: AudioBuffer | undefined, applauseClip: AudioBuffer | undefined;
 export function stageSounds() {
   const playing = new Set<AudioBufferSourceNode>();
   let lastCurtain = -1,
-    lastApplause = -1;
+    lastApplause = -2;
   function play(applause: boolean) {
     const mixer = channel();
     if (!mixer) return;
     const { ctx, effects } = mixer;
     const now = ctx.currentTime;
     // Four staggered seats share a single audience and curtain sweep.
-    if (now - (applause ? lastApplause : lastCurtain) < 0.5) return;
+    if (now - (applause ? lastApplause : lastCurtain) < (applause ? 2 : 1))
+      return;
     const src = ctx.createBufferSource();
     if (applause) {
       lastApplause = now;

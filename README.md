@@ -4,6 +4,10 @@
 
 Game tiếng Việt cho 1–4 người có tài khoản. Chủ phòng có thể thêm tối đa 3 bot, tổng cộng 2–4 ghế khi bắt đầu. Chỉ có máy chủ được đổ xúc xắc, xáo và rút bài, tính tiền hoặc kết thúc lượt.
 
+## Bạn bè
+
+Trong phòng thử đồ, chọn **Bạn bè**, nhập tên tài khoản rồi bấm **Kết bạn**. Người nhận có thể đồng ý hoặc từ chối. Người gửi có thể thu hồi lời mời. Khi cả hai đã kết bạn, danh sách được lưu theo tài khoản trong SQLite. Để xóa một người khỏi danh sách của cả hai, chọn **Hủy kết bạn** rồi **Xác nhận**.
+
 ## Ghép nhanh
 
 Ngay trong phòng thử đồ, chọn nhân vật rồi bấm **Ghép nhanh** để tìm trận trên bàn chữ nhật với bản đồ ngẫu nhiên. Máy chủ đếm 10 giây từ người đầu tiên. Tủ đồ ở sảnh cho phép chọn Nam hoặc Nữ, 8 skin kể cả mẫu gốc, 8 trang phục, 8 kiểu xúc xắc, 5 lựa chọn nhà và 4 phương tiện. Game nhớ bộ đồ theo tài khoản. Mọi người có thể dùng trùng skin và phân biệt nhau bằng màu ghế. Đủ 4 người thì vào trận ngay. Hết thời gian, bot lấp các ghế còn trống. **Hủy tìm** hoặc ngắt kết nối khi đang tìm sẽ trả ghế ngay. Khi trận đã bắt đầu, tải lại trang để trở về ghế như phòng thường.
@@ -86,7 +90,7 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 - Một máy dùng 2–4 hồ sơ trình duyệt độc lập. Nhiều cửa sổ ẩn danh có thể dùng chung dữ liệu. Tab kết nối sau với cùng mã phiên sẽ lấy quyền điều khiển từ tab cũ.
 - Bốn thiết bị cùng mạng tin cậy dùng bản build và npm start. Xem IPv4 của máy chủ bằng ipconfig. Ví dụ nếu địa chỉ là 192.168.1.20 thì cả chủ phòng cũng mở http://192.168.1.20:3000 để liên kết mời dùng đúng địa chỉ. Cổng TCP 3000 phải truy cập được trong LAN. Không chuyển tiếp cổng ra Internet.
 - Đăng ký tên tài khoản (2–18 ký tự) và mật khẩu (8–128 ký tự) hoặc đăng nhập. Tên này xuất hiện công khai trong ván. Chọn nhân vật rồi tạo phòng, vào bằng mã hoặc ghép nhanh ngay tại phòng thử đồ. Nếu tải lại khi đang trong phòng, game tự khôi phục ghế. Tạo phòng rồi gửi liên kết hoặc mã 6 ký tự. Nếu trình duyệt không hỗ trợ sao chép trên HTTP, chọn và sao chép liên kết trong hộp thoại. Bạn có thể đổi màu ghế trước khi bấm Sẵn sàng. Thay đổi lựa chọn sẽ hủy sẵn sàng. Chủ phòng bấm **Thêm bot** ở ghế trống hoặc **Gỡ bot** trước khi bắt đầu. Bot luôn sẵn sàng. Khi chơi lại trong cùng phòng, máy chủ chọn ngẫu nhiên trong ba bản đồ còn lại. Cả phòng dùng chung cảnh. Mỗi người tự chọn nhạc trên thiết bị của mình.
-- Sảnh và bốn bản đồ tự phát năm bản nhạc vui nhộn riêng. Nếu trình duyệt chặn, nhạc bắt đầu sau lần tương tác đầu tiên. Có thể chọn nhạc cá nhân trong **Chọn nhạc nền**. Tệp được lưu trong hồ sơ trình duyệt trên thiết bị. Chọn **Nhạc dễ thương** để quay lại nhạc mặc định.
+- Sảnh và bốn bản đồ phát các đoạn piano không lời phối từ Für Elise, Sonata Ánh trăng và Ode to Joy của Beethoven. Chạy `python film/beethoven.py` với NumPy, SciPy và FFmpeg để dựng lại nhạc. Nếu trình duyệt chặn, nhạc bắt đầu sau lần tương tác đầu tiên. Có thể chọn nhạc cá nhân trong **Chọn nhạc nền**. Tệp được lưu trong hồ sơ trình duyệt trên thiết bị. Chọn **Piano Beethoven** để quay lại nhạc mặc định.
 - Bàn chơi có hình chữ nhật. Mỗi ô hiển thị số thứ tự, tên và giá hoặc quy tắc. Bấm ô để xem chi tiết. Kéo ngang để xoay, lăn chuột hoặc chụm hai ngón để thu phóng từ 100% đến 350%. Khi phóng to, kéo để di chuyển và giữ Shift khi kéo để xoay. Dùng nút đặt lại để về góc ban đầu.
 - Chạm ô để xem chi phí và quản lý tài sản. Trên điện thoại dùng Phóng to rồi cuộn bàn.
 - Khi kết thúc ván, ba người dẫn đầu đứng trên bục vàng, bạc và đồng. Ván hai người chỉ hiện bục vàng và bạc. Bảng kết quả ghi đủ thứ hạng và tổng tài sản của từng người. Chủ phòng có thể mở lại phòng chờ để chơi tiếp.
@@ -97,7 +101,7 @@ Khi phát triển, chạy `npm run server` ở cửa sổ thứ nhất và `npm 
 
 ## Luật và dữ liệu
 
-Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Vốn mặc định 1.500.000 ₫, mỗi lượt 45 giây. Chủ phòng có thể chọn vốn và giới hạn tổng thời gian ván. Thành tích ván không có bot được ghi vào bảng SQLite `match_scores` cùng giao dịch lưu kết quả. Tin nhắn phòng được giữ tạm trong bộ nhớ. Mua đất để thu tiền thuê, đủ nhóm mới xây đều, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Mở sổ để nâng cấp khách sạn. Có thể trao đổi trong lượt. Khi bỏ qua hoặc hết giờ mua, ô vẫn chưa có chủ và lượt mới bắt đầu ngay.
+Xem [luật đầy đủ](RULES.md) hoặc Cách chơi trong game. Vốn mặc định 1.500.000 ₫, mỗi lượt 45 giây. Chủ phòng có thể chọn vốn và giới hạn tổng thời gian ván. Thành tích ván không có bot được ghi vào bảng SQLite `match_scores` cùng giao dịch lưu kết quả. Tin nhắn phòng được giữ tạm trong bộ nhớ. Mua đất để thu tiền thuê, mỗi lần quay lại đất của mình được xây một cấp, bán nhà và thế chấp để trả nợ. Người cuối cùng chưa phá sản thắng. Cơ Hội có 13 lá, Khí Vận có 12 lá. Thẻ ra tù được giữ đến khi sử dụng hoặc bị loại. Sau 4 nhà có thể nâng thành khách sạn khi quay lại. Có thể trao đổi trong lượt. Khi bỏ qua hoặc hết giờ mua, ô vẫn chưa có chủ và lượt mới bắt đầu ngay.
 
 [Thông số](data.ts) bao gồm 40 ô, bảng thuê, giá xây và thẻ. Hai mức thuế là 200 và 100 xu. Không giới hạn vòng. Đừng đổi dữ liệu hoặc luật giữa ván.
 

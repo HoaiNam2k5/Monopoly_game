@@ -1,4 +1,5 @@
 import { RoomStage } from "./RoomStage";
+import { Friends } from "./Friends";
 import { Wardrobe } from "./Wardrobe";
 import { HeroChoice, SceneFlight, useHeroHold } from "./Journey";
 import { vnd } from "./currency";
@@ -443,7 +444,12 @@ function App() {
               logout={logout}
               disabled={!online || busy}
               save={saveStyle}
-              standings={<Standings socket={socket} />}
+              standings={
+                <>
+                  <Friends socket={socket} />
+                  <Standings socket={socket} />
+                </>
+              }
             >
               {(hero) => {
                 function play(quick = false) {

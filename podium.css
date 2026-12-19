@@ -413,6 +413,8 @@
 }
 .playing:has(.award-night) {
   min-height: 100dvh;
+  /* Keep the podium glow inside the viewport during the entrance animation. */
+  overflow-x: clip;
   background: #25144e;
   display: flow-root;
 }

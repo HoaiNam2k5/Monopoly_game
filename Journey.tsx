@@ -221,8 +221,14 @@ export function HeroChoice({
         <div className="identity">
           <strong>{nick}</strong>
           {standings}
-          <button type="button" disabled={disabled} onClick={logout}>
-            <LogOut size={16} /> Đăng xuất
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={logout}
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+          >
+            <LogOut size={16} /> <span className="logout-label">Đăng xuất</span>
           </button>
         </div>
         <h2 id="journey-title">Chọn nhân vật</h2>

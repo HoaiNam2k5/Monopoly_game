@@ -81,6 +81,7 @@ export default function Demo() {
       next.dice = dice;
       next.move = { seq: next.version, id: p.id, path };
       p.pos = path.at(-1)!;
+      next.buildAt = p.pos;
       next.log.push(p.name + " đến " + tiles[p.pos].name);
       next.phase = "end";
     } else if (action === "end") {
@@ -103,6 +104,7 @@ export default function Demo() {
       next.card = { seq: next.version, value };
       next.log.push("Rút thử · " + value.title);
     } else if (action === "sell" || action === "build") {
+      if (action === "build") delete next.buildAt;
       next.properties[index].level += action === "sell" ? -1 : 1;
     } else if (action === "mortgage" || action === "redeem") {
       next.properties[index].mortgaged = action === "mortgage";

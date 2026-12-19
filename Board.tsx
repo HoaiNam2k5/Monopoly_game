@@ -349,8 +349,7 @@ function Detail({
       {owner?.id === me && (
         <>
           <small>
-            Xây đều khi đủ nhóm sạch thế chấp. Bán hết nhà trong nhóm trước khi
-            cầm.
+            Mỗi lần dừng lại trên đất của mình, bạn được xây một cấp. Bán hết nhà trên ô trước khi thế chấp.
           </small>
           <footer>
             {commands.map(
@@ -585,7 +584,14 @@ export default function Board(props: Props) {
             {action("pay", "Trả tiền")}
           </>
         ) : (
-          action("end", "Kết thúc lượt")
+          <>
+            {legal(g, me, "build", tile.id) && (
+              <button onClick={() => send("build", tile.id)}>
+                {g.properties[tile.id].level === 4 ? "Xây khách sạn" : "Xây nhà"} · {money(tile.build!)}
+              </button>
+            )}
+            {action("end", "Kết thúc lượt", legal(g, me, "build", tile.id))}
+          </>
         )}
         {tradeEnabled && (
           <button

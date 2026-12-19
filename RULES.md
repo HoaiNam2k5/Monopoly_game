@@ -10,20 +10,19 @@ Bảng xếp hạng chỉ ghi ván giữa người thật. Top 20 tính theo s�
 Khi dừng ở ô chưa có chủ, bấm Mua đất hoặc Mua tài sản để mua theo giá ghi trên ô.
 Nếu bấm Bỏ qua hoặc hết giờ mua, ô vẫn chưa có chủ. Người tiếp theo dừng ở đó có thể mua. Lượt mới bắt đầu ngay, kể cả lượt thưởng khi đổ đôi.
 ## Sổ đỏ và tiền thuê
-Chạm vào ô hoặc vào Tài sản rồi chọn tên đất để xem sổ đỏ, bảng thuê và các nút quản lý. Màu nhóm cho biết bộ đất cần gom. Cờ avatar, viền và màu nhà cho biết ai là chủ. Đổi bản đồ chỉ đổi hình và tên địa điểm.
-Ô trống chưa xây thu gấp đôi tiền thuê cơ bản khi chủ có trọn nhóm. Ô có công trình thu theo cấp ghi trên sổ. Ô thế chấp không thu tiền thuê.
+Chạm vào ô hoặc vào Tài sản rồi chọn tên đất để xem sổ đỏ, bảng thuê và các nút quản lý. Màu nhóm cho biết các ô cùng nhóm giá. Cờ avatar, viền và màu nhà cho biết ai là chủ. Đổi bản đồ chỉ đổi hình và tên địa điểm.
+Đất chưa xây luôn thu tiền thuê cơ bản. Ô có công trình thu theo cấp ghi trên sổ. Ô thế chấp không thu tiền thuê.
 Sở hữu 1 đến 4 tuyến giao thông thu lần lượt 25.000, 50.000, 100.000, 200.000 ₫. Một tiện ích thu 4.000 ₫ nhân tổng điểm xúc xắc, hai tiện ích thu 10.000 ₫ nhân tổng điểm. Tính cả ô đã thế chấp khi đếm số lượng.
 ## Xây nhà và khách sạn
-Trước khi đổ hoặc trước khi kết thúc lượt, mở sổ để xây. Bạn phải sở hữu cả nhóm và không được có ô thế chấp trong nhóm. Luôn xây ở ô có ít nhà nhất. Giá mỗi cấp từ 50.000 đến 200.000 ₫ tùy nhóm.
-Khi cả nhóm có ít nhất 4 nhà mỗi ô, trả thêm một cấp để nâng một ô thành khách sạn 5 sao. Bán từ ô cao cấp nhất, lấy lại nửa giá xây mỗi cấp. Bán khách sạn đưa ô về 4 nhà.
+Lần đầu mua đất, bạn chưa thể xây ngay. Mỗi lần dừng lại trên đất đã sở hữu, chọn Xây nhà để tăng một cấp hoặc Kết thúc lượt để bỏ qua. Không cần gom nhóm. Ô phải được chuộc và bạn phải đủ tiền. Sau 4 nhà, lần quay lại tiếp theo có thể nâng thành khách sạn. Khi bán, bạn lấy lại nửa giá xây mỗi cấp. Bán khách sạn đưa ô về 4 nhà.
 ## Trao đổi
-Trước khi đổ hoặc kết thúc lượt, chọn Trao đổi, chọn đối tác trực tuyến, đất đưa và nhận cùng số tiền bù nếu có. Mỗi bên phải đưa ít nhất một tài sản hoặc tiền. Mỗi đề nghị đổi tối đa một ô mỗi bên. Đất phải hết thế chấp và cả nhóm không có công trình.
+Trước khi đổ hoặc kết thúc lượt, chọn Trao đổi, chọn đối tác trực tuyến, đất đưa và nhận cùng số tiền bù nếu có. Mỗi bên phải đưa ít nhất một tài sản hoặc tiền. Mỗi đề nghị đổi tối đa một ô mỗi bên. Đất phải hết thế chấp và trên ô không có công trình.
 Đối tác có thể đồng ý hoặc từ chối. Người gửi được hủy. Chỉ khi đối tác đồng ý thì tiền và tài sản mới chuyển cùng lúc. Hết lượt thì đề nghị tự hủy.
 ## Vào tù và rút thẻ
 Bị đưa thẳng vào tù không nhận lương cho đoạn chuyển và mất lượt thưởng. Khi đến lượt, bấm Ra tù để nộp 50.000 ₫ hoặc dùng thẻ miễn phí rồi đổ xúc xắc. Bạn cũng có thể thử lắc đôi miễn phí. Lắc đôi ra tù được đi nhưng không thêm lượt. Trượt lần ba thì nghỉ hết lượt đó và được thả.
 Bộ Cơ Hội có 13 lá, Khí Vận có 12 lá. Hai bộ xáo riêng, rút tự động và xáo lại khi cạn. Thẻ ra tù được giữ đến khi dùng hoặc bị loại. Thẻ về Xuất phát thưởng 200.000 ₫. Thẻ tiến 3 ô xử lý điểm đến và lương qua mốc, không rút nối tiếp.
 ## Thế chấp, nợ và phá sản
-Bán hết nhà trong nhóm mới được thế chấp. Ngân hàng cho vay nửa giá mua. Chuộc trả 110% khoản vay, làm tròn lên đến nghìn đồng. Tổng tài sản bằng tiền mặt cộng giá niêm yết và giá xây, trừ khoản vay.
+Bán hết nhà trên ô mới được thế chấp. Ngân hàng cho vay nửa giá mua. Chuộc trả 110% khoản vay, làm tròn lên đến nghìn đồng. Tổng tài sản bằng tiền mặt cộng giá niêm yết và giá xây, trừ khoản vay.
 Khi đủ tiền, game tự trả. Nếu thiếu, bạn chỉ được bán, thế chấp và trả nợ. Hết giờ, game tự bán nhà rồi thế chấp theo thứ tự ô hợp lệ nhỏ nhất đến khi đủ tiền. Nếu không thể trả dù thanh lý hết, bạn phá sản ngay.
 Chủ nợ nhận tiền và tài sản còn lại kèm thế chấp. Nợ ngân hàng hoặc bỏ cuộc thì tài sản trả về ngân hàng. Nếu chủ nợ bỏ cuộc, khoản nợ chuyển về ngân hàng. Mất kết nối 120 giây mất ghế. Người bị loại được xem tiếp.
 

@@ -2,7 +2,7 @@ import { vnd } from "./currency";
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, BookOpen, Star } from "lucide-react";
 import { TileArt } from "./TileArt";
-import { redeemCost, rent } from "./engine";
+import { redeemCost } from "./engine";
 import { tiles } from "./data";
 import { themedTiles } from "./themeNames";
 import { colors } from "./ui";
@@ -18,11 +18,10 @@ export function Deed({ g, t, theme }: Props & { t: Tile }) {
   const land = t.kind === "land",
     utility = t.kind === "utility";
   const prices = t.rent!;
-  const rents = land ? [prices[0], 2 * prices[0], ...prices.slice(1)] : prices;
+  const rents = prices;
   const labels = land
     ? [
         "Đất trống",
-        "Đủ nhóm · đất trống",
         "1 nhà",
         "2 nhà",
         "3 nhà",
@@ -34,7 +33,7 @@ export function Deed({ g, t, theme }: Props & { t: Tile }) {
     !owner || property.mortgaged
       ? -1
       : land
-        ? rents.indexOf(rent(g, t))
+        ? property.level
         : tiles.filter(
             (other) =>
               other.kind === t.kind &&

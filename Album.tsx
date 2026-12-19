@@ -197,12 +197,12 @@ export function AlbumProvider({ children }: { children: ReactNode }) {
           </div>
           {!local && (
             <small>
-              Nhạc dễ thương tự phát theo bản đồ. Nếu chưa nghe thấy, hãy chạm
-              vào màn hình hoặc kiểm tra âm lượng.
+              Nhạc piano không lời của Beethoven tự phát theo bản đồ. Nếu chưa
+              nghe thấy, hãy chạm vào màn hình hoặc kiểm tra âm lượng.
             </small>
           )}
           <footer>
-            <button onClick={soundtrack}>Nhạc dễ thương</button>
+            <button onClick={soundtrack}>Piano Beethoven</button>
             <button onClick={() => dialog.current?.close()}>Thu gọn</button>
           </footer>
         </section>

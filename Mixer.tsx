@@ -12,11 +12,11 @@ import {
 import "./mixer.css";
 
 const titles: Record<string, string> = {
-  lobby: "Mèo con tung xúc xắc",
-  dalat: "Thỏ bông hái dâu",
-  hoian: "Đèn lồng biết nhảy",
-  space: "Kẹo bông sao chổi",
-  dragon: "Rồng con tập bay",
+  lobby: "Beethoven · Für Elise",
+  dalat: "Beethoven · Sonata Ánh trăng",
+  hoian: "Beethoven · Ode to Joy",
+  space: "Beethoven · Ánh trăng (biến tấu)",
+  dragon: "Beethoven · Ode to Joy (biến tấu)",
 };
 export function Mixer({
   track,
@@ -69,7 +69,7 @@ export function Mixer({
           >
             Chọn nhạc nền
           </button>
-          {local && <button onClick={album.soundtrack}>Nhạc dễ thương</button>}
+          {local && <button onClick={album.soundtrack}>Piano Beethoven</button>}
         </div>
       )}
       {(["music", "effects"] as const).map((k) => {

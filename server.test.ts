@@ -804,15 +804,71 @@ test("2–4 phiên, phục hồi, giới hạn lượt và ván mới", async (t
   );
 
   await t.test(
+    "Kết bạn hai chiều, đúng người nhận và lưu theo tài khoản",
+    async () => {
+      const a = await enter("Sen tím");
+      const b = await enter("Bắp xanh");
+      const friends = (
+        client: Client,
+        action: string,
+        name?: string,
+      ): Promise<Reply> =>
+        client.s.timeout(3000).emitWithAck("friends", { action, name });
+      assert.ok((await friends(a, "send", a.name)).error);
+      assert.ok((await friends(a, "send", "Chưa tồn tại")).error);
+      assert.deepEqual((await friends(b, "list")).friends?.incoming, []);
+      let notified = false;
+      b.s.once("friendsChanged", () => {
+        notified = true;
+      });
+      assert.deepEqual(
+        (await friends(a, "send", " BẮP XANH ")).friends?.outgoing,
+        [b.name],
+      );
+      await until(() => notified);
+      assert.ok((await friends(b, "send", a.name)).error);
+      assert.ok((await friends(a, "accept", b.name)).error);
+      assert.ok((await friends(b, "cancel", a.name)).error);
+      assert.deepEqual(
+        (await friends(b, "reject", a.name)).friends?.incoming,
+        [],
+      );
+      await friends(a, "send", b.name);
+      assert.deepEqual(
+        (await friends(a, "cancel", b.name)).friends?.outgoing,
+        [],
+      );
+      await friends(a, "send", b.name);
+      assert.deepEqual((await friends(b, "accept", a.name)).friends?.accepted, [
+        a.name,
+      ]);
+      await run(a, "leave", a.state.version);
+      const restored = await enter(a.name);
+      assert.deepEqual((await friends(restored, "list")).friends?.accepted, [
+        b.name,
+      ]);
+      assert.deepEqual(
+        (await friends(restored, "remove", b.name)).friends?.accepted,
+        [],
+      );
+      assert.deepEqual((await friends(b, "list")).friends?.accepted, []);
+      await run(b, "leave", b.state.version);
+      await run(restored, "leave", restored.state.version);
+    },
+  );
+  await t.test(
     "Chủ phòng đầu hàng và thoát vẫn giữ hạng, người ở lại tiếp tục và mở lại phòng",
     async () => {
       const a = await enter("Dưa đỏ");
-      const b = await enter("Mận tím", a.state.code, undefined, 1);
-      const c = await enter("Ổi vàng", a.state.code, undefined, 2);
-      let state = await run(a, "ready", c.state.version);
-      state = await run(b, "ready", state.version);
-      state = await run(c, "ready", state.version);
+      const plum = await enter("Mận tím", a.state.code, undefined, 1);
+      const guava = await enter("Ổi vàng", a.state.code, undefined, 2);
+      let state = await run(a, "ready", guava.state.version);
+      state = await run(plum, "ready", state.version);
+      state = await run(guava, "ready", state.version);
       state = await run(a, "start", state.version);
+      // The first remaining player in shuffled turn order inherits the room.
+      const first = state.players.find((p) => p.id !== a.me)!;
+      const [b, c] = first.id === plum.me ? [plum, guava] : [guava, plum];
       assert.ok((await request(a, "leave", undefined, state.version)).error);
       now += openingMs + 1;
       state = await run(a, "surrender", state.version);
